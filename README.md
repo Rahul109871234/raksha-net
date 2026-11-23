@@ -2,7 +2,7 @@
 
 **PDPM Indian Institute of Information Technology, Design & Manufacturing (IIITDM), Jabalpur**  
 *Department of Electronics & Communication Engineering*  
-*Authors:* G. Rahul Reddy (`24BEC038`) & Dr. Satish Kumar Tiwari (`stiwari@iiitdmj.ac.in`)  
+*Authors:* G. Rahul Reddy (`24BEC038`) 
 
 [![CI Test Suite](https://github.com/Rahul109871234/raksha-net/actions/workflows/ci.yml/badge.svg)](https://github.com/Rahul109871234/raksha-net/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)

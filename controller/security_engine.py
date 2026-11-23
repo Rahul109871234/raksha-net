@@ -154,7 +154,7 @@ class SecurityEngine :
     def receive_message (self ,payload :dict )->bytes :
         sid =payload .get ('session_id','')
         if sid !=self ._session_id :
-            raise ValueError (f'Message from stale/isolated session {sid !r }')
+            raise ValueError(f"Message from stale/isolated session {sid!r}")
         aad =payload .get ('aad','').encode ()
         ct =bytes .fromhex (payload ['ciphertext_hex'])
         return ca .aead_decrypt (self .suite .aead ,self .session_key ,ct ,aad )

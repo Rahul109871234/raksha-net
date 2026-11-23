@@ -234,4 +234,4 @@ def make_detector (name :str ,weights_path :str |None =None ):
     elif name =='aicop':
         return AICOPDetector ()
     else :
-        raise ValueError (f'Unknown detector: {name !r }. Choose heuristic|graphsage|aicop')
+        raise ValueError(f"Unknown detector: {name!r}. Choose heuristic|graphsage|aicop")

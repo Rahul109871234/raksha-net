@@ -92,7 +92,7 @@ def _aead (name :str ,key :bytes ):
         return ChaCha20Poly1305 (key )
     if name =='AES-256-GCM':
         return AESGCM (key )
-    raise ValueError (f'unknown AEAD {name !r }')
+    raise ValueError(f"unknown AEAD {name!r}")
 
 def aead_encrypt (name :str ,key :bytes ,plaintext :bytes ,aad :bytes =b'')->bytes :
     nonce =os .urandom (12 )

@@ -159,7 +159,7 @@ This project is licensed under the **Apache License 2.0** — see [`LICENSE`](LI
 If you cite or build upon this architecture in your academic work, please use:
 ```bibtex
 @misc{reddy2026rakshanet,
-  author = {G. Rahul Reddy and Dr. Satish Kumar Tiwari},
+  author = {G. Rahul Reddy },
   title = {RAKSHA-NET: A Unified Cross-Layer Architecture for Autonomous Telemetry Trust, Near-RT O-RAN Policy Coordination, and Post-Quantum 5G Non-Terrestrial Network Resilience},
   year = {2026},
   publisher = {GitHub},

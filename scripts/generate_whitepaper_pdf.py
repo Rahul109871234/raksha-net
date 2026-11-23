@@ -225,17 +225,12 @@ def build_pdf(output_path, image_path):
     
     author_data = [
         [
-            Paragraph("<b>G. Rahul Reddy</b> (Lead Systems Architect &amp; Researcher)<br/>"
-                      "Roll No: 24BEC038 &bull; B.Tech Electronics &amp; Communication Engg.<br/>"
-                      "Dept. of Electronics &amp; Communication Engineering<br/>"
-                      "PDPM IIITDM Jabalpur, India &bull; <i>24bec038@iiitdmj.ac.in</i>", author_card_left),
-            Paragraph("<b>Dr. Satish Kumar Tiwari</b> (Faculty Research Supervisor)<br/>"
-                      "Assistant Professor<br/>"
-                      "Dept. of Electronics &amp; Communication Engineering<br/>"
-                      "PDPM IIITDM Jabalpur, India &bull; <i>stiwari@iiitdmj.ac.in</i>", author_card_right)
+            Paragraph("<b>G. Rahul Reddy</b> (Systems Architect &amp; Researcher)<br/>"
+                      "Department of Electronics &amp; Communication Engineering<br/>"
+                      "PDPM Indian Institute of Information Technology, Design &amp; Manufacturing (IIITDM), Jabalpur, India &bull; <i>24bec038@iiitdmj.ac.in</i>", author_card_left)
         ]
     ]
-    t_author = Table(author_data, colWidths=[261, 262])
+    t_author = Table(author_data, colWidths=[523])
     t_author.setStyle(TableStyle([
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('LEFTPADDING', (0, 0), (-1, -1), 4),

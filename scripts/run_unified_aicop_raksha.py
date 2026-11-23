@@ -88,7 +88,7 @@ def main():
     print("   UNIFIED AICOP + RAKSHA-NET AUTONOMOUS RESILIENCE CONTROLLER")
     print("   [ILLUSTRATIVE SINGLE-TRACE EXECUTION (SEED=42)]")
     print("   Joint Terrestrial O-RAN xApp Coordination + 5G NTN Post-Quantum Satellite Failover")
-    print("   PDPM IIITDM Jabalpur | Dr. Satish Kumar Tiwari | G Rahul Reddy")
+    print("   PDPM IIITDM Jabalpur | G. Rahul Reddy")
     print("=" * 92 + "\n")
 
     # Measure genuine crypto handshake baseline with perf_counter

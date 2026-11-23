@@ -5,9 +5,6 @@ authors:
     given-names: "G. Rahul"
     affiliation: "PDPM Indian Institute of Information Technology, Design & Manufacturing (IIITDM), Jabalpur"
     orcid: "https://orcid.org/0009-0000-0000-0000"
-  - family-names: "Tiwari"
-    given-names: "Satish Kumar"
-    affiliation: "PDPM Indian Institute of Information Technology, Design & Manufacturing (IIITDM), Jabalpur"
 title: "RAKSHA-NET: A Unified Cross-Layer Architecture for Autonomous Telemetry Trust, Near-RT O-RAN Policy Coordination, and Post-Quantum 5G Non-Terrestrial Network Resilience"
 version: 1.0.0
 date-released: 2026-11-19

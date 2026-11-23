@@ -2,7 +2,7 @@
 
 **Document ID:** `TM-RAKSHA-NET-2026-V1`  
 **Classification:** Open Research Specification (TRL-4)  
-**Authors:** G. Rahul Reddy & Dr. Satish Kumar Tiwari, PDPM IIITDM Jabalpur  
+**Author:** G. Rahul Reddy, Department of Electronics & Communication Engineering, PDPM IIITDM Jabalpur  
 
 ---
 

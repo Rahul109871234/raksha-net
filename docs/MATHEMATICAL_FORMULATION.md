@@ -1,9 +1,8 @@
 # RAKSHA-NET: Formal Mathematical Formulation
 ## Jamming Detection, Bandwidth Capacity & Post-Quantum Route Optimization
 
-> **Lead Researcher:** G Rahul Reddy (24BEC038)  
-> **Faculty Mentor:** Dr. Satish Kumar Tiwari, Assistant Professor, Department of ECE  
-> **Institution:** PDPM Indian Institute of Information Technology, Design and Manufacturing (IIITDM), Jabalpur  
+> **Author & Researcher:** G. Rahul Reddy  
+> **Institution:** Department of Electronics & Communication Engineering, PDPM Indian Institute of Information Technology, Design and Manufacturing (IIITDM), Jabalpur  
 
 ---
 

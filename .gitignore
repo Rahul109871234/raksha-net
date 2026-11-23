@@ -17,6 +17,7 @@ htmlcov/
 
 # Transient run logs
 *.log
+*.docx
 runs/
 results/ci_smoke.csv
 

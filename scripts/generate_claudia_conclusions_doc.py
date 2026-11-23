@@ -20,7 +20,7 @@ from reportlab.platypus import (
 )
 from reportlab.pdfgen import canvas
 
-RESULTS_DIR = Path("raksha-net/results")
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 DOCX_OUT = RESULTS_DIR / "ClaudIA_5GC_Technical_Conclusions_RAKSHA_NET.docx"
@@ -159,7 +159,8 @@ def build_docx():
              "When an anomaly occurs (e.g., active RF jamming on a satellite backhaul or telemetry poisoning at the gNB edge), "
              "coordinating a response requires complex out-of-band scripts, slow REST polling, or manual operator intervention."),
             ("ClaudIA 5GC Architectural Conclusion:",
-             "ClaudIA's implementation of the Model Context Protocol (MCP) JSON-RPC 2.0 interface (Groups A through R, 81 tools) "
+             "ClaudIA's base Model Context Protocol (MCP) JSON-RPC 2.0 interface (Groups A through Q, 77 core tools), "
+             "extended with our proposed RAKSHA-NET module as Group R (Tools 78–81, 81 tools verified total), "
              "proves that agentic tool-calling is a viable, high-performance control plane for autonomous network self-healing. "
              "By registering RAKSHA-NET as Group R (Tools 78–81), we demonstrated that an autonomous controller can: "
              "query link health (raksha_link_status), trigger cryptographic rekeying (raksha_pqc_rekey), execute satellite failover "
@@ -389,7 +390,7 @@ def build_pdf():
     sections_pdf = [
         ("1. Agentic Control Plane: MCP Eliminates SBI & OAM Fragmentation",
          "• <b>Traditional 5G Limitations:</b> In legacy 3GPP implementations (Open5GS, free5GC), service-based interfaces (SBI) over HTTP/2 and Operations, Administration, and Maintenance (OAM) CLI endpoints operate in isolated silos, requiring complex out-of-band scripts and slow polling.<br/>"
-         "• <b>ClaudIA 5GC Architectural Conclusion:</b> ClaudIA's implementation of the Model Context Protocol (MCP) JSON-RPC 2.0 interface (Groups A through R, 81 tools) proves that agentic tool-calling is an optimal, high-performance control plane for closed-loop self-healing. Registering RAKSHA-NET as Group R (Tools 78–81) enabled querying link health (<code>raksha_link_status</code>), post-quantum rekeying (<code>raksha_pqc_rekey</code>), satellite failover (<code>raksha_satellite_failover</code>), and O-RAN sleep vetoes (<code>aicop_veto_sleep</code>) with an average dispatch latency of only <b>0.56 ms</b>. ClaudIA's native enforcement of tool risk profiles (<code>ReadOnly</code>, <code>Mutating</code>, <code>Disruptive</code> with mandatory <code>confirm:true</code>) prevents autonomous control loops from triggering catastrophic route flapping."),
+         "• <b>ClaudIA 5GC Architectural Conclusion:</b> ClaudIA's base Model Context Protocol (MCP) JSON-RPC 2.0 interface (Groups A through Q, 77 core tools), extended with RAKSHA-NET as Group R (Tools 78–81, 81 tools verified total), proves that agentic tool-calling is an optimal, high-performance control plane for closed-loop self-healing. Registering RAKSHA-NET as Group R (Tools 78–81) enabled querying link health (<code>raksha_link_status</code>), post-quantum rekeying (<code>raksha_pqc_rekey</code>), satellite failover (<code>raksha_satellite_failover</code>), and O-RAN sleep vetoes (<code>aicop_veto_sleep</code>) with an average dispatch latency of only <b>0.56 ms</b>. ClaudIA's native enforcement of tool risk profiles (<code>ReadOnly</code>, <code>Mutating</code>, <code>Disruptive</code> with mandatory <code>confirm:true</code>) prevents autonomous control loops from triggering catastrophic route flapping."),
 
         ("2. Pure-Go Concurrency & Memory Efficiency for Mega-Scale NTN Routing",
          "• <b>The NTN Challenge:</b> Simulating dense LEO constellations (2,160 satellites in a 72 × 30 Walker-Delta mesh with 8,640 optical laser ISLs) and evaluating fleet-wide trust across 100,000 terrestrial gNodeBs typically overwhelms memory budgets in Python or requires complex multi-threaded C/C++ architectures.<br/>"

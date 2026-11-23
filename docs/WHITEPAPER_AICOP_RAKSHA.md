@@ -8,7 +8,7 @@
 ---
 
 ### Author Information
-* **G. Rahul Reddy** — Lead Systems Architect & Primary Researcher | Roll No: `24BEC038`, B.Tech Electronics & Communication Engineering, PDPM IIITDM Jabalpur | `24bec038@iiitdmj.ac.in`
+* **G. Rahul Reddy** — Lead Systems Architect & Primary Researcher | B.Tech Electronics & Communication Engineering, PDPM IIITDM Jabalpur | `24bec038@iiitdmj.ac.in`
 * **Dr. Satish Kumar Tiwari** — Faculty Research Supervisor | Assistant Professor, Department of Electronics & Communication Engineering, PDPM IIITDM Jabalpur | `stiwari@iiitdmj.ac.in`
 * **Department:** Electronics & Communication Engineering, PDPM Indian Institute of Information Technology, Design & Manufacturing (IIITDM), Jabalpur, MP, India  
 

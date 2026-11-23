@@ -114,7 +114,7 @@ def discover_and_run():
     test_files = [
         "tests/test_crypto_agility.py",
         "tests/test_detector.py",
-        "tests/test_leach_upgrades.py",
+        "tests/test_aggregation_engine.py",
         "tests/test_scenario.py",
     ]
 

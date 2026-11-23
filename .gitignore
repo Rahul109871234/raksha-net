@@ -17,9 +17,7 @@ htmlcov/
 
 # Transient run logs
 *.log
-runs/events.jsonl
-runs/live_state.json
-runs/*.json
+runs/
 
 # System files
 .DS_Store

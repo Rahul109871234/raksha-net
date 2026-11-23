@@ -8,7 +8,7 @@ from controller.controller import Controller, ROUTES, LINKS
 
 
 class TestAggregationEngine:
-    """Tests for LEACH-style in-flight telemetry aggregation and compression."""
+    """Tests for in-flight telemetry aggregation, downsampling and compression."""
 
     def test_window_buffering(self):
         engine = AggregationEngine(window=5)

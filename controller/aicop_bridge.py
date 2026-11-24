@@ -31,53 +31,63 @@ _WEIGHTS_PATH = _MODELS_DIR / "aicop_trust_engine.npz"
 
 def _generate_trust_training_data(n_samples: int = 3000, seed: int = 42):
     """
-    Generate synthetic 8D [x_v || mean_nbr(x_u)] labeled training data for GraphSAGE.
-    x_v = [reported_load, reported_sinr, ref_load, ref_sinr]
-    Label: 1.0 = trusted, 0.0 = corrupted (gross FDI).
+    Generate vectorized synthetic 8D [x_v || mean_nbr(x_u)] training data for GraphSAGE.
+    Uses heterogeneous neighbor baselines so the network learns spatial-temporal contrast
+    without assuming uniform load across cells. Label: 1.0 = trusted, 0.0 = gross FDI.
     """
     rng = np.random.default_rng(seed)
-    X, y = [], []
     half = n_samples // 2
 
-    for _ in range(half):
-        ref_l = rng.uniform(0.15, 0.85)
-        ref_s = rng.uniform(0.25, 0.95)
-        rep_l = float(np.clip(ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        rep_s = float(np.clip(ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        nbr_ref_l = float(np.clip(ref_l + rng.normal(0, 0.05), 0.1, 0.9))
-        nbr_ref_s = float(np.clip(ref_s + rng.normal(0, 0.04), 0.2, 0.95))
-        nbr_rep_l = float(np.clip(nbr_ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        nbr_rep_s = float(np.clip(nbr_ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        X.append([rep_l, rep_s, ref_l, ref_s, nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s])
-        y.append(1.0)
+    ref_l = rng.uniform(0.15, 0.85, n_samples).astype(np.float32)
+    ref_s = rng.uniform(0.25, 0.95, n_samples).astype(np.float32)
+    nbr_ref_l = rng.uniform(0.15, 0.85, n_samples).astype(np.float32)
+    nbr_ref_s = rng.uniform(0.25, 0.95, n_samples).astype(np.float32)
 
-    for _ in range(half):
-        ref_l = rng.uniform(0.15, 0.85)
-        ref_s = rng.uniform(0.25, 0.95)
-        dev_l = rng.choice([-1, 1]) * rng.uniform(0.25, 0.65)
-        dev_s = rng.choice([-1, 1]) * rng.uniform(0.20, 0.55)
-        rep_l = float(np.clip(ref_l + dev_l, 0.0, 1.0))
-        rep_s = float(np.clip(ref_s + dev_s, 0.0, 1.0))
-        nbr_ref_l = float(np.clip(ref_l + rng.normal(0, 0.05), 0.1, 0.9))
-        nbr_ref_s = float(np.clip(ref_s + rng.normal(0, 0.04), 0.2, 0.95))
-        nbr_rep_l = float(np.clip(nbr_ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        nbr_rep_s = float(np.clip(nbr_ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        X.append([rep_l, rep_s, ref_l, ref_s, nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s])
-        y.append(0.0)
+    rep_l = np.empty(n_samples, dtype=np.float32)
+    rep_s = np.empty(n_samples, dtype=np.float32)
 
-    X = np.array(X, dtype=np.float32)
-    y = np.array(y, dtype=np.float32)
-    idx = rng.permutation(len(X))
+    # Honest samples (y = 1.0)
+    rep_l[:half] = np.clip(ref_l[:half] + rng.normal(0.0, 0.045, half), 0.0, 1.0)
+    rep_s[:half] = np.clip(ref_s[:half] + rng.normal(0.0, 0.03, half), 0.0, 1.0)
+
+    # Gross FDI samples (y = 0.0)
+    n_atk = n_samples - half
+    dev_l = rng.choice([-1.0, 1.0], n_atk) * rng.uniform(0.25, 0.65, n_atk)
+    dev_s = rng.choice([-1.0, 1.0], n_atk) * rng.uniform(0.20, 0.55, n_atk)
+    rep_l[half:] = np.clip(ref_l[half:] + dev_l, 0.0, 1.0)
+    rep_s[half:] = np.clip(ref_s[half:] + dev_s, 0.0, 1.0)
+
+    nbr_rep_l = np.clip(nbr_ref_l + rng.normal(0.0, 0.045, n_samples), 0.0, 1.0).astype(
+        np.float32
+    )
+    nbr_rep_s = np.clip(nbr_ref_s + rng.normal(0.0, 0.03, n_samples), 0.0, 1.0).astype(
+        np.float32
+    )
+
+    X = np.column_stack(
+        [rep_l, rep_s, ref_l, ref_s, nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s]
+    ).astype(np.float32)
+    y = np.zeros(n_samples, dtype=np.float32)
+    y[:half] = 1.0
+    idx = rng.permutation(n_samples)
     return X[idx], y[idx]
 
 
-def _train_trust_engine(
-    hidden: int = 16, epochs: int = 600, lr: float = 0.25, seed: int = 42, n_samples: int = 3000
+def fit_binary_mlp_adam(
+    X: "np.ndarray",
+    y: "np.ndarray",
+    hidden: int = 16,
+    epochs: int = 200,
+    lr: float = 0.05,
+    seed: int = 42,
+    weight_decay: float = 1e-4,
 ) -> dict:
-    """Train the 8D GraphSAGE 2-layer aggregator weights W1 in R^(16x8), w2 in R^16 via momentum SGD."""
-    X, y = _generate_trust_training_data(n_samples=n_samples, seed=seed)
+    """
+    Fast vectorized Adam optimizer for 2-layer ReLU-Sigmoid binary classifier.
+    Shared by 8D GraphSAGE trust engine, link-MLP fallback trainer, and ablation harness.
+    """
     rng = np.random.default_rng(seed)
-    n_feat = X.shape[1]  # 8 dimensions: [x_v || x_nbr]
+    n_feat = X.shape[1]
 
     lim1 = math.sqrt(6.0 / (n_feat + hidden))
     w1 = rng.uniform(-lim1, lim1, (hidden, n_feat)).astype(np.float32)
@@ -86,38 +96,56 @@ def _train_trust_engine(
     w2 = rng.uniform(-lim2, lim2, hidden).astype(np.float32)
     b2 = np.float32(0.0)
 
-    def _relu(x):
-        return np.maximum(0.0, x)
-
-    def _sig(x):
-        return 1.0 / (1.0 + np.exp(-np.clip(x, -30, 30)))
-
     n = len(X)
-    vw1, vb1, vw2, vb2 = 0.0, 0.0, 0.0, 0.0
-    beta = 0.9
+    Xt = X.T
+    m_states = [0.0, 0.0, 0.0, 0.0]
+    v_states = [0.0, 0.0, 0.0, 0.0]
+    b1_a, b2_a, eps = 0.9, 0.999, 1e-8
 
-    for _ in range(epochs):
-        h1 = _relu(w1 @ X.T + b1[:, None])
-        logits = w2 @ h1 + b2
-        preds = _sig(logits)
+    for t in range(1, epochs + 1):
+        h1 = np.maximum(0.0, w1 @ Xt + b1[:, None])
+        logits = np.clip(w2 @ h1 + b2, -30.0, 30.0)
+        preds = 1.0 / (1.0 + np.exp(-logits))
         d_logits = (preds - y) / n
-        d_w2 = h1 @ d_logits
+        d_w2 = h1 @ d_logits + weight_decay * w2
         d_b2 = float(np.sum(d_logits))
         d_h1 = np.outer(w2, d_logits) * (h1 > 0).astype(np.float32)
-        d_w1 = d_h1 @ X
+        d_w1 = d_h1 @ X + weight_decay * w1
         d_b1 = d_h1.sum(axis=1)
 
-        vw1 = beta * vw1 + (1.0 - beta) * d_w1
-        vb1 = beta * vb1 + (1.0 - beta) * d_b1
-        vw2 = beta * vw2 + (1.0 - beta) * d_w2
-        vb2 = beta * vb2 + (1.0 - beta) * d_b2
-
-        w1 -= lr * vw1
-        b1 -= lr * vb1
-        w2 -= lr * vw2
-        b2 -= lr * float(vb2)
+        b1_corr = 1.0 - b1_a**t
+        b2_corr = 1.0 - b2_a**t
+        for i, grad in enumerate((d_w1, d_b1, d_w2, d_b2)):
+            m_states[i] = b1_a * m_states[i] + (1.0 - b1_a) * grad
+            v_states[i] = b2_a * v_states[i] + (1.0 - b2_a) * (grad * grad)
+            m_hat = m_states[i] / b1_corr
+            v_hat = v_states[i] / b2_corr
+            upd = lr * m_hat / (np.sqrt(v_hat) + eps)
+            if i == 0:
+                w1 -= upd
+            elif i == 1:
+                b1 -= upd
+            elif i == 2:
+                w2 -= upd
+            else:
+                b2 = np.float32(b2 - upd)
 
     return {"w1": w1, "w2": w2, "b1": b1, "b2": np.float32(b2)}
+
+
+def _train_trust_engine(
+    hidden: int = 16,
+    epochs: int = 200,
+    lr: float = 0.05,
+    seed: int = 42,
+    n_samples: int = 3000,
+    weight_decay: float = 1e-4,
+) -> dict:
+    """Train the 8D GraphSAGE 2-layer aggregator weights W1 in R^(16x8), w2 in R^16 via vectorized Adam."""
+    X, y = _generate_trust_training_data(n_samples=n_samples, seed=seed)
+    return fit_binary_mlp_adam(
+        X, y, hidden=hidden, epochs=epochs, lr=lr, seed=seed, weight_decay=weight_decay
+    )
 
 
 def _ensure_weights() -> bool:

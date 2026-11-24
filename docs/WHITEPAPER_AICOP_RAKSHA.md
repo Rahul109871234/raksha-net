@@ -64,7 +64,7 @@ In our 12-cell topology, degree-3 border cells tolerate at most $\lfloor (3-1)/2
 **Why 2-Layer GraphSAGE is Essential:**  
 AICOP's 2-layer GraphSAGE expands each node's receptive field across spatial neighborhoods and combines them with a hybrid reference vector $x_v^{\text{ref}}$:
 $$L_{\text{ref}}(v) = 0.6 \cdot L_{\text{EWMA}}(v) + 0.4 \cdot \text{TrimmedMedian}_{u \in \mathcal{N}(v)}(L_{\text{rep}}(u))$$
-where $L_{\text{EWMA}}(v)$ is tracked online from observable traffic history. This spatial-temporal reference with residual penalty scaling dilutes the impact of adjacent colluding pairs across honest neighbors, maintaining an **$82.8\%\text{ Adjacent Collusion F1-score}$** ($0.1\%$ FAR) in non-oracle evaluation.
+where $L_{\text{EWMA}}(v)$ is tracked online from observable traffic history. This spatial-temporal reference with 200-epoch Adam-trained GraphSAGE and residual penalty scaling dilutes adjacent colluding shifts across honest neighbors, maintaining a **$74.7\%\text{ Adjacent Collusion F1-score}$** ($0.2\%$ FAR) in non-oracle evaluation.
 
 ---
 
@@ -108,22 +108,22 @@ $$\tau_{\text{handshake}} = 3 \times \text{RTT}_{\text{LEO}} + \tau_{\text{wire}
 * **Dataset & Script Provenance:** Empirically evaluated via `scripts/run_detection_ablation.py` across $N = 24,000$ cell-epochs ($12\text{ cells} \times 2,000\text{ epochs}$) over 10 independent runs (`seeds = [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]`) on the 12-cell planar grid topology ($|V|=12, |E|=17$).
 * **Train/Test Split & Non-Oracle Setup:** Chronological 70/30 split. The first 1,400 epochs serve as warmup for online temporal EWMA tracking. The final 600 epochs ($7,200$ cell-epochs) constitute the evaluation test set with an empirical attack prevalence of $2.58 \pm 0.16\%$ ($186 \pm 12$ attack cell-epochs, $7,014 \pm 12$ nominal). The reference vector $x_v^{\text{ref}}$ is computed online from observable temporal EWMA and 1-hop spatial neighbor medians with zero oracle access to latent unperturbed loads.
 * **GNN Architecture (Eq. 1-2):** GraphSAGE features strictly match Eq. 1 with $W_1 \in \mathbb{R}^{16 \times 8}$ operating on the 8-dimensional concatenation $[x_v \parallel \frac{1}{|\mathcal{N}(v)|} \sum_{u \in \mathcal{N}(v)} x_u]$.
-* **Held-Out Generalization Protocol:** The neural models (MLP and GraphSAGE) are trained *strictly on gross FDI attacks* ($\Delta \in [0.25, 0.60]$). Subtle stealth attacks ($\delta \le 0.15 = 2.5\sigma$) and adjacent pair collusion (gNB-09 & gNB-10) are *strictly held out from training* to benchmark true generalization. Operating thresholds are calibrated on validation data ($\theta = 0.25$).
+* **Held-Out Generalization & Training Protocol:** Neural models (`2-Layer MLP` and `8D GraphSAGE`) are trained in `~340 ms` via 200-epoch vectorized Adam *strictly on gross FDI attacks* ($\Delta \in [0.25, 0.60]$) with heterogeneous neighbor baselines. Subtle stealth attacks ($\delta \le 0.15 = 2.5\sigma$) and adjacent pair collusion (gNB-09 & gNB-10) are *strictly held out from training* to benchmark true generalization. Standalone baselines operate at the architectural trust cutoff $T < 0.40$, and Unified AICOP operates at $\theta = 0.25$.
 
 ### 4.2 Comprehensive Ablation Table (Empirically Computed from 10 Seeds)
 
 | Model Architecture / Feature Ablation | Precision | Recall | F1-Score | False Alarm Rate (FAR) | AUC-ROC | Stealth F1 ($\delta \le 0.15$) | Adjacent Collusion F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Tuned Spatial Median Residual** ($|L_{\text{rep}} - L_{\text{ref}}| > \theta$) | $6.7 \pm 1.8\%$ | $71.2 \pm 6.0\%$ | $12.2 \pm 2.9\%$ | $28.5 \pm 9.8\%$ | $0.795$ | $3.0 \pm 1.4\%$ | $5.4 \pm 2.0\%$ |
-| **2-Layer MLP** (No Graph Aggregation, $x_v \in \mathbb{R}^4$) | $20.0 \pm 42.2\%$ | $0.6 \pm 1.4\%$ | $1.1 \pm 2.7\%$ | $0.0 \pm 0.0\%$ | $0.876$ | $0.0 \pm 0.0\%$ | $0.0 \pm 0.0\%$ |
-| **GraphSAGE-Only** (Learned GNN, Eq. 1-2) | $40.0 \pm 51.6\%$ | $1.0 \pm 1.5\%$ | $1.9 \pm 2.9\%$ | $0.0 \pm 0.0\%$ | $0.887$ | $0.0 \pm 0.0\%$ | $0.0 \pm 0.0\%$ |
-| **Deviation Penalty-Only** (Heuristic $\exp(-\beta \|\cdot\|_1)$) | $100.0 \pm 0.0\%$ | $42.9 \pm 4.9\%$ | $59.9 \pm 4.8\%$ | $0.0 \pm 0.0\%$ | $0.964$ | $1.1 \pm 1.7\%$ | $55.4 \pm 8.8\%$ |
-| **Unified AICOP GraphSAGE + Penalty (Ours)** | **$92.8 \pm 6.2\%$** | **$63.2 \pm 7.3\%$** | **$74.8 \pm 5.3\%$** | **$0.1 \pm 0.1\%$** | **$0.961$** | **$17.0 \pm 6.5\%$** | **$82.8 \pm 7.7\%$** |
+| **2-Layer MLP** (No Graph Aggregation, $x_v \in \mathbb{R}^4$) | $82.8 \pm 18.7\%$ | $56.1 \pm 7.6\%$ | $65.3 \pm 7.4\%$ | $0.5 \pm 0.7\%$ | $0.933$ | $12.4 \pm 5.1\%$ | $64.3 \pm 15.0\%$ |
+| **GraphSAGE-Only** (Learned GNN, Eq. 1-2) | $94.1 \pm 4.9\%$ | $54.0 \pm 7.4\%$ | $68.3 \pm 6.4\%$ | $0.1 \pm 0.1\%$ | $0.944$ | $13.2 \pm 6.5\%$ | $70.3 \pm 11.0\%$ |
+| **Deviation Penalty-Only** (Heuristic $\exp(-\beta \|\cdot\|_1)$) | $99.7 \pm 0.6\%$ | $51.0 \pm 6.4\%$ | $67.3 \pm 5.6\%$ | $0.0 \pm 0.0\%$ | $0.964$ | $5.2 \pm 3.8\%$ | $71.3 \pm 9.0\%$ |
+| **Unified AICOP GraphSAGE + Penalty (Ours)** | **$90.8 \pm 6.4\%$** | **$58.7 \pm 7.3\%$** | **$71.0 \pm 6.1\%$** | **$0.2 \pm 0.1\%$** | **$0.961$** | **$15.8 \pm 5.8\%$** | **$74.7 \pm 10.2\%$** |
 
 *Key Findings from Algorithmic Ablation:*  
-1. **Stealth Vulnerability in Heuristic Penalties:** Pure exponential deviation penalties perform strongly against gross divergence but fail on subtle stealth perturbations ($\delta \le 0.15 = 2.5\sigma$), yielding only **1.1% Stealth F1**.
+1. **Stealth Vulnerability in Heuristic Penalties:** Pure exponential deviation penalties perform strongly against gross divergence but miss subtle stealth perturbations ($\delta \le 0.15 = 2.5\sigma$), yielding only **5.2% Stealth F1**.
 2. **Breakdown of 1-Hop Spatial Medians:** When adjacent cells collude, 1-hop spatial neighbor medians are biased, dropping collusion F1 to **$5.4\%$** with a prohibitive **$28.5\%$ false alarm rate**.
-3. **Resilience of Unified Multi-Hop Architecture:** By combining multi-hop relational inductive aggregation with exponential residual scaling, Unified AICOP maintains **$74.8\%$ overall F1**, **$82.8\%$ Collusion F1**, and **$92.8\%$ precision** with low false alarms ($0.1\%$).
+3. **GraphSAGE Gain Over Isolated MLP:** Adding 1-hop relational aggregation cuts false alarms ($0.5\% \to 0.1\%$) and lifts Adjacent Collusion F1 ($64.3\% \to 70.3\%$); combining GraphSAGE with residual penalty scaling lifts overall F1 to **$71.0\%$**, Stealth F1 to **$15.8\%$**, and Collusion F1 to **$74.7\%$** at **$0.2\%$ FAR**.
 
 ---
 

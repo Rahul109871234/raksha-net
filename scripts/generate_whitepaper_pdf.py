@@ -280,8 +280,8 @@ def build_pdf(output_path, image_path):
         "yielding an exact mean vertex degree d = 34/12 = 2.83 (4 corners with d = 2: gNB-01, 04, 09, 12; 6 border cells with d = 3: gNB-02, 03, 05, 08, 10, 11; and 2 interior cells with d = 4: gNB-06, 07). "
         "For 1-hop spatial trimmed medians alone, the local breakdown point is bounded by floor((|N(v)|-1)/2), meaning degree-3 border cells tolerate at most 1 compromised neighbor, and degree-2 corners tolerate 0. "
         "When adjacent pairs collude (e.g., perimeter micro cells gNB-09 and gNB-10, as highlighted in Fig. 1), 1-hop spatial medians become biased (collapsing adjacent collusion F1 to 5.4% with 28.5% FAR). "
-        "To overcome this, AICOP combines spatial-temporal neighbor consensus (L<sub>ref</sub>) with trained 8-dim GraphSAGE + exponential deviation penalty "
-        "to maintain 82.8% Adjacent Collusion F1 (0.1% FAR) in non-oracle evaluation.",
+        "To overcome this, AICOP combines spatial-temporal neighbor consensus (L<sub>ref</sub>) with 200-epoch Adam-trained 8-dim GraphSAGE + exponential deviation penalty "
+        "to maintain 74.7% Adjacent Collusion F1 (0.2% FAR) in non-oracle evaluation.",
         body_style
     ))
 
@@ -358,7 +358,7 @@ def build_pdf(output_path, image_path):
     story.append(Paragraph("4. Detection Experiment & Full Algorithmic Ablation Study", h1_style))
     story.append(Paragraph(
         "<b>Experimental Protocol (scripts/run_detection_ablation.py):</b> Empirically evaluated across N = 24,000 cell-epochs (12 cells &times; 2,000 epochs) over 10 independent seeds (42, 107, 211, 389, 523, 647, 761, 883, 941, 1039) on the 12-cell planar grid under a 70/30 chronological split (1,400 warmup, 600 test epochs = 7,200 evaluation cell-epochs; attack prevalence = 2.58 &plusmn; 0.16%). "
-        "The reference vector x<sub>v</sub><sup>ref</sup> is computed non-oracle from observable temporal EWMA and spatial neighbor medians. The 8-dim GraphSAGE strictly matches Eq. 1 &amp; 2 (W<sub>1</sub> &isin; R<sup>16&times;8</sup>). Training data contains only gross FDI; subtle stealth (&delta;&le;0.15 = 2.5&sigma;) and multi-cell collusion are strictly held out to test true generalization. Operating thresholds are calibrated on validation data (&theta;=0.25):",
+        "The reference vector x<sub>v</sub><sup>ref</sup> is computed non-oracle from observable temporal EWMA and spatial neighbor medians. The 8-dim GraphSAGE strictly matches Eq. 1 &amp; 2 (W<sub>1</sub> &isin; R<sup>16&times;8</sup>) and is trained via 200-epoch vectorized Adam strictly on gross FDI; subtle stealth (&delta;&le;0.15 = 2.5&sigma;) and multi-cell collusion are strictly held out. Standalone baselines use architectural cutoff T&lt;0.40 and Unified AICOP uses &theta;=0.25:",
         body_style
     ))
     ablation_data = [
@@ -375,43 +375,43 @@ def build_pdf(output_path, image_path):
         ],
         [
             Paragraph("2-Layer MLP (No Graph Aggregation, x<sub>v</sub> input)", table_cell),
-            Paragraph("20.0 &plusmn; 42.2%", table_cell),
-            Paragraph("0.6 &plusmn; 1.4%", table_cell),
-            Paragraph("1.1 &plusmn; 2.7%", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell),
-            Paragraph("0.876", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell)
+            Paragraph("82.8 &plusmn; 18.7%", table_cell),
+            Paragraph("56.1 &plusmn; 7.6%", table_cell),
+            Paragraph("65.3 &plusmn; 7.4%", table_cell),
+            Paragraph("0.5 &plusmn; 0.7%", table_cell),
+            Paragraph("0.933", table_cell),
+            Paragraph("12.4 &plusmn; 5.1%", table_cell),
+            Paragraph("64.3 &plusmn; 15.0%", table_cell)
         ],
         [
             Paragraph("GraphSAGE-Only (Learned GNN, Eq. 1-2)", table_cell),
-            Paragraph("40.0 &plusmn; 51.6%", table_cell),
-            Paragraph("1.0 &plusmn; 1.5%", table_cell),
-            Paragraph("1.9 &plusmn; 2.9%", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell),
-            Paragraph("0.887", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell),
-            Paragraph("0.0 &plusmn; 0.0%", table_cell)
+            Paragraph("94.1 &plusmn; 4.9%", table_cell),
+            Paragraph("54.0 &plusmn; 7.4%", table_cell),
+            Paragraph("68.3 &plusmn; 6.4%", table_cell),
+            Paragraph("0.1 &plusmn; 0.1%", table_cell),
+            Paragraph("0.944", table_cell),
+            Paragraph("13.2 &plusmn; 6.5%", table_cell),
+            Paragraph("70.3 &plusmn; 11.0%", table_cell)
         ],
         [
             Paragraph("Deviation Penalty-Only (Heuristic exp(&minus;&beta;||&middot;||<sub>1</sub>), no GNN)", table_cell),
-            Paragraph("100.0 &plusmn; 0.0%", table_cell),
-            Paragraph("42.9 &plusmn; 4.9%", table_cell),
-            Paragraph("59.9 &plusmn; 4.8%", table_cell),
+            Paragraph("99.7 &plusmn; 0.6%", table_cell),
+            Paragraph("51.0 &plusmn; 6.4%", table_cell),
+            Paragraph("67.3 &plusmn; 5.6%", table_cell),
             Paragraph("0.0 &plusmn; 0.0%", table_cell),
             Paragraph("0.964", table_cell),
-            Paragraph("1.1 &plusmn; 1.7%", table_cell),
-            Paragraph("55.4 &plusmn; 8.8%", table_cell)
+            Paragraph("5.2 &plusmn; 3.8%", table_cell),
+            Paragraph("71.3 &plusmn; 9.0%", table_cell)
         ],
         [
             Paragraph("<b>Unified AICOP GraphSAGE + Penalty (Ours)</b>", table_cell_bold),
-            Paragraph("<b>92.8 &plusmn; 6.2%</b>", table_cell_bold),
-            Paragraph("<b>63.2 &plusmn; 7.3%</b>", table_cell_bold),
-            Paragraph("<b>74.8 &plusmn; 5.3%</b>", table_cell_bold),
-            Paragraph("<b>0.1 &plusmn; 0.1%</b>", table_cell_bold),
+            Paragraph("<b>90.8 &plusmn; 6.4%</b>", table_cell_bold),
+            Paragraph("<b>58.7 &plusmn; 7.3%</b>", table_cell_bold),
+            Paragraph("<b>71.0 &plusmn; 6.1%</b>", table_cell_bold),
+            Paragraph("<b>0.2 &plusmn; 0.1%</b>", table_cell_bold),
             Paragraph("<b>0.961</b>", table_cell_bold),
-            Paragraph("<b>17.0 &plusmn; 6.5%</b>", table_cell_bold),
-            Paragraph("<b>82.8 &plusmn; 7.7%</b>", table_cell_bold)
+            Paragraph("<b>15.8 &plusmn; 5.8%</b>", table_cell_bold),
+            Paragraph("<b>74.7 &plusmn; 10.2%</b>", table_cell_bold)
         ],
     ]
     t_abl = Table(ablation_data, colWidths=[130, 56, 54, 56, 68, 46, 60, 53])

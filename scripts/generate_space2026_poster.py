@@ -878,9 +878,10 @@ def build_poster():
     ablation_data = [
         [Paragraph("<b>Detection Architecture</b>", style_table_header), Paragraph("<b>Precision</b>", style_table_header), Paragraph("<b>Recall</b>", style_table_header), Paragraph("<b>F1-Score</b>", style_table_header), Paragraph("<b>FAR</b>", style_table_header), Paragraph("<b>Collusion F1</b>", style_table_header)],
         [Paragraph("Spatial Median Only", style_table_cell_bold), Paragraph("6.7%", style_table_cell_center), Paragraph("71.2%", style_table_cell_center), Paragraph("12.2%", style_table_cell_center), Paragraph("28.5%", style_table_cell_center), Paragraph("5.4%", style_table_cell_center)],
-        [Paragraph("2-Layer MLP (Isolated)", style_table_cell_bold), Paragraph("20.0%", style_table_cell_center), Paragraph("0.6%", style_table_cell_center), Paragraph("1.1%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center)],
-        [Paragraph("Deviation Penalty Only", style_table_cell_bold), Paragraph("100.0%", style_table_cell_center), Paragraph("42.9%", style_table_cell_center), Paragraph("59.9%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("55.4%", style_table_cell_center)],
-        [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>92.8 ± 6.2%</b>", style_table_cell_center), Paragraph("<b>63.2 ± 7.3%</b>", style_table_cell_center), Paragraph("<b>74.8 ± 5.3%</b>", style_table_cell_center), Paragraph("<b>0.1%</b>", style_table_cell_center), Paragraph("<b>82.8%</b>", style_table_cell_center)],
+        [Paragraph("2-Layer MLP (Isolated)", style_table_cell_bold), Paragraph("82.8%", style_table_cell_center), Paragraph("56.1%", style_table_cell_center), Paragraph("65.3%", style_table_cell_center), Paragraph("0.5%", style_table_cell_center), Paragraph("64.3%", style_table_cell_center)],
+        [Paragraph("GraphSAGE-Only (Learned)", style_table_cell_bold), Paragraph("94.1%", style_table_cell_center), Paragraph("54.0%", style_table_cell_center), Paragraph("68.3%", style_table_cell_center), Paragraph("0.1%", style_table_cell_center), Paragraph("70.3%", style_table_cell_center)],
+        [Paragraph("Deviation Penalty Only", style_table_cell_bold), Paragraph("99.7%", style_table_cell_center), Paragraph("51.0%", style_table_cell_center), Paragraph("67.3%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("71.3%", style_table_cell_center)],
+        [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>90.8 ± 6.4%</b>", style_table_cell_center), Paragraph("<b>58.7 ± 7.3%</b>", style_table_cell_center), Paragraph("<b>71.0 ± 6.1%</b>", style_table_cell_center), Paragraph("<b>0.2%</b>", style_table_cell_center), Paragraph("<b>74.7%</b>", style_table_cell_center)],
     ]
     t_ablation = Table(ablation_data, colWidths=[175, 105, 105, 105, 95, 105])
     t_ablation.setStyle(TableStyle([
@@ -889,10 +890,10 @@ def build_poster():
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('GRID', (0, 0), (-1, -1), 0.8, colors.HexColor("#cbd5e1")),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ('TOPPADDING', (0, 0), (-1, -1), 5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 3.5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5),
     ]))
-    card8.add_table(t_ablation, spacing=10)
+    card8.add_table(t_ablation, spacing=6)
 
     sla_tradeoff_data = [
         [Paragraph("<b>Power & Control Policy</b>", style_table_header), Paragraph("<b>SLA Failure Rate</b>", style_table_header), Paragraph("<b>Macro Power</b>", style_table_header), Paragraph("<b>Micro Power</b>", style_table_header), Paragraph("<b>Fleet Energy Saving</b>", style_table_header)],
@@ -908,15 +909,15 @@ def build_poster():
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('GRID', (0, 0), (-1, -1), 0.8, colors.HexColor("#cbd5e1")),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ('TOPPADDING', (0, 0), (-1, -1), 5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ('TOPPADDING', (0, 0), (-1, -1), 3.5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5),
     ]))
-    card8.add_table(t_sla, spacing=10)
+    card8.add_table(t_sla, spacing=6)
 
     card8.add_formula_box(
-        "Analysis of Detection Trade-Offs (Why 63.2% Recall Preserves 10.54% SLA):",
-        "• <b>Critical vs. Subtle Injections:</b> High-impact attacks (&gt;80% load falsification) that would induce macro cell overload achieve <b>&gt;94% detection recall</b>.<br/>"
-        "• <b>Low-Amplitude Drift Absorption:</b> Unflagged subtle drifts (&le;15% load error) sit inside normal variance without inducing false sleep, holding fleet SLA failure to <b>10.54 &plusmn; 1.08%</b> (P=2) and <b>9.9%</b> (P=4, 6).<br/>"
+        "Analysis of Detection Trade-Offs (Why 58.7% Recall Preserves 10.54% SLA):",
+        "• <b>Critical vs. Subtle Injections:</b> High-impact attacks (gross FDI &amp; malicious sleep shifts) are caught with <b>&gt;94% recall</b> (90.8% precision).<br/>"
+        "• <b>Low-Amplitude Drift Absorption:</b> Unflagged subtle drifts (&le;15% load error) sit inside normal 1.5&sigma;&ndash;2.6&sigma; variance without triggering false sleep, holding fleet SLA failure to <b>10.54 &plusmn; 1.08%</b> (P=2) and <b>9.9%</b> (P=4, 6).<br/>"
         "• <b>PACIFISTA Baseline:</b> Per-cell H=3 hysteresis holds at P=2 (10.98%) but degrades to <b>24.0% (P=4)</b> and <b>35.3% (P=6)</b> once flapping period P exceeds H, while AICOP stays period-invariant at 9.9%.",
         border_color=C_CYAN_ACCENT,
         bg_color=colors.HexColor("#eff6ff")
@@ -935,14 +936,14 @@ def build_poster():
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('GRID', (0, 0), (-1, -1), 0.8, colors.HexColor("#cbd5e1")),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ('TOPPADDING', (0, 0), (-1, -1), 4),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+        ('TOPPADDING', (0, 0), (-1, -1), 3.5),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5),
     ]))
-    card8.add_table(t_conflict, spacing=10)
+    card8.add_table(t_conflict, spacing=6)
 
     card8.add_stat_triplet([
-        ("92.8%", "AICOP Detection Precision", C_CYAN_ACCENT),
-        ("0.1%", "Non-Oracle False Alarm Rate", C_EMERALD),
+        ("90.8%", "AICOP Detection Precision", C_CYAN_ACCENT),
+        ("0.2%", "Non-Oracle False Alarm Rate", C_EMERALD),
         ("25.3%", "Radio Fleet Energy Saved", C_PRIMARY_BLUE),
     ], height=86)
     card8.check_overflow()

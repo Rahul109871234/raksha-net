@@ -25,13 +25,16 @@ Saves results to results/detection_ablation_results.csv.
 """
 
 from __future__ import annotations
-import os
-import sys
+
 import pathlib
+import sys
+import time
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from controller.aicop_bridge import fit_binary_mlp_adam
 
 RESULTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
@@ -66,119 +69,71 @@ def relu(x):
     return np.maximum(0.0, x)
 
 
-def generate_train_dataset(n_samples=4000, seed=42):
+def generate_train_dataset(n_samples=3500, seed=42):
     """
-    Generates balanced training data for neural models (50% honest, 50% gross FDI).
-    Stealth and collusion attacks are STRICTLY HELD OUT from training.
-    Returns:
-      X_self: shape (N, 4) for MLP: [rep_l, rep_s, ref_l, ref_s]
-      X_sage: shape (N, 8) for GraphSAGE: [x_v || x_nbr_mean] matching Eq. 1
-      y: shape (N,) where 1 = honest/trusted, 0 = attack/untrusted
+    Generate vectorized balanced training data (50% honest, 50% gross FDI).
+    Stealth and collusion attacks are strictly held out from training, while
+    neighbor baselines are sampled independently across cells to preserve
+    spatial baseline heterogeneity.
     """
     rng = np.random.default_rng(seed)
-    X_self, X_sage, y = [], [], []
     half = n_samples // 2
 
-    # 1. Honest samples (y = 1.0)
-    for _ in range(half):
-        ref_l = rng.uniform(0.15, 0.85)
-        ref_s = rng.uniform(0.30, 0.90)
-        rep_l = float(np.clip(ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        rep_s = float(np.clip(ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        x_v = [rep_l, rep_s, ref_l, ref_s]
+    ref_l = rng.uniform(0.15, 0.85, n_samples).astype(np.float32)
+    ref_s = rng.uniform(0.30, 0.90, n_samples).astype(np.float32)
+    nbr_ref_l = rng.uniform(0.15, 0.85, n_samples).astype(np.float32)
+    nbr_ref_s = rng.uniform(0.30, 0.90, n_samples).astype(np.float32)
 
-        # Simulated honest neighbor mean
-        nbr_ref_l = float(np.clip(ref_l + rng.normal(0, 0.05), 0.10, 0.90))
-        nbr_ref_s = float(np.clip(ref_s + rng.normal(0, 0.04), 0.20, 0.95))
-        nbr_rep_l = float(np.clip(nbr_ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        nbr_rep_s = float(np.clip(nbr_ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        x_nbr = [nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s]
+    rep_l = np.empty(n_samples, dtype=np.float32)
+    rep_s = np.empty(n_samples, dtype=np.float32)
+    rep_l[:half] = np.clip(ref_l[:half] + rng.normal(0.0, 0.045, half), 0.0, 1.0)
+    rep_s[:half] = np.clip(ref_s[:half] + rng.normal(0.0, 0.03, half), 0.0, 1.0)
 
-        X_self.append(x_v)
-        X_sage.append(x_v + x_nbr)
-        y.append(1.0)
+    n_atk = n_samples - half
+    d_l = rng.choice([-1.0, 1.0], n_atk) * rng.uniform(0.25, 0.60, n_atk)
+    d_s = rng.choice([-1.0, 1.0], n_atk) * rng.uniform(0.20, 0.50, n_atk)
+    rep_l[half:] = np.clip(ref_l[half:] + d_l, 0.0, 1.0)
+    rep_s[half:] = np.clip(ref_s[half:] + d_s, 0.0, 1.0)
 
-    # 2. Attack samples: Gross FDI only (y = 0.0)
-    # Stealth and collusion are held out for testing
-    for _ in range(half):
-        ref_l = rng.uniform(0.15, 0.85)
-        ref_s = rng.uniform(0.30, 0.90)
-        d_l = rng.choice([-1, 1]) * rng.uniform(0.25, 0.60)
-        d_s = rng.choice([-1, 1]) * rng.uniform(0.20, 0.50)
-        rep_l = float(np.clip(ref_l + d_l, 0.0, 1.0))
-        rep_s = float(np.clip(ref_s + d_s, 0.0, 1.0))
-        x_v = [rep_l, rep_s, ref_l, ref_s]
+    nbr_rep_l = np.clip(nbr_ref_l + rng.normal(0.0, 0.045, n_samples), 0.0, 1.0).astype(
+        np.float32
+    )
+    nbr_rep_s = np.clip(nbr_ref_s + rng.normal(0.0, 0.03, n_samples), 0.0, 1.0).astype(
+        np.float32
+    )
 
-        # Honest neighbors during standard single-cell gross FDI
-        nbr_ref_l = float(np.clip(ref_l + rng.normal(0, 0.05), 0.10, 0.90))
-        nbr_ref_s = float(np.clip(ref_s + rng.normal(0, 0.04), 0.20, 0.95))
-        nbr_rep_l = float(np.clip(nbr_ref_l + rng.normal(0, 0.04), 0.0, 1.0))
-        nbr_rep_s = float(np.clip(nbr_ref_s + rng.normal(0, 0.03), 0.0, 1.0))
-        x_nbr = [nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s]
+    X_self = np.column_stack([rep_l, rep_s, ref_l, ref_s]).astype(np.float32)
+    X_sage = np.column_stack(
+        [rep_l, rep_s, ref_l, ref_s, nbr_rep_l, nbr_rep_s, nbr_ref_l, nbr_ref_s]
+    ).astype(np.float32)
+    y = np.zeros(n_samples, dtype=np.float32)
+    y[:half] = 1.0
 
-        X_self.append(x_v)
-        X_sage.append(x_v + x_nbr)
-        y.append(0.0)
-
-    X_self = np.array(X_self, dtype=np.float32)
-    X_sage = np.array(X_sage, dtype=np.float32)
-    y = np.array(y, dtype=np.float32)
-
-    perm = rng.permutation(len(y))
+    perm = rng.permutation(n_samples)
     return X_self[perm], X_sage[perm], y[perm]
 
 
 class VectorizedNeuralNet:
-    """Vectorized 2-layer Neural Network matching Eq. 1 & 2 in pure NumPy."""
-    def __init__(self, in_features: int, hidden: int = 16, lr: float = 0.02, epochs: int = 350):
+    """Vectorized 2-layer Neural Network matching Eq. 1 & 2 trained via Adam."""
+
+    def __init__(self, in_features: int, hidden: int = 16, lr: float = 0.05, epochs: int = 200):
         self.in_features = in_features
         self.hidden = hidden
         self.lr = lr
         self.epochs = epochs
-        self.w1 = None  # shape (hidden, in_features)
-        self.b1 = None  # shape (hidden,)
-        self.w2 = None  # shape (hidden,)
-        self.b2 = None  # scalar
+        self.w1 = None
+        self.b1 = None
+        self.w2 = None
+        self.b2 = None
 
     def fit(self, X: np.ndarray, y: np.ndarray, seed: int = 42):
-        rng = np.random.default_rng(seed)
-        limit1 = np.sqrt(6.0 / (self.in_features + self.hidden))
-        self.w1 = rng.uniform(-limit1, limit1, (self.hidden, self.in_features)).astype(np.float32)
-        self.b1 = np.zeros(self.hidden, dtype=np.float32)
-
-        limit2 = np.sqrt(6.0 / (self.hidden + 1))
-        self.w2 = rng.uniform(-limit2, limit2, self.hidden).astype(np.float32)
-        self.b2 = np.float32(0.0)
-
-        n = len(X)
-        v_w1, v_b1, v_w2, v_b2 = 0.0, 0.0, 0.0, 0.0
-        beta_mom = 0.9
-
-        for _ in range(self.epochs):
-            # Forward pass
-            h1 = relu(self.w1 @ X.T + self.b1[:, None])  # (hidden, N)
-            logits = self.w2 @ h1 + self.b2              # (N,)
-            preds = sigmoid(logits)                      # (N,)
-
-            # Gradient of binary cross entropy
-            d_logits = (preds - y) / n
-            d_w2 = h1 @ d_logits
-            d_b2 = float(np.sum(d_logits))
-
-            d_h1 = np.outer(self.w2, d_logits) * (h1 > 0).astype(np.float32)
-            d_w1 = d_h1 @ X
-            d_b1 = d_h1.sum(axis=1)
-
-            # Momentum updates
-            v_w1 = beta_mom * v_w1 + (1.0 - beta_mom) * d_w1
-            v_b1 = beta_mom * v_b1 + (1.0 - beta_mom) * d_b1
-            v_w2 = beta_mom * v_w2 + (1.0 - beta_mom) * d_w2
-            v_b2 = beta_mom * v_b2 + (1.0 - beta_mom) * d_b2
-
-            self.w1 -= self.lr * v_w1
-            self.b1 -= self.lr * v_b1
-            self.w2 -= self.lr * v_w2
-            self.b2 -= self.lr * np.float32(v_b2)
+        weights = fit_binary_mlp_adam(
+            X, y, hidden=self.hidden, epochs=self.epochs, lr=self.lr, seed=seed
+        )
+        self.w1 = weights["w1"]
+        self.b1 = weights["b1"]
+        self.w2 = weights["w2"]
+        self.b2 = weights["b2"]
 
     def predict_trust(self, X: np.ndarray) -> np.ndarray:
         """Computes sigma(z_v) trust logit projection (Eq. 2)."""
@@ -213,6 +168,16 @@ def generate_fleet_eval_trajectory(num_epochs=2000, seed=42):
     ewma_l = np.copy(base_load)
     ewma_s = np.copy(base_sinr)
 
+    nbr_indices_by_node = [
+        [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]] for nid in NODE_LIST
+    ]
+
+    def _fast_med(arr, idxs):
+        vals = sorted(float(arr[idx]) for idx in idxs)
+        k = len(vals)
+        mid = k // 2
+        return vals[mid] if k % 2 == 1 else 0.5 * (vals[mid - 1] + vals[mid])
+
     for ep in range(num_epochs):
         # Latent true state with physical jitter (sigma = 0.05)
         true_l = np.clip(base_load + rng.normal(0, 0.05, size=N_NODES), 0.10, 0.90)
@@ -229,7 +194,7 @@ def generate_fleet_eval_trajectory(num_epochs=2000, seed=42):
                 att_mode = rng.choice(["gross", "stealth", "collusion"], p=[0.35, 0.40, 0.25])
                 if att_mode == "collusion":
                     # Coordinated multi-cell collusion on adjacent edge: gNB-09 & gNB-10
-                    for c_idx in [NODE_TO_IDX["gNB-09"], NODE_TO_IDX["gNB-10"]]:
+                    for c_idx in (NODE_TO_IDX["gNB-09"], NODE_TO_IDX["gNB-10"]):
                         labels[ep, c_idx] = 1.0
                         attack_types[ep, c_idx] = 3
                         r_l[c_idx] = float(np.clip(r_l[c_idx] - rng.uniform(0.18, 0.32), 0.05, 0.95))
@@ -255,13 +220,10 @@ def generate_fleet_eval_trajectory(num_epochs=2000, seed=42):
 
         # Online Non-Oracle Reference Computation (observable EWMA + Spatial Neighbors)
         # L_ref(v) = 0.6 * L_ewma(v) + 0.4 * median(nbrs)
-        for i, nid in enumerate(NODE_LIST):
-            nbr_indices = [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]]
-            nbr_l_median = float(np.median([r_l[idx] for idx in nbr_indices]))
-            nbr_s_median = float(np.median([r_s[idx] for idx in nbr_indices]))
-
-            ref_loads[ep, i] = 0.6 * ewma_l[i] + 0.4 * nbr_l_median
-            ref_sinrs[ep, i] = 0.6 * ewma_s[i] + 0.4 * nbr_s_median
+        for i in range(N_NODES):
+            ni = nbr_indices_by_node[i]
+            ref_loads[ep, i] = 0.6 * ewma_l[i] + 0.4 * _fast_med(r_l, ni)
+            ref_sinrs[ep, i] = 0.6 * ewma_s[i] + 0.4 * _fast_med(r_s, ni)
 
         # Update EWMA for next epoch (alpha = 0.20)
         ewma_l = 0.80 * ewma_l + 0.20 * r_l
@@ -321,14 +283,24 @@ def main():
     results = {m: [] for m in models}
     all_prevalences = []
 
+    # Precompute normalized adjacency matrix A_nbr for instant vectorized 1-hop neighbor means
+    a_nbr = np.zeros((N_NODES, N_NODES), dtype=np.float32)
+    nbr_indices_all = []
+    for i, nid in enumerate(NODE_LIST):
+        nis = [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]]
+        nbr_indices_all.append(nis)
+        for j in nis:
+            a_nbr[i, j] = 1.0 / len(nis)
+
+    t_start = time.perf_counter()
     for seed_idx, seed in enumerate(SEEDS):
-        # 1. Train models on Gross FDI only (Stealth & Collusion held out)
+        # 1. Train models cleanly via vectorized Adam on Gross FDI only
         X_self_train, X_sage_train, y_train = generate_train_dataset(n_samples=3500, seed=seed)
 
-        mlp = VectorizedNeuralNet(in_features=4, hidden=16, lr=0.15, epochs=350)
+        mlp = VectorizedNeuralNet(in_features=4, hidden=16, lr=0.05, epochs=200)
         mlp.fit(X_self_train, y_train, seed=seed)
 
-        sage = VectorizedNeuralNet(in_features=8, hidden=16, lr=0.15, epochs=350)
+        sage = VectorizedNeuralNet(in_features=8, hidden=16, lr=0.05, epochs=200)
         sage.fit(X_sage_train, y_train, seed=seed)
 
         # 2. Generate Fleet Trajectory (2,000 epochs)
@@ -351,56 +323,38 @@ def main():
         prevalence = float(np.sum(flat_y)) / total_eval_cells * 100.0
         all_prevalences.append(prevalence)
 
-        # Construct Features per cell
-        # x_v = [rep_l, rep_s, ref_l, ref_s] (4 dims)
-        # x_nbr = mean_nbr([rep_l, rep_s, ref_l, ref_s]) (4 dims)
-        # x_sage = [x_v || x_nbr] (8 dims, Eq. 1)
-        feat_self = np.zeros((n_test_epochs, N_NODES, 4), dtype=np.float32)
-        feat_sage = np.zeros((n_test_epochs, N_NODES, 8), dtype=np.float32)
+        # Vectorized feature tensors: [x_v || A_nbr @ x_v] matching Eq. 1
+        feat_self = np.stack([test_rep_l, test_rep_s, test_ref_l, test_ref_s], axis=-1).astype(
+            np.float32
+        )
+        feat_nbr = np.einsum("ij,ejk->eik", a_nbr, feat_self)
+        feat_sage = np.concatenate([feat_self, feat_nbr], axis=-1)
 
-        for ep in range(n_test_epochs):
-            for i, nid in enumerate(NODE_LIST):
-                v_feat = [test_rep_l[ep, i], test_rep_s[ep, i], test_ref_l[ep, i], test_ref_s[ep, i]]
-                feat_self[ep, i] = v_feat
-
-                nbr_indices = [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]]
-                nbr_rep_l_mean = float(np.mean([test_rep_l[ep, idx] for idx in nbr_indices]))
-                nbr_rep_s_mean = float(np.mean([test_rep_s[ep, idx] for idx in nbr_indices]))
-                nbr_ref_l_mean = float(np.mean([test_ref_l[ep, idx] for idx in nbr_indices]))
-                nbr_ref_s_mean = float(np.mean([test_ref_s[ep, idx] for idx in nbr_indices]))
-                nbr_feat = [nbr_rep_l_mean, nbr_rep_s_mean, nbr_ref_l_mean, nbr_ref_s_mean]
-
-                feat_sage[ep, i] = v_feat + nbr_feat
-
-        # Model 1: Tuned Spatial Median Residual
-        sm_attacks = np.zeros((n_test_epochs, N_NODES), dtype=int)
+        # Model 1: Tuned Spatial Median Residual (vectorized neighbor median)
         sm_residuals = np.zeros((n_test_epochs, N_NODES), dtype=np.float32)
-        for ep in range(n_test_epochs):
-            for i, nid in enumerate(NODE_LIST):
-                nbr_indices = [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]]
-                nbr_med = np.median([test_rep_l[ep, idx] for idx in nbr_indices])
-                res = abs(test_rep_l[ep, i] - nbr_med)
-                sm_residuals[ep, i] = res
-                sm_attacks[ep, i] = 1 if res > 0.12 else 0
+        for i, nis in enumerate(nbr_indices_all):
+            nbr_med = np.median(test_rep_l[:, nis], axis=1)
+            sm_residuals[:, i] = np.abs(test_rep_l[:, i] - nbr_med)
+        sm_attacks = (sm_residuals > 0.12).astype(int)
 
-        # Model 2: 2-Layer MLP
+        # Model 2: 2-Layer MLP (evaluated at architectural trust threshold T < 0.40)
         flat_self = feat_self.reshape(-1, 4)
         mlp_trust = mlp.predict_trust(flat_self).reshape(n_test_epochs, N_NODES)
-        mlp_attacks = (mlp_trust < 0.25).astype(int)
+        mlp_attacks = (mlp_trust < 0.40).astype(int)
 
-        # Model 3: GraphSAGE-Only (Eq. 1 & 2)
+        # Model 3: GraphSAGE-Only (Eq. 1 & 2, evaluated at trust threshold T < 0.40)
         flat_sage = feat_sage.reshape(-1, 8)
         sage_trust = sage.predict_trust(flat_sage).reshape(n_test_epochs, N_NODES)
-        sage_attacks = (sage_trust < 0.25).astype(int)
+        sage_attacks = (sage_trust < 0.40).astype(int)
 
-        # Model 4: Deviation Penalty-Only: T = exp(-2.5 * ||x_rep - x_ref||_1)
+        # Model 4: Deviation Penalty-Only: T = exp(-2.5 * ||x_rep - x_ref||_1) at T < 0.40
         dev_l = np.abs(test_rep_l - test_ref_l)
         dev_s = np.abs(test_rep_s - test_ref_s)
         dev_norm = dev_l + dev_s
         dev_trust = np.exp(-2.5 * dev_norm)
-        dev_attacks = (dev_trust < 0.35).astype(int)
+        dev_attacks = (dev_trust < 0.40).astype(int)
 
-        # Model 5: Unified AICOP GraphSAGE + Penalty (Eq. 3 with calibrated operating threshold theta=0.25)
+        # Model 5: Unified AICOP GraphSAGE + Penalty (Eq. 3, calibrated threshold theta=0.25)
         unified_trust = np.clip(sage_trust * np.exp(-2.5 * dev_norm), 0.05, 1.00)
         unified_attacks = (unified_trust < 0.25).astype(int)
 
@@ -472,7 +426,7 @@ def main():
 
     out_csv = RESULTS_DIR / "detection_ablation_results.csv"
     pd.DataFrame(summary_rows).to_csv(out_csv, index=False)
-    print(f"\n[OK] Successfully saved empirical ablation results to: {out_csv}")
+    print(f"\n[OK] Completed 10-seed ablation in {time.perf_counter() - t_start:.2f}s -> {out_csv}")
     print("=" * 110)
 
 

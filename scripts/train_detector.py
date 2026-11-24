@@ -3,11 +3,13 @@ from __future__ import annotations
 import argparse
 import pathlib
 import sys
+import time
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 from common.interfaces import LinkTelemetry
+from controller.aicop_bridge import fit_binary_mlp_adam
 from controller.anomaly_engine import GraphSAGEFallback
 from emulator.network_emulator import NetworkEmulator
 
@@ -55,39 +57,14 @@ def train(
     X_train: np.ndarray,
     y_train: np.ndarray,
     hidden: int = 16,
-    epochs: int = 600,
-    lr: float = 0.5,
+    epochs: int = 200,
+    lr: float = 0.05,
     seed: int = 42,
 ) -> dict:
-    rng = np.random.default_rng(seed)
-    n_feat = X_train.shape[1]
-    w1 = rng.normal(0, 0.3, (hidden, n_feat)).astype(np.float32)
-    b1 = np.zeros(hidden, dtype=np.float32)
-    w2 = rng.normal(0, 0.3, hidden).astype(np.float32)
-    b2 = np.float32(0.0)
-    n = len(X_train)
-    for epoch in range(epochs):
-        h1 = relu(w1 @ X_train.T + b1[:, None])
-        logits = w2 @ h1 + b2
-        preds = sigmoid(logits)
-        eps = 1e-7
-        loss = -np.mean(
-            y_train * np.log(preds + eps) + (1 - y_train) * np.log(1 - preds + eps)
-        )
-        d_logits = (preds - y_train) / n
-        d_w2 = h1 @ d_logits
-        d_b2 = np.sum(d_logits)
-        d_h1 = np.outer(w2, d_logits)
-        d_h1_pre = d_h1 * (h1 > 0).astype(np.float32)
-        d_w1 = d_h1_pre @ X_train
-        d_b1 = d_h1_pre.sum(axis=1)
-        w1 -= lr * d_w1
-        b1 -= lr * d_b1
-        w2 -= lr * d_w2
-        b2 -= lr * d_b2
-        if (epoch + 1) % 100 == 0:
-            print(f"  epoch {epoch+1:3d}/{epochs} | loss={loss:.4f}")
-    return {"w1": w1, "w2": w2, "b1": b1, "b2": b2}
+    """Train 5-feature fallback link-anomaly MLP using vectorized Adam."""
+    return fit_binary_mlp_adam(
+        X_train, y_train, hidden=hidden, epochs=epochs, lr=lr, seed=seed
+    )
 
 
 def evaluate(
@@ -119,23 +96,25 @@ def evaluate(
 def main():
     ap = argparse.ArgumentParser(description="Train link-MLP fallback detector")
     ap.add_argument("--samples", type=int, default=2000)
-    ap.add_argument("--epochs", type=int, default=600)
+    ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--hidden", type=int, default=16)
-    ap.add_argument("--lr", type=float, default=0.5)
+    ap.add_argument("--lr", type=float, default=0.05)
     a = ap.parse_args()
     MODELS_DIR.mkdir(exist_ok=True)
     RESULTS_DIR.mkdir(exist_ok=True)
 
     print(f"Generating {a.samples} synthetic samples...")
+    t0 = time.perf_counter()
     X, y = generate_samples(a.samples, seed=42)
     split = int(0.8 * len(X))
     idx = np.random.default_rng(0).permutation(len(X))
     X_train, y_train = X[idx[:split]], y[idx[:split]]
     X_test, y_test = X[idx[split:]], y[idx[split:]]
     weights = train(X_train, y_train, hidden=a.hidden, epochs=a.epochs, lr=a.lr)
+    train_ms = (time.perf_counter() - t0) * 1000.0
     weights_path = MODELS_DIR / "graphsage_fallback.npz"
     np.savez(weights_path, **weights)
-    print(f"Weights saved -> {weights_path}")
+    print(f"Trained in {train_ms:.2f} ms | Weights saved -> {weights_path}")
 
     train_m = evaluate(weights, X_train, y_train)
     test_m = evaluate(weights, X_test, y_test)

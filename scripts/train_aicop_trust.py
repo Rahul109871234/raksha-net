@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import pathlib
 import sys
+import time
 
 import numpy as np
 
@@ -45,14 +46,15 @@ def evaluate(weights: dict, X: np.ndarray, y: np.ndarray, threshold: float = 0.5
 def main():
     ap = argparse.ArgumentParser(description="Train 8D GraphSAGE cell trust engine")
     ap.add_argument("--samples", type=int, default=3000)
-    ap.add_argument("--epochs", type=int, default=600)
+    ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--hidden", type=int, default=16)
-    ap.add_argument("--lr", type=float, default=0.25)
+    ap.add_argument("--lr", type=float, default=0.05)
     a = ap.parse_args()
 
     MODELS_DIR.mkdir(exist_ok=True)
 
     print(f"Generating {a.samples} 8D GraphSAGE samples [x_v || x_nbr]...")
+    t0 = time.perf_counter()
     X, y = _generate_trust_training_data(a.samples, seed=42)
     split = int(0.8 * len(X))
     X_tr, y_tr = X[:split], y[:split]
@@ -61,9 +63,10 @@ def main():
     weights = _train_trust_engine(
         hidden=a.hidden, epochs=a.epochs, lr=a.lr, seed=42, n_samples=a.samples
     )
+    train_ms = (time.perf_counter() - t0) * 1000.0
     out = MODELS_DIR / "aicop_trust_engine.npz"
     np.savez(str(out), **weights)
-    print(f"Saved 8D GraphSAGE weights (w1 shape={weights['w1'].shape}) -> {out}")
+    print(f"Trained in {train_ms:.2f} ms | Saved 8D GraphSAGE weights (w1 shape={weights['w1'].shape}) -> {out}")
 
     tr_m = evaluate(weights, X_tr, y_tr)
     te_m = evaluate(weights, X_te, y_te)

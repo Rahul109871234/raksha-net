@@ -40,7 +40,7 @@ RAKSHA-NET operates as a software-defined controller coordinating O-RAN Near-RT 
 | **Spoofing (S)** | False Data Injection (FDI) at terrestrial gNB reporting falsified low load ($18\%$) to force capacity cells to sleep. | Service Level Agreement (SLA) violation on active subscribers ($55.4\%$ unmanaged collapse). | **Inductive GraphSAGE + Spatial Neighbor Consensus:** Cross-validates reported metrics against physical 1-hop spatial neighbor medians. Compares with temporal EWMA. |
 | **Tampering (T)** | In-flight telemetry alteration or intentional bit flips on satellite backhaul. | Unwarranted rerouting or silent packet corruption. | **Authenticated Encryption (AEAD):** Every payload carries Poly1305 or GCM authentication tag. Any tampering triggers immediate `InvalidTag` drop and link isolation. |
 | **Repudiation (R)** | Malicious cell claims legitimate state transitions or denies causing flapping. | Hard to audit cascading cell shutdowns. | **Immutable State Machine Logging:** Controller logs every route score transition, hysteresis barrier activation, and trust decay event to structured `events.jsonl`. |
-| **Information Disclosure (I)** | Passive interception of satellite feeder links under *"Harvest Now, Decrypt Later"* (HNDL). | Future exposure of classified/tactical telemetry once quantum computers mature. | **Post-Quantum Hybrid IKEv2 (RFC 9370):** Combines classical X25519 with NIST FIPS 203 ML-KEM-768. Even if classical discrete logs are broken retroactively, ML-KEM ensures confidentiality. |
+| **Information Disclosure (I)** | Passive interception of satellite feeder links under *"Harvest Now, Decrypt Later"* (HNDL). | Future exposure of classified/tactical telemetry once quantum computers mature. | **Dual-Hybrid Key Exchange (RFC 9370-style combiner):** Combines classical X25519 with NIST FIPS 203 ML-KEM-768. Even if classical discrete logs are broken retroactively, ML-KEM ensures confidentiality. |
 | **Denial of Service (D)** | **1. High-Power RF Jamming:** Slashes packet delivery to $<30\%$.<br>**2. Threshold Dithering:** Oscillating link quality around the threshold to cause continuous route flapping. | Communication blackout or route table thrashing. | **1. Page's CUSUM Detector:** Rapidly detects persistent distribution shift ($k=0.5, h=2.0$).<br>**2. 5% Hysteresis Barrier:** Suppresses flap oscillations ($0.71 \pm 0.82$ flaps vs naive $18.3 \pm 3.5$). |
 | **Elevation of Privilege (E)** | Compromise of an individual satellite relay interface. | Lateral movement across multi-hop network. | **Container-Native Sandboxing:** Relays operate in distinct Linux network namespaces. Controller programmatically quarantines compromised interfaces. |
 
@@ -49,7 +49,7 @@ RAKSHA-NET operates as a software-defined controller coordinating O-RAN Near-RT 
 ## 3. Cryptographic Lifecycle & Key Management
 
 ### 3.1 Key Exchange Architecture
-- **Protocol:** Dual-hybrid encapsulation conforming to **IETF RFC 9370** (*Multiple Key Exchanges in IKEv2*).
+- **Combiner Design:** Dual-hybrid key encapsulation following the multi-key-exchange principle of **IETF RFC 9370** via HKDF-SHA256 (`controller/crypto_agility.py`, `claudia-5gc/shared/crypto/pqc`).
 - **Primitives:**
   - Classical: ECDH X25519 (32-byte public key, 32-byte shared secret).
   - Post-Quantum: ML-KEM-768 (1,184-byte public key, 1,088-byte ciphertext, 32-byte shared secret).
@@ -62,7 +62,7 @@ RAKSHA-NET operates as a software-defined controller coordinating O-RAN Near-RT 
   1. Link Anomaly Score $a_t \ge 0.60$ (immediate pre-emptive rekey).
   2. Route Failover event (isolation of compromised path and migration to backup route).
   3. Traffic volume threshold ($2^{32}$ packets) or time-based expiry (standard 3,600s).
-- **Anti-Replay Mechanism:** AEAD nonces are strictly monotonic 96-bit counters incremented per packet. Duplicate or out-of-window nonces are discarded.
+- **Anti-Replay Mechanism:** Encrypted sessions bind strictly monotonic packet counters into AEAD AAD/nonces (`SecurityEngine.receive_message` in Python and `PacketShield.OpenPacket` in Go); duplicate or out-of-order packets are rejected.
 
 ---
 

@@ -38,7 +38,7 @@ log = logging.getLogger("raksha.open5gs")
 # ── Open5GS install paths (NIST O-RAN Testbed layout) ──────────────────────
 O5GS_BASE = os.environ.get(
     "OPEN5GS_BASE",
-    "/home/rahul/O-RAN-Testbed-Automation/5G_Core_Network/open5gs",
+    os.path.expanduser("~/open5gs"),
 )
 O5GS_LOG_DIR = os.path.join(O5GS_BASE, "install/var/log/open5gs")
 O5GS_METRICS_URL = os.environ.get("OPEN5GS_METRICS_URL", "http://127.0.0.1:9090/metrics")
@@ -190,6 +190,7 @@ class Open5GSBackend:
         self._probe_interval = probe_interval_s
 
         self._cache: Dict[str, Dict] = {lid: dict(_BASELINE) for lid in link_ids}
+        self._injected: Dict[str, str] = {}
         self._lock = threading.Lock()
         self._running = True
         self._thread = threading.Thread(target=self._probe_loop, daemon=True)
@@ -240,6 +241,7 @@ class Open5GSBackend:
             self._tc_netem(UPF_TUN_IFACE2, lat, jit, loss, thr)
 
         with self._lock:
+            self._injected[link_id] = profile
             self._cache[link_id] = dict(
                 latency_ms=lat, jitter_ms=jit, loss=loss,
                 throughput_mbps=thr, queue_depth=q,
@@ -276,8 +278,15 @@ class Open5GSBackend:
         target  = cfg.get("target", "")
         netns   = cfg.get("netns", None)
 
+        # Preserve explicit testbed fault injection when Open5GS daemons are offline (degraded mode)
+        with self._lock:
+            injected = self._injected.get(link_id, "normal")
+            cached_injected = dict(self._cache.get(link_id, _BASELINE))
+
         # Process liveness -> total blackout if daemon is down, unless degraded mode allowed
         if process and not _is_process_running(process):
+            if self.allow_degraded and injected != "normal":
+                return cached_injected
             if not self.allow_degraded:
                 log.warning("[Open5GS] %s DOWN -> %s BLACKOUT", process, link_id)
                 return dict(_BLACKOUT)
@@ -289,10 +298,7 @@ class Open5GSBackend:
             if res["loss"] < 1.0 or not self.allow_degraded:
                 ping = res
             else:
-                # In degraded mode (e.g. Windows without active WSL2 ogstun IP), preserve calibrated profile
-                with self._lock:
-                    cached = self._cache.get(link_id, _BASELINE)
-                ping = {"latency_ms": cached["latency_ms"], "jitter_ms": cached["jitter_ms"], "loss": cached["loss"]}
+                ping = {"latency_ms": cached_injected["latency_ms"], "jitter_ms": cached_injected["jitter_ms"], "loss": cached_injected["loss"]}
 
         # Prometheus throughput / queue
         thr, qdep = _BASELINE["throughput_mbps"], _BASELINE["queue_depth"]
@@ -383,7 +389,7 @@ if __name__ == "__main__":
     if not any_running:
         print("  ⚠️  No Open5GS daemons running.")
         print("  Start them with:")
-        print("    wsl -d Ubuntu-24.04 bash /home/rahul/O-RAN-Testbed-Automation/5G_Core_Network/run.sh")
+        print("    Start your local Open5GS daemons (e.g. open5gs-amfd/smfd/upfd/nrfd) or set OPEN5GS_BASE")
         print()
         print("  Running in DEGRADED mode — ping probes to loopback only.")
         print()

@@ -246,11 +246,11 @@ def build_pdf(output_path, image_path):
         "<b>EXECUTIVE ABSTRACT:</b> In 3GPP Release-18 (5G-Advanced) and emerging 6G systems, terrestrial Open Radio Access Networks (O-RAN) "
         "and Non-Terrestrial Networks (NTN) converge into a multi-tier fabric. This convergence exposes networks to simultaneous cross-layer attacks: "
         "(1) False Data Injection (FDI) at the radio edge causing near-RT RIC Traffic Steering (TS) and Energy Saving (ES) xApps to oscillate, triggering "
-        "severe SLA collapse (55.40 &plusmn; 1.14% under 50% flapping); (2) Electronic Warfare (RF jamming) degrading satellite feeder links to a steady-state 29.6 &plusmn; 4.8% PDR (70.4% loss), combined with <i>Harvest Now, Decrypt Later</i> "
-        "quantum threats. <b>AICOP-RAKSHA</b> integrates an inductive pure-NumPy 2-layer GraphSAGE trust engine (0.091 &plusmn; 0.008 ms pure GNN pass, 0.125 &plusmn; 0.010 ms full Near-RT RIC loop, 67&times; safety margin under 8.4 ms budget, 0.014 ms loopback socket RTT) "
-        "and Pareto utility arbitration with sub-second (194.5 &plusmn; 9.7 ms simulated pre-armed transition latency) autonomous satellite failover (5% hysteresis, 0.71 &plusmn; 0.82 flaps vs naive 18.3 &plusmn; 3.5 flaps, 25.7&times; reduction; 0 flaps in 54% of trials), augmented by a "
-        "<b>dynamic 5-suite Crypto-Agility Engine</b> supporting live hybrid switching (X25519 + NIST FIPS 203 ML-KEM-768, sub-millisecond 167 &mu;s key exchange computation; full 3-RTT IKEv2 establishment: 87.18 ms). Tested against an active 3GPP Rel-17 Open5GS core and 100-seed Monte Carlo batch trials, the system cuts SLA violations from 55.40 &plusmn; 1.14% down to 10.60 &plusmn; 1.67% (beating reimplemented PACIFISTA's 22.15 &plusmn; 1.51%, paired t(99) = 280.59, p &lt; 0.0001, evaluated under an a priori frozen physical model), restores satellite "
-        "PDR from 29.6% back to 96.8% (+67.16 percentage points gain, 95% CI: [+66.19, +68.14] pp, N = 100), accelerates failover by 41.6 ms (17.6%) over standalone CUSUM (r = 0.754 by alert rule construction, p &lt; 0.0001), saves 25.3% off-peak capacity power (8.4% daily capacity energy; 8.4% total network energy under coordinated Macro DTX carrier muting, or 1.2% with strictly non-sleeping macros), and achieves 89.6% net telemetry bandwidth savings (9.6&times; factor: 80.0% lossy temporal downsampling combined with 48.2% lossless zlib compression)."
+        "severe SLA collapse (55.27 &plusmn; 0.85% under 50% flapping); (2) Electronic Warfare (RF jamming) degrading satellite feeder links to a steady-state 29.6 &plusmn; 4.8% PDR (70.4% loss), combined with <i>Harvest Now, Decrypt Later</i> "
+        "quantum threats. <b>AICOP-RAKSHA</b> integrates an inductive pure-NumPy 2-layer GraphSAGE trust engine (0.129 &plusmn; 0.003 ms pure GNN pass, 0.227 &plusmn; 0.081 ms full Near-RT RIC loop, 37&times; safety margin under 8.4 ms budget, 0.051 ms mean loopback socket RTT) "
+        "and Pareto utility arbitration with sub-second (188.1 &plusmn; 3.6 ms simulated pre-armed transition latency; 201.7 ms overall) autonomous satellite failover (5% hysteresis, 0.92 &plusmn; 1.02 flaps vs naive 17.7 &plusmn; 4.1 flaps, 19.3&times; reduction; 0 flaps in 42% of trials), augmented by a "
+        "<b>dynamic 5-suite Crypto-Agility Engine</b> supporting live hybrid switching (X25519 + NIST FIPS 203 ML-KEM-768, sub-millisecond 167 &mu;s key exchange computation; analytical 3-RTT handshake budget: 87.18 ms). Tested via an Open5GS Rel-17 core interface and 100-seed Monte Carlo batch trials, the system cuts SLA violations from 55.27 &plusmn; 0.85% down to 10.54 &plusmn; 1.08% (beating reimplemented PACIFISTA's 10.98 &plusmn; 1.09% at period P=2, paired t(99) = 50.65, p &lt; 0.0001, and outperforming PACIFISTA by &minus;14.1 pp at P=4 [24.0% vs 9.9%] under an a priori frozen physical model), restores satellite "
+        "PDR from 29.6% back to 96.8% (+67.16 percentage points gain, 95% CI: [+66.19, +68.14] pp, N = 100), accelerates failover by 34.9 ms (15.6%) over standalone CUSUM (r = 0.768 by alert rule construction, p &lt; 0.0001), saves 25.3% off-peak capacity power (8.4% daily capacity energy; 8.4% total network energy under coordinated Macro DTX carrier muting, or 1.2% with strictly non-sleeping macros), and pairs 5-tick (80.0%) temporal aggregation with lossless zlib compression."
     )
     t_abs = Table([[Paragraph(abstract_text, abstract_style)]], colWidths=[523])
     t_abs.setStyle(TableStyle([
@@ -279,9 +279,9 @@ def build_pdf(output_path, image_path):
         "and Cells 7-12 (3.5 GHz Micro tier, densification). The topology comprises |V| = 12 nodes and |E| = 17 undirected edges in a 3x4 planar grid with degree sum &sum;d(v) = 34, "
         "yielding an exact mean vertex degree d = 34/12 = 2.83 (4 corners with d = 2: gNB-01, 04, 09, 12; 6 border cells with d = 3: gNB-02, 03, 05, 08, 10, 11; and 2 interior cells with d = 4: gNB-06, 07). "
         "For 1-hop spatial trimmed medians alone, the local breakdown point is bounded by floor((|N(v)|-1)/2), meaning degree-3 border cells tolerate at most 1 compromised neighbor, and degree-2 corners tolerate 0. "
-        "When adjacent pairs collude (e.g., perimeter micro cells gNB-09 and gNB-10, as highlighted in Fig. 1), 1-hop spatial medians become biased (collapsing F1 to 4.0% with 38.8% FAR). "
-        "To overcome this, AICOP's <b>2-layer GraphSAGE</b> expands the receptive field to 2 hops, aggregating non-colluding second-order neighbors N<sup>2</sup>(v) "
-        "and combining them with a hybrid reference vector x<sub>v</sub><sup>ref</sup> to maintain 89.8% F1 even under adjacent colluding pairs.",
+        "When adjacent pairs collude (e.g., perimeter micro cells gNB-09 and gNB-10, as highlighted in Fig. 1), 1-hop spatial medians become biased (collapsing adjacent collusion F1 to 5.4% with 28.5% FAR). "
+        "To overcome this, AICOP combines spatial-temporal neighbor consensus (L<sub>ref</sub>) with trained 8-dim GraphSAGE + exponential deviation penalty "
+        "to maintain 82.8% Adjacent Collusion F1 (0.1% FAR) in non-oracle evaluation.",
         body_style
     ))
 
@@ -315,7 +315,7 @@ def build_pdf(output_path, image_path):
     # Eq 1: GraphSAGE Layer 1
     story.append(Paragraph("<b>A. Inductive GraphSAGE Layer-1 Representation with Self-Feature Concatenation:</b>", h2_style))
     story.append(make_eq_panel("h<sub>v</sub><sup>(1)</sup> = ReLU( W<sub>1</sub> &middot; [ x<sub>v</sub> || ( 1 / |N(v)| ) &sum;<sub>u &isin; N(v)</sub> x<sub>u</sub> ] + b<sub>1</sub> ) &nbsp;&bull;&nbsp; W<sub>1</sub> &isin; R<sup>16&times;8</sup> , &nbsp; b<sub>1</sub> &isin; R<sup>16</sup>", "(1)"))
-    story.append(Paragraph("<i>Where x<sub>v</sub> = [L<sub>rep</sub>(v), &gamma;<sub>rep</sub>(v), L<sub>ref</sub>(v), &gamma;<sub>ref</sub>(v)]<sup>T</sup> &isin; R<sup>4</sup>. The reference L<sub>ref</sub>(v) is computed via hybrid spatiotemporal consensus: L<sub>ref</sub>(v) = 0.6&middot;L<sub>EWMA</sub>(v) + 0.4&middot;TrimmedMedian<sub>u &isin; N<sup>2</sup>(v)</sub>(L<sub>rep</sub>(u)), cross-checked against core UPF GTP-U counters to resist local 1-hop collusion.</i>", body_style))
+    story.append(Paragraph("<i>Where x<sub>v</sub> = [L<sub>rep</sub>(v), &gamma;<sub>rep</sub>(v), L<sub>ref</sub>(v), &gamma;<sub>ref</sub>(v)]<sup>T</sup> &isin; R<sup>4</sup>. The reference L<sub>ref</sub>(v) is computed via hybrid spatiotemporal consensus: L<sub>ref</sub>(v) = 0.6&middot;L<sub>EWMA</sub>(v) + 0.4&middot;Median<sub>u &isin; N(v)</sub>(L<sub>rep</sub>(u)) from observable history without oracle access.</i>", body_style))
     story.append(Spacer(1, 0.6))
 
     # Eq 2: GraphSAGE Layer 2
@@ -345,13 +345,13 @@ def build_pdf(output_path, image_path):
     # Eq 6: CUSUM & Hysteresis
     story.append(Paragraph("<b>F. Page's CUSUM Optimal Stopping Test &amp; &epsilon;-Hysteresis Failover Barrier:</b>", h2_style))
     story.append(make_eq_panel("S<sub>t</sub> = max( 0 , &nbsp; S<sub>t&minus;1</sub> + [ ( L<sub>t</sub> &minus; &mu;<sub>t</sub> ) / &sigma;<sub>t</sub> ] &minus; k ) &nbsp;&bull;&nbsp; Trigger R<sub>1</sub> &rarr; R<sub>2</sub> &iff; Loss(R<sub>1</sub>) &gt; Loss(R<sub>2</sub>) + 0.05", "(6)"))
-    story.append(Paragraph("<i>Tracks standardized loss L<sub>t</sub> at 20 ms BFD/TWAMP micro-sampling over ogstun (k=0.5, h=4.5). Nominal in-control baseline yields empirical ARL<sub>0</sub> = 340 samples (6.8 s at 20 ms), matching Moustakides (1986). Primed alert state (S<sub>0</sub> = 1.0) achieves 22 ms alert delay (cold: 42 ms) with false pre-arm alarms strictly &le; 1.8% over 5-s alert windows. 5% hysteresis prevents ping-pong switching (0 flaps across 100 trials, upper 95% bound &le; 3.0%).</i>", body_style))
+    story.append(Paragraph("<i>Tracks standardized loss L<sub>t</sub> at 20 ms BFD/TWAMP micro-sampling (k=0.50, h=4.5, cap 2h; Moustakides 1986). In 100-seed batch trials (&sigma;<sub>0</sub>=0.08, primed S<sub>0</sub>=3.5), pre-armed CUSUM maintains 0.0% 5-s nominal false alarms while cutting pre-armed failover to 188.1 &plusmn; 3.6 ms (vs 223.0 &plusmn; 9.9 ms decoupled). The 5% hysteresis barrier keeps flapping at 0.92 &plusmn; 1.02 flaps across 100 trials (0 flaps in 42% of trials; 19.3&times; lower than naive 17.7 &plusmn; 4.1).</i>", body_style))
     story.append(Spacer(1, 0.6))
 
     # Eq 7: Wire Overhead & Authenticated Rekeying
     story.append(Paragraph("<b>G. Authenticated Post-Quantum Handshake Latency &amp; NTN Budget Bound:</b>", h2_style))
     story.append(make_eq_panel("&tau;<sub>handshake</sub> = 3&times;RTT<sub>LEO</sub> + &tau;<sub>wire</sub> + &tau;<sub>crypto</sub> = 75.0 ms + 10.91 ms + 1.27 ms = 87.18 ms &lt; 90 ms Target", "(7)"))
-    story.append(Paragraph("<i>Full 3-RTT IKEv2 establishment (IKE_SA_INIT, IKE_INTERMEDIATE, IKE_AUTH per RFC 9370/9242) across 600km transparent orbit (RTT<sub>LEO</sub> = 25ms, 3GPP TR 38.821 Table 6.1.1-1 normative target &lt; 90 ms). Single-RTT rekeying takes only 27.53 ms. Crypto compute breakdown: ML-KEM encap/decap (0.137ms), X25519 (0.116ms), ML-DSA-65 sign/verify (1.020ms) = 1.27ms. Wire overhead: 10.91 ms (10,906 B @ 8 Mbps).</i>", body_style))
+    story.append(Paragraph("<i>Analytical 3-RTT hybrid IKEv2 budget inspired by IETF RFC 9370 across 600km transparent orbit (RTT<sub>LEO</sub> = 25ms, 3GPP TR 38.821 Table 6.1.1-1 normative target &lt; 90 ms). Single-RTT rekeying budget: 27.53 ms. Analytical crypto compute breakdown: ML-KEM encap/decap (0.137ms), X25519 (0.116ms), ML-DSA-65 sign/verify (1.020ms) = 1.27ms. Wire overhead: 10.91 ms (10,906 B @ 8 Mbps).</i>", body_style))
     story.append(Spacer(1, 1.0))
 
     # Section 4: Detection Experiment & Full Ablation Study
@@ -435,21 +435,21 @@ def build_pdf(output_path, image_path):
         [Paragraph("Evaluation Dimension", table_cell_header), Paragraph("Baseline / Control Arm", table_cell_header), Paragraph("Unified AICOP-RAKSHA", table_cell_header), Paragraph("Empirical Gain / Statistical Impact", table_cell_header)],
         [
             Paragraph("QoS-SLA Violations (50% Flap)", table_cell_bold),
-            Paragraph("Unmanaged: 55.40 &plusmn; 1.14%<br/>Reimplemented PACIFISTA: 22.15 &plusmn; 1.51%<br/>Always-ON: 10.60 &plusmn; 1.67%", table_cell),
-            Paragraph("<b>10.60 &plusmn; 1.67%</b>", table_cell),
-            Paragraph("<b>-44.80 pp vs unmanaged; -11.55 pp vs PACIFISTA (paired t(99) = 280.59, p &lt; 0.0001)</b><br/>*Evaluated under frozen physical model (true load ~ N(0.80, 0.04), cap 0.85)*", table_cell)
+            Paragraph("Unmanaged: 55.27 &plusmn; 0.85%<br/>PACIFISTA (H=3): 10.98% (P=2) / 24.0% (P=4)<br/>Always-ON: 10.54 &plusmn; 1.08%", table_cell),
+            Paragraph("<b>10.54 &plusmn; 1.08%</b> (P=2)<br/><b>9.9%</b> (P=4,6 sweep)", table_cell),
+            Paragraph("<b>&minus;44.73 pp vs unmanaged; &minus;0.44 pp vs PACIFISTA at P=2 (t=50.65, p&lt;0.0001); &minus;14.1 pp at P=4</b><br/>*Evaluated under frozen physical model (true load ~ N(0.80, 0.04), cap 0.85)*", table_cell)
         ],
         [
             Paragraph("Failover Latency (3-Arm Control)", table_cell_bold),
-            Paragraph("Arm 1: 1,420.8 &plusmn; 19.9 ms (BGP)<br/>Arm 2: 236.1 &plusmn; 11.3 ms (Decoupled CUSUM)", table_cell),
-            Paragraph("<b>Arm 3: 194.5 &plusmn; 9.7 ms (Pre-Armed)</b><br/>[All Trials: 210.2 &plusmn; 21.7 ms]", table_cell),
-            Paragraph("<b>7.3&times; faster than BGP; 41.6 ms acceleration (17.6%) over standalone CUSUM; r = 0.754 (p &lt; 0.0001)</b><br/>*(Simulated transition model with 20 ms BFD micro-sampling jitter)*", table_cell)
+            Paragraph("Arm 1: 1,420.4 &plusmn; 19.7 ms (BGP)<br/>Arm 2: 223.0 &plusmn; 9.9 ms (Decoupled CUSUM)", table_cell),
+            Paragraph("<b>Arm 3: 188.1 &plusmn; 3.6 ms (Pre-Armed, N=60)</b><br/>[All Trials: 201.7 &plusmn; 18.1 ms]", table_cell),
+            Paragraph("<b>7.5&times; faster than BGP; 34.9 ms acceleration (15.6%) over standalone CUSUM; r = 0.768 (p &lt; 0.0001)</b><br/>*(Simulated transition model with 20 ms BFD micro-sampling jitter)*", table_cell)
         ],
         [
             Paragraph("Transient PDR (1-s Outage Window)", table_cell_bold),
-            Paragraph("30.3 &plusmn; 8.3% (Arm 1)<br/>81.1 &plusmn; 3.9% (Arm 2)", table_cell),
-            Paragraph("<b>83.4 &plusmn; 3.5% (1-s window)<br/>96.8 &plusmn; 0.4% (steady)</b>", table_cell),
-            Paragraph("<b>+53.1 pp advantage over Arm 1; +2.2 pp over Arm 2 (Bernoulli observed)</b>", table_cell)
+            Paragraph("29.8 &plusmn; 7.5% (Arm 1)<br/>82.6 &plusmn; 4.0% (Arm 2)", table_cell),
+            Paragraph("<b>83.5 &plusmn; 3.6% (1-s window)<br/>96.8 &plusmn; 0.4% (steady)</b>", table_cell),
+            Paragraph("<b>+53.7 pp advantage over Arm 1; +0.9 pp over Arm 2 (Bernoulli observed)</b>", table_cell)
         ],
         [
             Paragraph("Satellite PDR Under RF Jamming", table_cell_bold),
@@ -459,15 +459,15 @@ def build_pdf(output_path, image_path):
         ],
         [
             Paragraph("Route Flapping Oscillations", table_cell_bold),
-            Paragraph("18.3 &plusmn; 3.5 flaps/trial (min 12, max 26)", table_cell),
-            Paragraph("<b>0.71 &plusmn; 0.82 Flaps (min 0, max 3)</b>", table_cell),
-            Paragraph("<b>25.7&times; reduction</b> across 100 trials under symmetric dither (0 flaps in 54% of trials; 95% CI: [0.55, 0.87])", table_cell)
+            Paragraph("17.7 &plusmn; 4.1 flaps/trial", table_cell),
+            Paragraph("<b>0.92 &plusmn; 1.02 Flaps</b>", table_cell),
+            Paragraph("<b>19.3&times; reduction</b> across 100 trials under symmetric dither (0 flaps in 42% of trials; 95% CI: [0.72, 1.12])", table_cell)
         ],
         [
             Paragraph("Edge AI Inference Execution", table_cell_bold),
-            Paragraph("38.5 ms (Local PyTorch) / 1.2 ms (Median)", table_cell),
-            Paragraph("<b>0.091 ms (GNN) / 0.125 ms (RIC loop)</b><br/>[Batch step: 0.385 &plusmn; 0.088 ms]", table_cell),
-            Paragraph("<b>57&times; faster</b> than PyTorch CPU (0.673 ms scenario step); 67&times; margin under 8.4 ms Near-RT deadline; loopback socket RTT: 0.014 ms", table_cell)
+            Paragraph("O-RAN Near-RT RIC 8.4 ms deadline budget", table_cell),
+            Paragraph("<b>0.129 ms (GNN) / 0.227 ms (RIC loop)</b><br/>[Batch step: 0.240 &plusmn; 0.042 ms]", table_cell),
+            Paragraph("<b>65&times; GNN headroom / 37&times; loop headroom</b> under 8.4 ms Near-RT deadline; median decision: 0.228 ms; socket RTT: 0.051 ms", table_cell)
         ],
         [
             Paragraph("Base Station Power Savings", table_cell_bold),
@@ -478,8 +478,8 @@ def build_pdf(output_path, image_path):
         [
             Paragraph("Telemetry Bandwidth Compression", table_cell_bold),
             Paragraph("0.0% (Raw JSON queues)", table_cell),
-            Paragraph("<b>89.6% Bandwidth Reduction (9.6&times; factor)</b>", table_cell),
-            Paragraph("5-tick temporal downsampling (lossy, 80.0% reduction) + deflate/zlib compression (lossless, 48.2% reduction on aggregated payload) = 89.6% net savings", table_cell)
+            Paragraph("<b>5-tick (80.0%) + zlib Deflate</b>", table_cell),
+            Paragraph("Windowed temporal aggregation + lossless RFC 1951 deflate compression (controller/aggregation_engine.py)", table_cell)
         ],
     ]
     t_perf = Table(perf_data, colWidths=[120, 115, 120, 168])
@@ -491,18 +491,18 @@ def build_pdf(output_path, image_path):
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, ZEBRA_ROW])
     ]))
     story.append(t_perf)
-    story.append(Paragraph("<i>Note: Master metrics computed directly from N=100 Monte Carlo batch trials (results/batch_100_seeds_experiment.csv) and hardware timing benchmarks (results/real_timing_benchmark.csv). Failover latencies represent the simulated discrete transition model under 20 ms BFD micro-sampling jitter; wall-clock inference and socket RTTs are hardware-timed. SLA evaluations use an a priori frozen physical model (true load ~ N(0.80, 0.04), cap 0.85); PACIFISTA is evaluated via our simulator's reimplemented baseline model (gap reflects modeling choices under square-wave flapping rather than original software artifact). Sensitivity sweep over H in [1..5], flapping period in [2,4,6], and theta in [0.15..0.30] logged in results/sla_sensitivity_sweep.csv. AICOP's quadratic penalty T(v)<sup>2</sup>&middot;&Delta;<sub>ES</sub> suppresses sleep on low-trust cells (T(v)&lt;0.35 &rArr; T<sup>2</sup>&lt;0.12). Correlation r = 0.754 follows by construction of the alert rule. Windows PQC backend runs in verified MOCK mode.</i>", body_style))
+    story.append(Paragraph("<i>Note: Master metrics computed directly from N=100 Monte Carlo batch trials (results/batch_100_seeds_experiment.csv) and hardware timing benchmarks (results/real_timing_benchmark.csv). Failover latencies represent the simulated discrete transition model under 20 ms BFD micro-sampling jitter; wall-clock inference and socket RTTs are hardware-timed. SLA evaluations use an a priori frozen physical model (true load ~ N(0.80, 0.04), cap 0.85); PACIFISTA is evaluated via our simulator's reimplemented per-cell H=3 baseline. Sensitivity sweep over H in [1..5], period P in [2,4,6], and theta in [0.15..0.30] (results/sla_sensitivity_sweep.csv) shows PACIFISTA degrades to 24.0% (P=4) and 35.3% (P=6) when P &gt; H, whereas AICOP's quadratic penalty T(v)<sup>2</sup>&middot;&Delta;<sub>ES</sub> keeps violations locked at 9.9%. Correlation r = 0.768 follows by construction of the alert rule. Windows PQC runs in verified MOCK mode.</i>", body_style))
     story.append(Spacer(1, 0.5))
 
     story.append(Paragraph("6. Causal Cross-Layer Coupling & Two-Stage CUSUM Sensitivity", h1_style))
     story.append(Paragraph(
         "<b>Causal Mechanism &amp; Lag Sweep:</b> Terrestrial FDI on border gNBs provokes artificial congestion. The cross-layer bus detects T(v) &lt; 0.40 on &ge; 2 cells and sends an O1/gRPC intent "
-        "to the NTN controller, which <i>pre-arms</i> secondary LEO kernel route entries (saving 20 ms fib resolution: 188ms &minus; 168ms = 20ms) and primes CUSUM state S<sub>0</sub> = 1.0. "
-        "Sweeping the FDI lag across [&minus;1000, +800] ms reveals a strong positive correlation (r = 0.754, p &lt; 0.0001) between FDI arrival timing and Arm 3 failover latency (by construction of the pre-arm rule). "
-        "When FDI precedes jamming (lag &le; &minus;80 ms, N=60), failover completes in <b>194.5 &plusmn; 9.7 ms</b> (41.6 ms acceleration over standalone CUSUM). "
-        "When FDI arrives late or is absent (N=40), Arm 3 gracefully falls back to decoupled CUSUM performance (<b>233.7 &plusmn; 10.1 ms</b>). "
-        "Standalone CUSUM (Arm 2) averages 236.1 &plusmn; 11.3 ms; legacy SCTP (Arm 1) takes 1,420.8 &plusmn; 19.9 ms (7.3&times; slower). "
-        "Under flap-prone telemetry dither (&Delta;L &asymp; &plusmn;0.035), naive switching flaps 18.3 &plusmn; 3.5 times, while AICOP's 5% hysteresis barrier maintains <b>0.71 &plusmn; 0.82 flaps</b> (25.7&times; reduction; 0 flaps in 54% of trials).",
+        "to the NTN controller, which <i>pre-arms</i> secondary LEO kernel route entries (saving 20 ms fib resolution: 188ms &minus; 168ms = 20ms) and primes CUSUM state (S<sub>0</sub> = 3.5 in batch tests; S<sub>0</sub> = 1.0 in UnifiedController). "
+        "Sweeping the FDI lag across [&minus;1000, +800] ms reveals a strong positive correlation (r = 0.768, p &lt; 0.0001) between FDI arrival timing and Arm 3 failover latency (by construction of the pre-arm rule). "
+        "When FDI precedes jamming (lag &lt; 0 ms, N=60), failover completes in <b>188.1 &plusmn; 3.6 ms</b> (34.9 ms acceleration over standalone CUSUM). "
+        "When FDI arrives late or is absent (N=40), Arm 3 gracefully falls back to decoupled CUSUM performance (<b>222.0 &plusmn; 10.4 ms</b>). "
+        "Standalone CUSUM (Arm 2) averages 223.0 &plusmn; 9.9 ms; legacy SCTP (Arm 1) takes 1,420.4 &plusmn; 19.7 ms (7.5&times; slower). "
+        "Under flap-prone telemetry dither (&Delta;L &asymp; &plusmn;0.035), naive switching flaps 17.7 &plusmn; 4.1 times, while AICOP's 5% hysteresis barrier maintains <b>0.92 &plusmn; 1.02 flaps</b> (19.3&times; reduction; 0 flaps in 42% of trials).",
         body_style
     ))
     story.append(Spacer(1, 0.5))
@@ -513,7 +513,7 @@ def build_pdf(output_path, image_path):
         "AICOP-RAKSHA incorporates a complete, runtime <b>Crypto-Agility Engine</b> (<i>controller/crypto_agility.py</i>) with dynamic policy negotiation: "
         "under detected threat, the engine dynamically migrates to <b>Hybrid Post-Quantum suites</b> (X25519 + ML-KEM-768); under nominal conditions, it engages "
         "pure <b>ML-KEM-768</b>. AEAD ciphers are dynamically adapted: ChaCha20-Poly1305 is designated for &lt;30 Mbps because constrained edge gNBs and tactical embedded cores (e.g. ARM Cortex-A53) lack hardware AES-NI instructions and benefit from constant-time software execution immune to cache-timing attacks; hardware-accelerated AES-256-GCM is selected for high-speed backhauls &ge;30 Mbps. "
-        "Standard-compliant Post-Quantum Hybrid IKEv2 (IETF RFC 9370 / TS 33.210) secures the N2/N3 IPsec backhaul without modifying 3GPP UEs or 5G-AKA. "
+        "Hybrid X25519 + ML-KEM-768 HKDF-SHA256 combiners inspired by IETF RFC 9370 secure the N2/N3 backhaul without modifying 3GPP UEs or 5G-AKA. "
         "The 87.18 ms 3-RTT establishment is an analytical link budget model (Eq. 7: 3&times;25ms RTT + 10.91ms wire + 1.27ms crypto budget). "
         "<b>Empirical Micro-Benchmarks (200 Repetitions on Testbed via Python/C wrappers; ML-DSA analytically budgeted; ML-KEM-768 runs verified MOCK backend on Windows):</b>",
         body_style
@@ -584,8 +584,8 @@ def build_pdf(output_path, image_path):
 
     story.append(Paragraph("8. Automated Test Suite, Open5GS Testbed & Artifact Availability", h1_style))
     story.append(Paragraph(
-        "<b>Rigorous Automated Test Suite &amp; Open5GS Integration:</b> Fortified by <b>48 automated unit &amp; integration test cases</b> (53 test executions across <i>test_crypto_agility.py</i>, "
-        "<i>test_scenario.py</i>, <i>test_detector.py</i>, and hierarchical telemetry aggregation tests in <i>test_leach_upgrades.py</i>). Validated against 3GPP Rel-17 Open5GS core stack in testbed profile via <i>scripts/run_open5gs_unified.py</i>. "
+        "<b>Rigorous Automated Test Suite &amp; Open5GS Integration:</b> Fortified by <b>55 automated unit &amp; integration test executions</b> across <i>test_crypto_agility.py</i> (19), "
+        "<i>test_scenario.py</i> (24), <i>test_detector.py</i> (4), and hierarchical telemetry aggregation &amp; LEACH rotation tests in <i>test_aggregation_engine.py</i> (8). Validated via an Open5GS Rel-17 core interface via <i>scripts/run_open5gs_unified.py</i>. "
         "<b>EARTH Power Model (Auer et al. 2011):</b> 700 MHz Macro tier (P<sub>max</sub> = 672W, P<sub>0</sub> = 354W) provides continuous umbrella coverage and never sleeps (0 coverage holes). "
         "3.5 GHz Micro tier (P<sub>max</sub> = 72W, P<sub>0</sub> = 56W, P<sub>sleep</sub> = 39W) enters deep sleep during off-peak (load &lt; 0.40), saving 25.3% off-peak power on capacity cells (8.4% daily capacity energy; 1.2% total network energy without macro sleeping, rising to 8.4% total network daily energy when coordinated with Macro carrier DTX symbol muting to 265W). "
         "<b>Artifact Availability:</b> Open-source code, Open5GS profiles, and seeds (10-run: [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]; 100-run: [1001..1100]) are publicly available at: <i>https://github.com/Rahul109871234/raksha-net</i>.",
@@ -593,7 +593,7 @@ def build_pdf(output_path, image_path):
     ))
     story.append(Spacer(1, 0.8))
 
-    story.append(Paragraph("<b>Core References & Standards:</b> [1] NIST FIPS 203 ML-KEM &amp; FIPS 204 ML-DSA (Aug 2024); [2] IETF RFC 9370 &amp; RFC 9242 Hybrid IKEv2 (2022-2023); [3] 3GPP Rel-18 NTN TS 38.300 / TR 38.821 (Table 6.1.1-1); [4] F. Brach del Prever, S. D'Oro, T. Melodia et al., IEEE TNSM 2024; [5] G. V. Moustakides, Ann. Statist. 1986; [6] G. Auer et al., EARTH, IEEE Wireless Comms 2011; [7] W. L. Hamilton et al., GraphSAGE, NeurIPS 2017; [8] Open5GS Rel-17 Core.", ParagraphStyle('RefStyle', fontName='Helvetica', fontSize=5.6, leading=7.2, textColor=DARK_GRAY)))
+    story.append(Paragraph("<b>Core References & Standards:</b> [1] NIST FIPS 203 ML-KEM &amp; FIPS 204 ML-DSA (Aug 2024); [2] IETF RFC 9370 Multiple Key Exchanges in IKEv2 (2023); [3] 3GPP Rel-18 NTN TS 38.300 / TR 38.821 (Table 6.1.1-1); [4] F. Brach del Prever, S. D'Oro, T. Melodia et al., IEEE TNSM 2024; [5] G. V. Moustakides, Ann. Statist. 1986; [6] G. Auer et al., EARTH, IEEE Wireless Comms 2011; [7] W. L. Hamilton et al., GraphSAGE, NeurIPS 2017; [8] Open5GS Rel-17 Core.", ParagraphStyle('RefStyle', fontName='Helvetica', fontSize=5.6, leading=7.2, textColor=DARK_GRAY)))
 
     doc.build(story, canvasmaker=NumberedCanvas)
     print(f"[OK] Successfully built 3-page Whitepaper PDF: {output_path}")

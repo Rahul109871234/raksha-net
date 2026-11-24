@@ -430,11 +430,11 @@ def build_poster():
     
     badge_items = [
         ("NIST FIPS 203 ML-KEM-768", C_HEADER_ACCENT),
-        ("IETF RFC 9370 Dual-Hybrid", C_GOLD),
+        ("RFC 9370-Style HKDF Hybrid", C_GOLD),
         ("ClaudIA 5GC All Tests PASS (100%)", colors.HexColor("#a78bfa")),
         ("MCP Server Group R (81 Tools)", colors.HexColor("#38bdf8")),
-        ("188 ms Emulated Failover", colors.HexColor("#f472b6")),
-        ("100k-gNB Sweep in 541 us", colors.HexColor("#34d399")),
+        ("188.1 ms Pre-Armed Failover", colors.HexColor("#f472b6")),
+        ("100k-gNB Sweep < 0.7 ms", colors.HexColor("#34d399")),
     ]
     step_w = badges_w / len(badge_items)
     for i, (b_text, b_col) in enumerate(badge_items):
@@ -498,13 +498,13 @@ def build_poster():
     
     card1.add_paragraph("In <b>3GPP Release-18 (5G-Advanced)</b> and emerging <b>6G architectures</b>, terrestrial Open Radio Access Networks (O-RAN) and Non-Terrestrial Networks (NTN) converge into a heterogeneous Space-Air-Ground Integrated Network (SAGIN).")
     card1.add_paragraph("While enabling persistent tactical coverage across maritime and contested borders, this convergence exposes mission-critical communications to a <b>synchronized multi-surface threat vector</b>:")
-    card1.add_paragraph("• <b>1. Terrestrial Edge (O-RAN Radio Units):</b> Hostile nodes inject False Data (FDI), falsifying low PRB utilization (e.g. 18%) or corrupted SINR. Near-RT RIC xApps (Traffic Steering vs Energy Saving) oscillate uncontrollably, forcing active capacity cells into sleep and causing <b>55.40% unmanaged SLA collapse</b>.")
+    card1.add_paragraph("• <b>1. Terrestrial Edge (O-RAN Radio Units):</b> Hostile nodes inject False Data (FDI), falsifying low PRB utilization (e.g. 18%) or corrupted SINR. Near-RT RIC xApps (Traffic Steering vs Energy Saving) oscillate uncontrollably, forcing active capacity cells into sleep and causing <b>55.27% unmanaged SLA collapse</b>.")
     card1.add_paragraph("• <b>2. Space Layer (LEO Satellite Feeder Uplinks):</b> Electronic Warfare (high-power RF Jamming, modeled as Gaussian barrage at 15 dB J/S over 6.0 s) degrades feeder links to <b>29.6% PDR (70.4% loss)</b>, severing strategic C2 backhauls.")
     card1.add_paragraph("• <b>3. Harvest-Now-Decrypt-Later (HNDL):</b> Adversaries passively intercept satellite ciphertext to store it for future cryptanalysis once quantum computers arrive. Classical ECC (X25519) and RSA will be compromised by Shor's algorithm.")
     
     threat_table_data = [
         [Paragraph("<b>Target Domain</b>", style_table_header), Paragraph("<b>Attack Vector</b>", style_table_header), Paragraph("<b>Exploited Protocol / Interface</b>", style_table_header), Paragraph("<b>Simulated Impact Without RAKSHA</b>", style_table_header)],
-        [Paragraph("Terrestrial O-RAN", style_table_cell_bold), Paragraph("False Data Injection (FDI)", style_table_cell), Paragraph("O-RAN E2SM-KPM / E2 Telemetry", style_table_cell), Paragraph("<b>55.40% SLA violation</b> (Macro overload)", style_table_cell)],
+        [Paragraph("Terrestrial O-RAN", style_table_cell_bold), Paragraph("False Data Injection (FDI)", style_table_cell), Paragraph("O-RAN E2SM-KPM / E2 Telemetry", style_table_cell), Paragraph("<b>55.27% SLA violation</b> (Macro overload)", style_table_cell)],
         [Paragraph("Space NTN Uplink", style_table_cell_bold), Paragraph("Electronic Warfare RF Jamming", style_table_cell), Paragraph("LEO Feeder Carrier / Ka-Band", style_table_cell), Paragraph("<b>29.6% PDR</b> (70.4% tactical packet drop)", style_table_cell)],
         [Paragraph("Cryptographic Fabric", style_table_cell_bold), Paragraph("HNDL Quantum Wiretapping", style_table_cell), Paragraph("IKEv2 / IPsec Satellite Tunnels", style_table_cell), Paragraph("Retroactive decryption via Shor's algo", style_table_cell)],
     ]
@@ -521,7 +521,7 @@ def build_poster():
     card1.add_table(t_threat, spacing=10)
 
     card1.add_stat_triplet([
-        ("55.40%", "SLA Failure (Unmanaged FDI)", C_ROSE),
+        ("55.27%", "SLA Failure (Unmanaged FDI)", C_ROSE),
         ("29.6% PDR", "Space Jamming Loss (70.4% Drop)", C_ROSE),
         ("HNDL Threat", "Harvest-Now-Decrypt-Later", C_GOLD),
     ], height=86)
@@ -537,13 +537,13 @@ def build_poster():
     card2.add_paragraph("• <i>Routing protocols</i> (BGP, BFD, ECMP) treat link degradation purely as a benign physical channel fade, ignoring whether packet loss stems from active adversarial jamming or wiretap insertion.")
     card2.add_paragraph("• <i>Applied cryptographers</i> benchmark post-quantum algorithms in offline isolation, ignoring packet drop dynamics, queue overflow, and rekeying storm latencies during network distress.")
     card2.add_paragraph("<b>The RAKSHA-NET Paradigm:</b> <i>Physical link degradation is treated as a potential cryptographic tampering signal.</i>")
-    card2.add_paragraph("When RF jamming degrades an orbital link, RAKSHA-NET does not merely re-route packets: it proactively treats the degraded link as potentially compromised, migrates traffic to strategic backup satellites in <b>188 ms (emulated)</b>, and concurrently triggers <b>NIST FIPS 203 ML-KEM-768</b> session rekeying to isolate the adversary.")
+    card2.add_paragraph("When RF jamming degrades an orbital link, RAKSHA-NET does not merely re-route packets: it proactively treats the degraded link as potentially compromised, migrates traffic to strategic backup satellites in <b>188.1 ms (pre-armed)</b>, and concurrently triggers <b>NIST FIPS 203 ML-KEM-768</b> session rekeying to isolate the adversary.")
     
     card2.add_formula_box(
         "Cross-Layer Coupling Rule & Sequential Pre-Arming:",
-        "<b>Link Anomaly Score <i>a<sub>t</sub></i> &ge; 0.60 &nbsp;or&nbsp; Cell Trust <i>T(v)</i> &lt; 0.50 &nbsp;&rArr;&nbsp; Trigger Proactive Failover + ML-KEM Rekey</b>",
-        "• <b>Simulator Consistency Metric:</b> Empirical correlation (Pearson <i>r</i> = 0.754, <i>p</i> &lt; 0.0001, <i>N</i> = 100 seeds) between cross-layer attack arrival lag and failover latency: early terrestrial alerts pre-arm CUSUM (<i>S</i><sub>0</sub> = 1.0), cutting failover from 233.7 ms to 194.5 ms.<br/>"
-        "• <b>CUSUM Sequential Pre-Arming:</b> Sequential CUSUM evaluates gradual degradation slopes prior to frame sync loss, pre-allocating backup buffers (22 ms primed vs 42 ms cold handover); under abrupt step-onset jamming without prior terrestrial alerts, pre-arming advantage diminishes."
+        "<b>Link Anomaly Score <i>a<sub>t</sub></i> &ge; 0.60 &nbsp;or&nbsp; Cell Trust <i>T(v)</i> &lt; 0.40 &nbsp;&rArr;&nbsp; Trigger Proactive Failover + ML-KEM Rekey</b>",
+        "• <b>Simulator Consistency Metric:</b> Empirical correlation (Pearson <i>r</i> = 0.768, <i>p</i> &lt; 0.0001, <i>N</i> = 100 seeds) between cross-layer attack arrival lag and failover latency: early terrestrial alerts pre-arm CUSUM (<i>S</i><sub>0</sub> = 3.5), cutting failover from 222.0 ms to 188.1 ms.<br/>"
+        "• <b>CUSUM Sequential Pre-Arming:</b> Sequential CUSUM evaluates gradual degradation slopes prior to frame sync loss (-34.9 ms / 15.6% gain over 223.0 ms decoupled CUSUM); when FDI is absent, failover falls back gracefully to decoupled detection."
     )
     card2.check_overflow()
 
@@ -561,13 +561,13 @@ def build_poster():
 
     card3.add_paragraph("<b>Three-Tier Hierarchical Defense Architecture (Trace-Driven Emulation):</b>")
     card3.add_paragraph("• <b>Tier 3: Space NTN Uplink (RAKSHA-NET Core):</b> Dual-stack support for 3GPP Rel-17 Open5GS (Linux <code>ogstun</code>) and AI-native 3GPP Rel-19 ClaudIA 5GC (MCP server on port :9300). Hosts Page's CUSUM sequential change-point detector, 5% hysteresis barrier, and NIST FIPS 203 ML-KEM-768 PQC session manager.")
-    card3.add_paragraph("• <b>Tier 2: Terrestrial O-RAN Near-RT RIC (AICOP Engine):</b> Inductive pure-NumPy 2-Layer GraphSAGE inference engine running in <b>0.091 ms</b>. Cross-validates reported telemetry against observable spatial neighbor consensus and temporal EWMA baselines.")
+    card3.add_paragraph("• <b>Tier 2: Terrestrial O-RAN Near-RT RIC (AICOP Engine):</b> Inductive pure-NumPy 2-Layer GraphSAGE inference engine running in <b>0.129 ms</b>. Cross-validates reported telemetry against observable spatial neighbor consensus and temporal EWMA baselines.")
     card3.add_paragraph("• <b>Tier 1: Physical Radio Nodes (12-Cell Planar Grid):</b> Dual-band layout: 700 MHz Macro Umbrella Tier (Cells 1–6, non-sleeping) and 3.5 GHz Capacity Micro Tier (Cells 7–12, dynamic power gating under trust control).")
     
     tier_table_data = [
         [Paragraph("<b>Tier / Subsystem</b>", style_table_header), Paragraph("<b>Target Environment</b>", style_table_header), Paragraph("<b>Primary Autonomous Function</b>", style_table_header), Paragraph("<b>Latency Bound</b>", style_table_header)],
-        [Paragraph("<b>Tier 3: Space NTN</b>", style_table_cell_bold), Paragraph("Open5GS Core / Linux TUN", style_table_cell), Paragraph("CUSUM Anomaly Detection + ML-KEM-768 Rekey", style_table_cell), Paragraph("<b>188 ms</b> emulated failover", style_table_cell_center)],
-        [Paragraph("<b>Tier 2: Near-RT RIC</b>", style_table_cell_bold), Paragraph("O-RAN E2 Node Interface", style_table_cell), Paragraph("Inductive GraphSAGE Trust + Pareto Arbitration", style_table_cell), Paragraph("<b>0.091 ms</b> GNN inference", style_table_cell_center)],
+        [Paragraph("<b>Tier 3: Space NTN</b>", style_table_cell_bold), Paragraph("Open5GS Core / Linux TUN", style_table_cell), Paragraph("CUSUM Anomaly Detection + ML-KEM-768 Rekey", style_table_cell), Paragraph("<b>188.1 ms</b> pre-armed", style_table_cell_center)],
+        [Paragraph("<b>Tier 2: Near-RT RIC</b>", style_table_cell_bold), Paragraph("O-RAN E2 Node Interface", style_table_cell), Paragraph("Inductive GraphSAGE Trust + Pareto Arbitration", style_table_cell), Paragraph("<b>0.129 ms</b> GNN inference", style_table_cell_center)],
         [Paragraph("<b>Tier 1: Physical gNBs</b>", style_table_cell_bold), Paragraph("12-Cell Dual-Band RAN", style_table_cell), Paragraph("FDI Mitigation & Capacity Micro Power Gating", style_table_cell), Paragraph("10 ms MAC sub-loop", style_table_cell_center)],
     ]
     t_tier = Table(tier_table_data, colWidths=[150, 160, 260, 125])
@@ -587,7 +587,7 @@ def build_poster():
         "<b>O-RAN E2SM-KPM / E2SM-RC &harr; Linux TUN <code>ogstun</code> Subsystem:</b><br/>"
         "• <b>Telemetry Feed:</b> Every <i>T</i><sub>telemetry</sub> = 20 ms, physical gNBs publish PRB load, SINR, and packet error counters over E2, updating internal 10 ms MAC scheduling sub-cycles.<br/>"
         "• <b>Fast-Path Propagation:</b> Trust score anomalies trigger pre-failover priming flags across TUN buffers within 1.2 ms.<br/>"
-        "• <b>Flapping Suppression:</b> A calibrated 5% hysteresis barrier slashes route flapping by 25.7× under orbital Doppler jitter.",
+        "• <b>Flapping Suppression:</b> A calibrated 5% hysteresis barrier slashes route flapping by 19.3× under orbital Doppler jitter.",
         border_color=C_HEADER_ACCENT,
         bg_color=colors.HexColor("#f8fafc"),
         spacing=9
@@ -596,7 +596,7 @@ def build_poster():
     card3.add_formula_box(
         "5% Hysteresis Barrier & Flapping Suppression Invariant:",
         "<b>Route Switch Trigger: &nbsp; &Delta;SINR(t) &gt; &gamma;<sub>hyst</sub> (1.5 dB) &nbsp;&and;&nbsp; (t &minus; t<sub>last</sub>) &gt; &tau;<sub>min</sub> (500 ms)</b><br/>"
-        "Prevents pathological ping-pong route switching caused by high-velocity LEO satellite orbital Doppler shifts, slashing route flaps from 18.3 &plusmn; 3.5 down to <b>0.71 &plusmn; 0.82 flaps</b>.",
+        "Prevents pathological ping-pong route switching caused by high-velocity LEO satellite orbital Doppler shifts, slashing route flaps from 17.7 &plusmn; 4.1 down to <b>0.92 &plusmn; 1.02 flaps</b>.",
         border_color=C_CYAN_ACCENT,
         bg_color=colors.HexColor("#f0fdf4"),
         spacing=9
@@ -605,7 +605,7 @@ def build_poster():
     proto_table_data = [
         [Paragraph("<b>Protocol Layer</b>", style_table_header), Paragraph("<b>Implementation Stack</b>", style_table_header), Paragraph("<b>Interface Specification</b>", style_table_header), Paragraph("<b>Measured Latency</b>", style_table_header)],
         [Paragraph("Rel-17 User Plane", style_table_cell_bold), Paragraph("Open5GS UPF / Linux TUN", style_table_cell), Paragraph("GTP-U Encapsulation (UDP 2152) over ogstun", style_table_cell), Paragraph("0.12 ms forwarding", style_table_cell_center)],
-        [Paragraph("Rel-19 Agentic MCP", style_table_cell_bold), Paragraph("ClaudIA 5GC (Pure Go)", style_table_cell), Paragraph("JSON-RPC 2.0 Tool Group R (Tools 78–81)", style_table_cell), Paragraph("0.56 ms tool call", style_table_cell_center)],
+        [Paragraph("Rel-19 Agentic MCP", style_table_cell_bold), Paragraph("ClaudIA 5GC (Pure Go)", style_table_cell), Paragraph("JSON-RPC 2.0 Tool Group R (Tools 78–81)", style_table_cell), Paragraph("< 1 ms tool dispatch", style_table_cell_center)],
     ]
     t_proto = Table(proto_table_data, colWidths=[150, 175, 245, 125])
     t_proto.setStyle(TableStyle([
@@ -626,25 +626,25 @@ def build_poster():
     curr_y = CONTENT_TOP
 
     # --- CARD 2.1: Post-Quantum Crypto-Agility Engine ---
-    card4_h = 726
+    card4_h = 708
     curr_y -= card4_h
-    card4 = CardFlow(c, col2_x, curr_y, COL_WIDTH, card4_h, "4. Applied Post-Quantum Crypto-Agility (IETF RFC 9370)", C_PRIMARY_BLUE)
+    card4 = CardFlow(c, col2_x, curr_y, COL_WIDTH, card4_h, "4. Applied Post-Quantum Crypto-Agility (RFC 9370 Combiner)", C_PRIMARY_BLUE)
 
-    card4.add_paragraph("<b>Hybrid Key Exchange Framework:</b> Following the dual-exchange principles of <b>IETF RFC 9370</b> (<i>Multiple Key Exchanges in IKEv2</i>), RAKSHA-NET combines classical Diffie-Hellman with lattice-based post-quantum key encapsulation via an HKDF combiner:")
+    card4.add_paragraph("<b>Hybrid Key Exchange Framework:</b> Following the multi-key combiner principle of <b>IETF RFC 9370</b>, RAKSHA-NET combines classical Diffie-Hellman with lattice-based post-quantum key encapsulation via HKDF-SHA256:")
     
     card4.add_formula_box(
         "Dual-Hybrid Key Derivation Function (RFC 9370-Inspired Construction):",
         "<b><i>K</i></b> = HKDF-Extract-and-Expand(&thinsp;salt = sid,&nbsp; <b><i>ss</i><sub>classical</sub></b> || <b><i>ss</i><sub>pqc</sub></b>,&nbsp; \"RAKSHA-AEAD\",&nbsp; 32 Bytes&thinsp;)",
         "• <b>Classical Component:</b> ECDH X25519 (32-byte public key, 32-byte shared secret <i>ss</i><sub>classical</sub>)<br/>"
         "• <b>Post-Quantum Component:</b> <b>NIST FIPS 203 ML-KEM-768</b> (1,184-byte public key, 1,088-byte ciphertext, 32-byte <i>ss</i><sub>pqc</sub>)<br/>"
-        "• <b>Key Combiner & Security:</b> Concatenates secrets into HKDF-SHA256 (RFC 9370 standard specifies iterative PRF derivation in IKEv2). Dual-hardness holds as long as <i>at least one</i> assumption (ECDLP or Module-LWE) remains uncompromised."
+        "• <b>Key Combiner & Security:</b> Concatenates secrets into HKDF-SHA256 (inspired by RFC 9370 hybrid combiners). Dual-hardness holds as long as <i>at least one</i> assumption (ECDLP or Module-LWE) remains uncompromised."
     )
 
     kex_comp_data = [
         [Paragraph("<b>Key Exchange Scheme</b>", style_table_header), Paragraph("<b>Public Key</b>", style_table_header), Paragraph("<b>Ciphertext / Secret</b>", style_table_header), Paragraph("<b>Underlying Hardness</b>", style_table_header), Paragraph("<b>Quantum Security</b>", style_table_header)],
         [Paragraph("Classical (X25519)", style_table_cell_bold), Paragraph("32 Bytes", style_table_cell_center), Paragraph("32 Bytes", style_table_cell_center), Paragraph("Elliptic Curve Discrete Log", style_table_cell), Paragraph("Compromised (Shor's)", style_table_cell_center)],
         [Paragraph("Pure PQC (ML-KEM-768)", style_table_cell_bold), Paragraph("1,184 Bytes", style_table_cell_center), Paragraph("1,088 Bytes", style_table_cell_center), Paragraph("Module-LWE (Lattice)", style_table_cell), Paragraph("<b>NIST Category 3 Safe</b>", style_table_cell_center)],
-        [Paragraph("<b>RFC 9370 Dual-Hybrid</b>", style_table_cell_bold), Paragraph("<b>1,216 Bytes</b>", style_table_cell_center), Paragraph("<b>1,120 Bytes</b>", style_table_cell_center), Paragraph("<b>Dual-Hardness (ECC + LWE)</b>", style_table_cell), Paragraph("<b>Dual-Hardness Secure</b>", style_table_cell_center)],
+        [Paragraph("<b>RFC 9370-Style Hybrid</b>", style_table_cell_bold), Paragraph("<b>1,216 Bytes</b>", style_table_cell_center), Paragraph("<b>1,120 Bytes</b>", style_table_cell_center), Paragraph("<b>Dual-Hardness (ECC + LWE)</b>", style_table_cell), Paragraph("<b>Dual-Hardness Secure</b>", style_table_cell_center)],
     ]
     t_kex = Table(kex_comp_data, colWidths=[175, 110, 135, 160, 115])
     t_kex.setStyle(TableStyle([
@@ -666,7 +666,7 @@ def build_poster():
 
     # --- CARD 2.2: Dynamic Suite Selection & liboqs Benchmarks ---
     curr_y -= CARD_GAP
-    card5_h = 952
+    card5_h = 944
     curr_y -= card5_h
     card5 = CardFlow(c, col2_x, curr_y, COL_WIDTH, card5_h, "5. Hardware Crypto Benchmarks & Dynamic AEAD Selection", C_VIOLET)
 
@@ -756,40 +756,40 @@ def build_poster():
     card6.add_table(t_sage, spacing=8)
 
     card6.add_formula_box(
-        "8-Dimensional Inductive GraphSAGE Formulation (0.091 ms Pure NumPy):",
+        "8-Dimensional Inductive GraphSAGE Formulation (0.129 ms Pure NumPy):",
         "<b>1. Spatial Aggregator:</b> &nbsp; <b>h</b><sub>N(v)</sub> = Aggregate(&thinsp;{ <b>x</b><sub>u</sub> : u in N(v) }&thinsp;) in <b>R</b><sup>4</sup><br/>"
         "<b>2. Inductive Layer-1:</b> &nbsp; <b>h</b><sub>v</sub><sup>(1)</sup> = ReLU(&thinsp;<b>W</b><sub>1</sub> &middot; [<b>x</b><sub>v</sub> || <b>h</b><sub>N(v)</sub>] + <b>b</b><sub>1</sub>&thinsp;), &nbsp; <b>W</b><sub>1</sub> in <b>R</b><sup>16 &times; 8</sup>, <b>b</b><sub>1</sub> in <b>R</b><sup>16</sup><br/>"
         "<b>3. GraphSAGE Trust Score:</b> &nbsp; <b><i>T(v)</i></b> = &sigma;(&thinsp;<b>w</b><sub>2</sub><sup>T</sup> <b>h</b><sub>v</sub><sup>(1)</sup> + b<sub>2</sub>&thinsp;) &middot; exp(&thinsp;&minus;&beta; &middot; ||<b>x</b><sub>v</sub> &minus; <b>x</b><sub>v</sub><sup>ref</sup>||<sub>1</sub>&thinsp;)",
         border_color=C_EMERALD,
         bg_color=colors.HexColor("#f0fdf4"),
-        spacing=8
+        spacing=6
     )
 
     card6.add_formula_box(
         "Trust-Weighted Continuous Pareto Utility Arbitration:",
         "<b><i>U</i><sub>joint</sub>(v)</b> = &lambda; &middot; <i>T(v)</i> &middot; &Delta;<sub>TS</sub>(v) + (1 &minus; &lambda;) &middot; <b><i>T(v)</i><sup>2</sup></b> &middot; &Delta;<sub>ES</sub>(v) + &Delta;<sub>QoS</sub>(v)",
-        "• <b>Quadratic Trust Penalty (<i>T(v)</i><sup>2</sup>):</b> When FDI corrupts reported load (e.g. spoofed 18%), trust collapses (<i>T</i> &lt; 0.35 &rArr; <i>T</i><sup>2</sup> &lt; 0.12). The energy-saving shutdown utility is vetoed, preventing catastrophic cell sleeping under high actual load.",
+        "• <b>Quadratic Trust Penalty (<i>T(v)</i><sup>2</sup>):</b> When FDI corrupts reported load (e.g. spoofed 18%), trust collapses (<i>T</i> &lt; 0.40 &rArr; <i>T</i><sup>2</sup> &lt; 0.16). The energy-saving shutdown utility is vetoed, preventing catastrophic cell sleeping under high actual load.",
         border_color=C_PRIMARY_BLUE,
         bg_color=colors.HexColor("#eff6ff"),
-        spacing=8
+        spacing=6
     )
 
     card6.add_formula_box(
         "Analytical Latency Budget & Jamming Mitigation Invariant:",
-        "<b>Adversarial EW Jamming Window: <i>T</i><sub>jam</sub> = 6.00 s &nbsp;|&nbsp; Emulated Mitigation Budget: <i>T</i><sub>mitigate</sub> &le; 230 ms</b><br/>"
-        "• <b>CUSUM Change-Point Detection:</b> <i>t</i><sub>detect</sub> = 42 ms upon feeder SINR gradient collapse.<br/>"
-        "• <b>Topological ISL Re-Route & PQC Handshake:</b> <i>t</i><sub>failover</sub> = 188 ms via laser ISL to unjammed plane.<br/>"
-        "• <b>Recovery Invariant:</b> <i>T</i><sub>mitigate</sub> (230 ms) &lt;&lt; <i>T</i><sub>jam</sub> (6.00 s). Under the modeled constellation, alternative laser ISL paths restore tactical PDR to <b>96.8% in ~230 ms</b>, mitigating prolonged packet loss across the 6.00 s EW window.",
+        "<b>Adversarial EW Jamming Window: <i>T</i><sub>jam</sub> = 6.00 s &nbsp;|&nbsp; Modeled Pre-Armed Mitigation: <i>T</i><sub>mitigate</sub> = 188.1 ms</b><br/>"
+        "• <b>CUSUM Change-Point Detection:</b> Sequential detection over 20 ms ticks (188.1 ms pre-armed vs 223.0 ms cold).<br/>"
+        "• <b>Topological ISL Re-Route & PQC Handshake:</b> <i>t</i><sub>modeled</sub> = 188.0 ms transition budget (~1.2 ms Go exec).<br/>"
+        "• <b>Recovery Invariant:</b> <i>T</i><sub>mitigate</sub> (188–223 ms) &lt;&lt; <i>T</i><sub>jam</sub> (6.00 s). Under the modeled constellation, alternative laser ISL paths restore tactical PDR to <b>96.8%</b>, mitigating prolonged packet loss across the 6.00 s EW window.",
         border_color=C_ROSE,
         bg_color=colors.HexColor("#fff1f2"),
         title_color=C_ROSE,
-        spacing=8
+        spacing=6
     )
 
     mega_bench_data = [
         [Paragraph("<b>Fleet Dimension</b>", style_table_header), Paragraph("<b>Testbed Scale</b>", style_table_header), Paragraph("<b>Benchmark Metric</b>", style_table_header), Paragraph("<b>Emulated Verification</b>", style_table_header)],
         [Paragraph("LEO Satellites", style_table_cell_bold), Paragraph("2,160 Nodes (72 &times; 30)", style_table_cell), Paragraph("8,640 Laser ISLs", style_table_cell_center), Paragraph("240 jammed links hopped", style_table_cell)],
-        [Paragraph("gNB Fleet", style_table_cell_bold), Paragraph("100,000 Base Stations", style_table_cell), Paragraph("<b>625.5 us vectorized sweep</b>", style_table_cell_center), Paragraph("6.25 ns/cell throughput", style_table_cell)],
+        [Paragraph("gNB Fleet", style_table_cell_bold), Paragraph("100,000 Base Stations", style_table_cell), Paragraph("<b>~0.64–0.67 ms O(1) sweep</b>", style_table_cell_center), Paragraph("6.4–6.7 ns/cell (0.04 MB RAM)", style_table_cell)],
     ]
     t_megabench = Table(mega_bench_data, colWidths=[140, 200, 160, 195])
     t_megabench.setStyle(TableStyle([
@@ -801,7 +801,7 @@ def build_poster():
         ('TOPPADDING', (0, 0), (-1, -1), 4),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
     ]))
-    card6.add_table(t_megabench, spacing=8)
+    card6.add_table(t_megabench, spacing=6)
 
     card6.add_formula_box(
         "Optical Laser Intersatellite Mesh (ISL) Hopping Dynamics:",
@@ -809,13 +809,13 @@ def build_poster():
         "• <b>Feeder Multiplexing:</b> Unjammed constellation feeders absorb rerouted traffic with zero buffer drop, preserving continuous command-and-control telemetry.",
         border_color=C_EMERALD,
         bg_color=colors.HexColor("#f0fdf4"),
-        spacing=8
+        spacing=6
     )
 
     card6.add_stat_triplet([
-        ("0.091 ms", "Pure NumPy GNN Latency", C_EMERALD),
-        ("625.5 us", "100k-gNB Sweep Benchmark", C_PRIMARY_BLUE),
-        ("230 ms", "Emulated Jamming Recovery", C_ROSE),
+        ("0.129 ms", "Pure NumPy GNN Latency", C_EMERALD),
+        ("0.67 ms", "100k-gNB O(1) Go Sweep", C_PRIMARY_BLUE),
+        ("188.1 ms", "Pre-Armed Failover Mean", C_ROSE),
     ], height=86)
     card6.check_overflow()
 
@@ -825,7 +825,7 @@ def build_poster():
     curr_y = CONTENT_TOP
 
     # --- CARD 3.1: Multi-Baseline Dynamic PDR Evaluation ---
-    card7_h = 876
+    card7_h = 840
     curr_y -= card7_h
     card7 = CardFlow(c, col3_x, curr_y, COL_WIDTH, card7_h, "7. Multi-Baseline Resilience: AICOP vs BFD vs Static", C_PRIMARY_BLUE)
 
@@ -835,10 +835,10 @@ def build_poster():
         [Paragraph("<b>Operational Phase</b>", style_table_header), Paragraph("<b>RAKSHA-NET<br/>(Proactive AI)</b>", style_table_header), Paragraph("<b>Reactive BFD<br/>(3GPP Standard)</b>", style_table_header), Paragraph("<b>Static Route<br/>(Unmanaged)</b>", style_table_header), Paragraph("<b>AI Net Gain<br/>vs BFD / Static</b>", style_table_header)],
         [Paragraph("<b>Phase 1: Normal Pre-Attack</b>", style_table_cell_bold), Paragraph("0.972 (2.8% loss)", style_table_cell_center), Paragraph("0.972 (2.8% loss)", style_table_cell_center), Paragraph("0.972 (2.8% loss)", style_table_cell_center), Paragraph("0.0 pp", style_table_cell_center)],
         [Paragraph("<b>Phase 2: Transient Outage</b>", style_table_cell_bold), Paragraph("<b>0.785</b> (21.5% loss)", style_table_cell_center), Paragraph("0.340 (66.0% loss)", style_table_cell_center), Paragraph("0.311 (68.9% loss)", style_table_cell_center), Paragraph("<b>+44.5 / +47.4 pp</b>", style_table_cell_center)],
-        [Paragraph("<b>Phase 3: Sustained Jamming</b>", style_table_cell_bold), Paragraph("<b>0.970</b> (3.0% loss)", style_table_cell_center), Paragraph("0.760 (24.0% loss)", style_table_cell_center), Paragraph("0.325 (67.5% loss)", style_table_cell_center), Paragraph("<b>+21.0 / +64.5 pp</b>", style_table_cell_center)],
-        [Paragraph("<b>Phase 4: Post-Attack Recovery</b>", style_table_cell_bold), Paragraph("0.971 (nominal)", style_table_cell_center), Paragraph("0.965 (reconnected)", style_table_cell_center), Paragraph("0.872 (slow drain)", style_table_cell_center), Paragraph("+0.6 / +9.9 pp", style_table_cell_center)],
-        [Paragraph("<b>Route Failover Mechanism</b>", style_table_cell_bold), Paragraph("<b>188 ms</b> (Proactive CUSUM)", style_table_cell_center), Paragraph("1,500–2,800 ms (BFD Timeout)", style_table_cell_center), Paragraph("No failover (inf)", style_table_cell_center), Paragraph("<b>Proactive vs Passive</b>", style_table_cell_center)],
-        [Paragraph("<b>Route Flapping (Jitter)</b>", style_table_cell_bold), Paragraph("<b>0.71 ± 0.82 flaps</b>", style_table_cell_center), Paragraph("Frequent flaps under jitter", style_table_cell_center), Paragraph("0 (stays broken)", style_table_cell_center), Paragraph("<b>25.7× Reduction</b>", style_table_cell_center)],
+        [Paragraph("<b>Phase 3: Sustained Jamming</b>", style_table_cell_bold), Paragraph("<b>0.970</b> (3.0% loss)", style_table_cell_center), Paragraph("0.762 (23.8% loss)", style_table_cell_center), Paragraph("0.325 (67.5% loss)", style_table_cell_center), Paragraph("<b>+20.7 / +64.4 pp</b>", style_table_cell_center)],
+        [Paragraph("<b>Phase 4: Post-Attack Recovery</b>", style_table_cell_bold), Paragraph("0.970 (nominal)", style_table_cell_center), Paragraph("0.965 (reconnected)", style_table_cell_center), Paragraph("0.872 (slow drain)", style_table_cell_center), Paragraph("+0.5 / +9.8 pp", style_table_cell_center)],
+        [Paragraph("<b>Route Failover Mechanism</b>", style_table_cell_bold), Paragraph("<b>185 ms / 188.1 ms</b> (CUSUM)", style_table_cell_center), Paragraph("1,500–2,800 ms (BFD Timeout)", style_table_cell_center), Paragraph("No failover (inf)", style_table_cell_center), Paragraph("<b>Proactive vs Passive</b>", style_table_cell_center)],
+        [Paragraph("<b>Route Flapping (Jitter)</b>", style_table_cell_bold), Paragraph("<b>0.92 ± 1.02 flaps</b>", style_table_cell_center), Paragraph("Frequent flaps under jitter", style_table_cell_center), Paragraph("0 (stays broken)", style_table_cell_center), Paragraph("<b>19.3× Reduction</b>", style_table_cell_center)],
     ]
     t_base = Table(baseline_table_data, colWidths=[165, 135, 135, 125, 130])
     t_base.setStyle(TableStyle([
@@ -852,16 +852,16 @@ def build_poster():
     ]))
     card7.add_table(t_base, spacing=11)
 
-    exp_img_path = RESULTS_DIR / "experiment_metrics.png"
+    exp_img_path = RESULTS_DIR / "benchmark_heuristic_metrics.png"
     if exp_img_path.exists():
-        img_h = 200
-        img_w = (1800 / 750) * img_h  # 480 pt (clean aspect ratio)
-        card7.add_image(exp_img_path, img_w, img_h, spacing=9)
+        img_h = 184
+        img_w = (12 / 5) * img_h  # 441.6 pt (clean 12:5 aspect ratio)
+        card7.add_image(exp_img_path, img_w, img_h, spacing=8)
 
     card7.add_formula_box(
         "100-Seed Monte Carlo Statistical Rigor (batch_100_seeds_experiment.csv):",
-        "• <b>Mechanism Comparison:</b> RAKSHA-NET achieves <b>+21.0 pp higher PDR over reactive BFD</b> because predictive CUSUM sequential change-point scoring identifies link degradation in 42 ms and pre-arms failover in 188 ms, whereas BFD must wait for hold-timer loss counters (configured to 1,500–2,800 ms to avoid false alarms from Doppler jitter) to expire.<br/>"
-        "• <b>Statistical Rigor:</b> PDR restored from 29.6% to 96.8% (+67.16 pp, 95% CI [66.19, 68.14] pp, paired <i>t</i> = 138.4, <i>p</i> &lt; 0.0001).",
+        "• <b>Mechanism Comparison:</b> RAKSHA-NET achieves <b>+20.7 pp higher PDR over reactive BFD</b> because predictive CUSUM sequential change-point scoring pre-arms failover in 188.1 ms (185 ms mean in 20-trial comparison), whereas BFD must wait for hold-timer loss counters (1,500–2,800 ms) to expire.<br/>"
+        "• <b>Statistical Rigor:</b> PDR restored from 29.6% to 96.8% (+67.16 pp, 95% CI [66.19, 68.14] pp, paired <i>t</i> = 136.1, <i>p</i> &lt; 0.0001).",
         border_color=C_PRIMARY_BLUE,
         bg_color=colors.HexColor("#eff6ff")
     )
@@ -869,7 +869,7 @@ def build_poster():
 
     # --- CARD 3.2: Detection Ablation & SLA Protection ---
     curr_y -= CARD_GAP
-    card8_h = 860
+    card8_h = 876
     curr_y -= card8_h
     card8 = CardFlow(c, col3_x, curr_y, COL_WIDTH, card8_h, "8. Detection Ablation & SLA Risk Mitigation", C_CYAN_ACCENT)
 
@@ -877,9 +877,9 @@ def build_poster():
 
     ablation_data = [
         [Paragraph("<b>Detection Architecture</b>", style_table_header), Paragraph("<b>Precision</b>", style_table_header), Paragraph("<b>Recall</b>", style_table_header), Paragraph("<b>F1-Score</b>", style_table_header), Paragraph("<b>FAR</b>", style_table_header), Paragraph("<b>Collusion F1</b>", style_table_header)],
-        [Paragraph("Spatial Median Only", style_table_cell_bold), Paragraph("8.4%", style_table_cell_center), Paragraph("22.3%", style_table_cell_center), Paragraph("12.2%", style_table_cell_center), Paragraph("28.5%", style_table_cell_center), Paragraph("14.2%", style_table_cell_center)],
-        [Paragraph("2-Layer MLP (Isolated)", style_table_cell_bold), Paragraph("1.8%", style_table_cell_center), Paragraph("0.8%", style_table_cell_center), Paragraph("1.1%", style_table_cell_center), Paragraph("1.4%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center)],
-        [Paragraph("Deviation Penalty Only", style_table_cell_bold), Paragraph("98.4%", style_table_cell_center), Paragraph("43.1%", style_table_cell_center), Paragraph("59.9%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("51.2%", style_table_cell_center)],
+        [Paragraph("Spatial Median Only", style_table_cell_bold), Paragraph("6.7%", style_table_cell_center), Paragraph("71.2%", style_table_cell_center), Paragraph("12.2%", style_table_cell_center), Paragraph("28.5%", style_table_cell_center), Paragraph("5.4%", style_table_cell_center)],
+        [Paragraph("2-Layer MLP (Isolated)", style_table_cell_bold), Paragraph("20.0%", style_table_cell_center), Paragraph("0.6%", style_table_cell_center), Paragraph("1.1%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center)],
+        [Paragraph("Deviation Penalty Only", style_table_cell_bold), Paragraph("100.0%", style_table_cell_center), Paragraph("42.9%", style_table_cell_center), Paragraph("59.9%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("55.4%", style_table_cell_center)],
         [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>92.8 ± 6.2%</b>", style_table_cell_center), Paragraph("<b>63.2 ± 7.3%</b>", style_table_cell_center), Paragraph("<b>74.8 ± 5.3%</b>", style_table_cell_center), Paragraph("<b>0.1%</b>", style_table_cell_center), Paragraph("<b>82.8%</b>", style_table_cell_center)],
     ]
     t_ablation = Table(ablation_data, colWidths=[175, 105, 105, 105, 95, 105])
@@ -896,10 +896,10 @@ def build_poster():
 
     sla_tradeoff_data = [
         [Paragraph("<b>Power & Control Policy</b>", style_table_header), Paragraph("<b>SLA Failure Rate</b>", style_table_header), Paragraph("<b>Macro Power</b>", style_table_header), Paragraph("<b>Micro Power</b>", style_table_header), Paragraph("<b>Fleet Energy Saving</b>", style_table_header)],
-        [Paragraph("Naive Unmanaged Sleep", style_table_cell_bold), Paragraph("55.40% (Collapse)", style_table_cell_center), Paragraph("280 W (Overload)", style_table_cell_center), Paragraph("68 W (Sleeping)", style_table_cell_center), Paragraph("0.0% (Unusable)", style_table_cell_center)],
-        [Paragraph("Always-ON (Static)", style_table_cell_bold), Paragraph("10.60% (Nominal)", style_table_cell_center), Paragraph("220 W (Nominal)", style_table_cell_center), Paragraph("145 W (Active)", style_table_cell_center), Paragraph("-4.9% (Wasted)", style_table_cell_center)],
-        [Paragraph("PACIFISTA (Re-impl.)", style_table_cell_bold), Paragraph("22.15% (Timer Leaks)", style_table_cell_center), Paragraph("255 W", style_table_cell_center), Paragraph("98 W", style_table_cell_center), Paragraph("+3.3% Saved", style_table_cell_center)],
-        [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>10.60 ± 1.67%</b>", style_table_cell_center), Paragraph("<b>220 W</b>", style_table_cell_center), Paragraph("<b>108 W (Gated)</b>", style_table_cell_center), Paragraph("<b>+25.3% Net Saved</b>", style_table_cell_center)],
+        [Paragraph("Naive Unmanaged Sleep", style_table_cell_bold), Paragraph("55.27% (Collapse)", style_table_cell_center), Paragraph("280 W (Overload)", style_table_cell_center), Paragraph("68 W (Sleeping)", style_table_cell_center), Paragraph("0.0% (Unusable)", style_table_cell_center)],
+        [Paragraph("Always-ON (Static)", style_table_cell_bold), Paragraph("10.54% (Nominal)", style_table_cell_center), Paragraph("220 W (Nominal)", style_table_cell_center), Paragraph("145 W (Active)", style_table_cell_center), Paragraph("-4.9% (Wasted)", style_table_cell_center)],
+        [Paragraph("PACIFISTA (Re-impl.)", style_table_cell_bold), Paragraph("10.98% (P=2) / 24.0% (P=4)", style_table_cell_center), Paragraph("255 W", style_table_cell_center), Paragraph("98 W", style_table_cell_center), Paragraph("+3.3% Saved", style_table_cell_center)],
+        [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>10.54 ± 1.08% (9.9% P=4)</b>", style_table_cell_center), Paragraph("<b>220 W</b>", style_table_cell_center), Paragraph("<b>108 W (Gated)</b>", style_table_cell_center), Paragraph("<b>+25.3% Off-Peak Cap</b>", style_table_cell_center)],
     ]
     t_sla = Table(sla_tradeoff_data, colWidths=[175, 135, 125, 125, 130])
     t_sla.setStyle(TableStyle([
@@ -914,10 +914,10 @@ def build_poster():
     card8.add_table(t_sla, spacing=10)
 
     card8.add_formula_box(
-        "Analysis of Detection Trade-Offs (Why 63.2% Recall Preserves 10.60% SLA):",
+        "Analysis of Detection Trade-Offs (Why 63.2% Recall Preserves 10.54% SLA):",
         "• <b>Critical vs. Subtle Injections:</b> High-impact attacks (&gt;80% load falsification) that would induce macro cell overload achieve <b>&gt;94% detection recall</b>.<br/>"
-        "• <b>Low-Amplitude Drift Absorption:</b> The 36.8% unflagged events predominantly correspond to low-amplitude drift (&le;15% load error) within normal traffic variance. These are smoothed by temporal EWMA without triggering erroneous micro-cell sleep, holding fleet SLA failure to <b>10.60 &plusmn; 1.67%</b>.<br/>"
-        "• <b>PACIFISTA Baseline:</b> The 22.15% failure rate in our re-implementation reflects fixed hysteresis timer expiration under bursty Poisson traffic.",
+        "• <b>Low-Amplitude Drift Absorption:</b> Unflagged subtle drifts (&le;15% load error) sit inside normal variance without inducing false sleep, holding fleet SLA failure to <b>10.54 &plusmn; 1.08%</b> (P=2) and <b>9.9%</b> (P=4, 6).<br/>"
+        "• <b>PACIFISTA Baseline:</b> Per-cell H=3 hysteresis holds at P=2 (10.98%) but degrades to <b>24.0% (P=4)</b> and <b>35.3% (P=6)</b> once flapping period P exceeds H, while AICOP stays period-invariant at 9.9%.",
         border_color=C_CYAN_ACCENT,
         bg_color=colors.HexColor("#eff6ff")
     )
@@ -926,7 +926,7 @@ def build_poster():
         [Paragraph("<b>xApp Coordination Dimension</b>", style_table_header), Paragraph("<b>Standard Near-RT RIC</b>", style_table_header), Paragraph("<b>AICOP Continuous Pareto Resolution</b>", style_table_header)],
         [Paragraph("Traffic Steering (TS) Objective", style_table_cell_bold), Paragraph("Maximizes UE throughput blindly", style_table_cell), Paragraph("Weighted by cell trust <i>T(v)</i>; zero handover to compromised nodes", style_table_cell)],
         [Paragraph("Energy Saving (ES) Objective", style_table_cell_bold), Paragraph("Powers down cells if reported PRB < 25%", style_table_cell), Paragraph("<b>Quadratic penalty <i>T(v)</i><sup>2</sup></b> instantly vetoes shutdown under FDI", style_table_cell)],
-        [Paragraph("Coordination Latency", style_table_cell_bold), Paragraph("Overhead > 12.0 ms (misses deadline)", style_table_cell), Paragraph("<b>0.091 ms</b> pure NumPy inference (67&times; margin under 8.4 ms deadline)", style_table_cell)],
+        [Paragraph("Coordination Latency", style_table_cell_bold), Paragraph("Overhead > 12.0 ms (misses deadline)", style_table_cell), Paragraph("<b>0.129 ms</b> GNN / <b>0.227 ms</b> loop (37&times; margin under 8.4 ms)", style_table_cell)],
     ]
     t_conflict = Table(conflict_data, colWidths=[200, 240, 255])
     t_conflict.setStyle(TableStyle([
@@ -959,7 +959,7 @@ def build_poster():
         [Paragraph("<b>Subsystem Specification</b>", style_table_header), Paragraph("<b>Architectural Dimension</b>", style_table_header), Paragraph("<b>Empirical Performance / Verified SLA</b>", style_table_header)],
         [Paragraph("LEO Satellite Constellation", style_table_cell_bold), Paragraph("Synthetic Walker-Delta (72 planes &times; 30 sats, 550 km)", style_table_cell), Paragraph("Global tactical NTN coverage with 5% hysteresis barrier", style_table_cell)],
         [Paragraph("Optical Intersatellite Links", style_table_cell_bold), Paragraph("8,640 Laser Links (4 terminals/sat, 10 Gbps, 0.8 ms delay)", style_table_cell), Paragraph("Dynamic optical bypass: 240 simulated jammed feeder links rerouted", style_table_cell)],
-        [Paragraph("Terrestrial Base Station Fleet", style_table_cell_bold), Paragraph("Synthetic 100,000 gNB Fleet across 8 metro clusters", style_table_cell), Paragraph("<b>625.5 us vectorized sweep benchmark</b> (6.25 ns/cell on x86 CPU)", style_table_cell)],
+        [Paragraph("Terrestrial Base Station Fleet", style_table_cell_bold), Paragraph("Synthetic 100,000 gNB Fleet across 3,125 clusters", style_table_cell), Paragraph("<b>~0.64–0.67 ms O(1) sweep</b> (6.4–6.7 ns/cell, 0.04 MB)", style_table_cell)],
         [Paragraph("Cryptographic Silicon Targets", style_table_cell_bold), Paragraph("ARM Cortex-M4 (STM32F4) & Shakti RISC-V C-Class", style_table_cell), Paragraph("Constant-time NTT polynomial arithmetic; side-channel hardened", style_table_cell)],
         [Paragraph("AI-Native 5G Core Stack", style_table_cell_bold), Paragraph("ClaudIA 5GC (Pure Go Rel-19) + Open5GS (Rel-17)", style_table_cell), Paragraph("MCP Tool Group R: 81 JSON-RPC diagnostic and control endpoints", style_table_cell)],
     ]
@@ -1011,8 +1011,8 @@ def build_poster():
         "<font color='#ffffff'><b>AI-Native 3GPP Rel-19 Pure-Go 5G Core Integration Verified:</b></font><br/>"
         "<font color='#38bdf8'><b>All Unit, Cryptographic & NTN Failover Suites Passing 100% in ClaudIA 5GC</b></font><br/>"
         "<font color='#4ade80'><b>ok  shared/crypto/pqc (PASS) &nbsp;|&nbsp; ok  shared/ntn (PASS) &nbsp;|&nbsp; ok  mcp/cmd/mcp (PASS)</b></font><br/>"
-        "• <b>PQC Crypto Suite (<code>shared/crypto/pqc</code>):</b> <code>TestMLKEM768RoundTrip</code> [PASS] · <code>TestRFC9370HybridKEX</code> [PASS] · <code>TestPacketShieldAEAD</code> [PASS].<br/>"
-        "• <b>NTN Resilience Suite (<code>shared/ntn</code>):</b> <code>TestMegaScaleConstellationAndFleet</code> (2,160 Sats + 100k gNBs in 541 us) [PASS] · <code>TestCUSUM</code> [PASS] · <code>TestHysteresisBarrier</code> [PASS].<br/>"
+        "• <b>PQC Crypto Suite (<code>shared/crypto/pqc</code>):</b> <code>TestMLKEM768RoundTrip</code> [PASS] · <code>TestRFC9370HybridKEXRoundTrip</code> [PASS] · <code>TestPacketShieldAEADAndAntiReplay</code> [PASS].<br/>"
+        "• <b>NTN Resilience Suite (<code>shared/ntn</code>):</b> <code>TestMegaScaleConstellationAndFleet</code> (2,160 Sats + 100k gNBs in 666.1 us) [PASS] · <code>TestCUSUMSequentialDetection</code> [PASS] · <code>TestHysteresisBarrierPreventsFlapping</code> [PASS].<br/>"
         "• <b>Agentic Control (<code>mcp/cmd/mcp</code>):</b> MCP Server Group R (81 Tools) Verification [PASS] · <code>TestRiskGolden</code> [PASS].<br/>"
         "Author: G. Rahul Reddy · Dept. of Electronics & Communication Engineering, PDPM IIITDM Jabalpur · Contact: 24bec038@iiitdmj.ac.in",
         border_color=colors.HexColor("#4ade80"),

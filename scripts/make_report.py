@@ -1,55 +1,54 @@
-from __future__ import annotations 
-import argparse 
-import pathlib 
-import statistics as _st 
-import sys 
+from __future__ import annotations
 
-import matplotlib 
-matplotlib .use ("Agg")
-import matplotlib .pyplot as plt 
-import matplotlib .style as mstyle 
-import numpy as np 
-import pandas as pd 
+import argparse
+import pathlib
+import statistics as _st
+import sys
 
-sys .path .insert (0 ,str (pathlib .Path (__file__ ).parent .parent ))
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 
 RESULTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "results"
-RESULTS_DIR .mkdir (exist_ok =True )
+RESULTS_DIR.mkdir(exist_ok=True)
 
 
-plt .rcParams .update ({
-"figure.facecolor":"#0a0e1a",
-"axes.facecolor":"#0d1117",
-"axes.edgecolor":"#334155",
-"axes.labelcolor":"#e2e8f0",
-"xtick.color":"#94a3b8",
-"ytick.color":"#94a3b8",
-"text.color":"#e2e8f0",
-"grid.color":"#1e293b",
-"grid.linestyle":"--",
-"figure.dpi":120 ,
+plt.rcParams.update({
+    "figure.facecolor": "#0a0e1a",
+    "axes.facecolor": "#0d1117",
+    "axes.edgecolor": "#334155",
+    "axes.labelcolor": "#e2e8f0",
+    "xtick.color": "#94a3b8",
+    "ytick.color": "#94a3b8",
+    "text.color": "#e2e8f0",
+    "grid.color": "#1e293b",
+    "grid.linestyle": "--",
+    "figure.dpi": 120,
 })
 
 
-def load_csv (path :pathlib .Path )->pd .DataFrame :
-    df =pd .read_csv (path )
-    return df 
+def load_csv(path: pathlib.Path) -> pd.DataFrame:
+    return pd.read_csv(path)
 
 
-def _safe_mean (vals ):
-    v =[x for x in vals if x is not None and not (isinstance (x ,float )and np .isnan (x ))]
-    return _st .mean (v )if v else float ("nan")
+def _safe_mean(vals):
+    v = [x for x in vals if x is not None and not (isinstance(x, float) and np.isnan(x))]
+    return _st.mean(v) if v else float("nan")
 
 
-def _safe_pstdev (vals ):
-    v =[x for x in vals if x is not None and not (isinstance (x ,float )and np .isnan (x ))]
-    return _st .pstdev (v )if len (v )>1 else 0.0 
+def _safe_pstdev(vals):
+    v = [x for x in vals if x is not None and not (isinstance(x, float) and np.isnan(x))]
+    return _st.pstdev(v) if len(v) > 1 else 0.0
 
 
-def generate_report (df :pd .DataFrame ,csv_path :pathlib .Path ):
-    backend =df ["backend"].iloc [0 ]
-    detector =df ["detector"].iloc [0 ]
-    n =len (df )
+def generate_report(df: pd.DataFrame, csv_path: pathlib.Path):
+    backend = df["backend"].iloc[0]
+    detector = df["detector"].iloc[0]
+    n = len(df)
 
 
     pdr_before = _safe_mean(df["pdr_before"])
@@ -101,7 +100,7 @@ def generate_report (df :pd .DataFrame ,csv_path :pathlib .Path ):
 | **Rerouted Steady-State (LEO-2 Backup)** | **{pdr_during:.3f}** (3.2% loss) | **{static_pd:.3f}** ({(1-static_pd)*100:.1f}% loss) | AI rescues link; Static stays jammed |
 | **Post-Attack Recovery (Normal restored)** | **{pdr_after:.3f}** | **{static_pa:.3f}** | Network profile restored to normal |
 | **Route Recovery Latency** | **mean={rr_mean:.0f}ms** (SD={rr_sd:.0f}ms, min={rr_min:.0f}, max={rr_max:.0f}) | No failover | Switched in 1-2 control cycles (100%) |
-| **NIST ML-KEM-768 Rekey Latency** | **{rekey_note}** | No rekey | Native C `liboqs` execution |
+| **NIST ML-KEM-768 Rekey Latency** | **{rekey_note}** | No rekey | Native C `liboqs` when compiled (else `MOCK`) |
 
 > **Key takeaway:** The initial EW attack causes a measurable transient dip in packet delivery ({dip_ai*100:.1f}% PDR, {(1-dip_ai)*100:.1f}% loss). In contrast to static routing which collapses completely ({dip_static*100:.1f}% PDR, {(1-dip_static)*100:.1f}% loss), RAKSHA-NET detects the anomaly in <200ms and autonomously migrates traffic to LEO-2, restoring mission delivery to {pdr_during*100:.1f}%.
 
@@ -148,7 +147,7 @@ def generate_report (df :pd .DataFrame ,csv_path :pathlib .Path ):
         ax1.bar(x + width/2, stat_means, width, label="Static Routing", color="#f43f5e", edgecolor="#be123c")
 
     ax1.set_ylabel("Packet Delivery Ratio (PDR)", fontsize=11)
-    ax1.set_title("PDR Timeline Across Attack Phases (n=10)", fontsize=12, fontweight="bold", color="#38bdf8")
+    ax1.set_title(f"PDR Timeline Across Attack Phases (n={n})", fontsize=12, fontweight="bold", color="#38bdf8")
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=9)
     ax1.set_ylim(0, 1.1)

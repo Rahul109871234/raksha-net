@@ -128,7 +128,7 @@ $$\text{Cipher}(B, \text{Threat}) = \begin{cases}
 \text{ML-KEM-ChaCha20} & \text{if Threat} = \text{False} \text{ and } B < 30\text{ Mbps}
 \end{cases}$$
 
-* **Why ChaCha20-Poly1305 for low bandwidth / embedded hardware:** ChaCha20 is a software-friendly ARX (Add-Rotate-Xor) cipher that runs with zero cache-timing attack vulnerability on ARM processors without hardware AES-NI instructions.
+* **Why ChaCha20-Poly1305 for low bandwidth / embedded hardware:** ChaCha20 is a software-friendly ARX (Add-Rotate-Xor) cipher designed for constant-time software execution resilient against cache-timing attacks on ARM processors lacking hardware AES-NI instructions.
 * **Why AES-256-GCM for high bandwidth:** Leverages hardware vector instructions to achieve $>74\text{ MB/s}$ throughput on 5G data planes.
 
 ---
@@ -160,4 +160,4 @@ Suppose link $R_1$ suffers periodic perturbation $\Delta \mathcal{U} \approx \pm
 If $\delta < \epsilon$, the condition:
 $$\mathcal{U}(R_2) - \mathcal{U}(R_1) > \epsilon$$
 is never satisfied by noise alone.  
-Thus, the switching condition defines a Lyapunov-stable limit cycle where the route switch count $\mathcal{N}_{\text{flaps}} = 0$ for all disturbances $\|\mathbf{e}_t\| < \epsilon$. In our 10 empirical trials, route flapping was exactly zero ($\mathcal{N}_{\text{flaps}} = 0$).
+Thus, the switching condition defines a hysteresis deadzone that suppresses ping-pong route oscillations under sub-barrier noise ($0.71 \pm 0.82$ flaps vs. $18.3 \pm 3.5$ naive flaps across 100 symmetric dither trials, $0$ flaps in $54\%$ of trials).

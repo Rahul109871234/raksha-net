@@ -25,7 +25,7 @@ As telecommunication architectures evolve toward **3GPP Release-18 and 6G**, ter
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**AICOP-RAKSHA** is the  unified autonomous cross-layer controller that bridges **O-RAN edge intelligence (AICOP)** with **quantum-safe 5G NTN resilience (RAKSHA-NET)** into a single, closed-loop defense architecture
+**AICOP-RAKSHA** is the unified autonomous cross-layer controller that bridges **O-RAN edge intelligence (AICOP)** with **quantum-safe 5G NTN resilience (RAKSHA-NET)** into a single, closed-loop defense architecture.
 
 ---
 
@@ -37,13 +37,13 @@ As telecommunication architectures evolve toward **3GPP Release-18 and 6G**, ter
 ═════════════════════════════════════════════════════════════════════════════════
    [LEO Satellite 1 (Primary)]               [LEO Satellite 2 (Strategic Reserve)]
           │                                                    ▲
-          │ (RF Jamming: Loss -> 70%)                          │ (190ms Autonomous Failover)
+          │ (RF Jamming: Loss -> 70%)                          │ (188ms Pre-Armed Failover)
           ▼                                                    │
    ┌───────────────────────────────────────────────────────────┴─────────────────┐
    │ RAKSHA-NET NTN CONTROLLER (Linux TUN `ogstun` + 3GPP Rel-17 Open5GS Core)   │
    │  • Page's CUSUM & Welford EWMA Joint Change-Point Detector                 │
-   │  • Calibrated 5% Hysteresis Barrier (0% Route Flapping)                     │
-   │  • NIST FIPS 203 ML-KEM-768 Native C PQC Engine (65 µs Encapsulation)       │
+   │  • Calibrated 5% Hysteresis Barrier (0.92 ± 1.02 Flaps; 19.3× Reduction)    │
+   │  • NIST FIPS 203 ML-KEM-768 PQC Engine (45 µs Encap / 167 µs Hybrid KEX)    │
    └─────────────────────────────────────▲───────────────────────────────────────┘
                                          │ Cross-Layer Threat Telemetry
                                          │ (RAN Degradation & Cell Corruption Signal)
@@ -70,10 +70,10 @@ As telecommunication architectures evolve toward **3GPP Release-18 and 6G**, ter
 ## 3. Mathematical Formulations & Cross-Layer Control Loop
 
 ### 3.1 Inductive GraphSAGE Cell Trust Inference
-For each radio access node $v \in \mathcal{V}$ with feature vector $x_v = [\text{load}_{\text{rep}}, \text{SINR}_{\text{rep}}, \text{load}_{\text{ref}}, \text{SINR}_{\text{ref}}]^T$:
-$$h_{\mathcal{N}(v)}^{(1)} = \frac{1}{|\mathcal{N}(v)|} \sum_{u \in \mathcal{N}(v)} W_1 \cdot x_u$$
-$$h_v^{(1)} = \text{ReLU}\left(W_1 \cdot x_v + h_{\mathcal{N}(v)}^{(1)} + b_1\right)$$
-$$T(v) = \sigma\left(W_2 \cdot h_v^{(1)} + b_2\right) \cdot \exp\left(-\beta \cdot \|x_v^{\text{rep}} - x_v^{\text{ref}}\|_1\right)$$
+For each radio access node $v \in \mathcal{V}$ with feature vector $x_v = [\text{load}_{\text{rep}}, \text{SINR}_{\text{rep}}, \text{load}_{\text{ref}}, \text{SINR}_{\text{ref}}]^T \in \mathbb{R}^4$:
+$$h_{\mathcal{N}(v)}^{(1)} = \frac{1}{|\mathcal{N}(v)|} \sum_{u \in \mathcal{N}(v)} x_u$$
+$$h_v^{(1)} = \text{ReLU}\left(W_1 \cdot \left[ x_v \parallel h_{\mathcal{N}(v)}^{(1)} \right] + b_1\right), \quad W_1 \in \mathbb{R}^{16 \times 8}$$
+$$T(v) = \text{clip}\left(\sigma\left(w_2^T h_v^{(1)} + b_2\right) \cdot \exp\left(-\beta \cdot \|x_v^{\text{rep}} - x_v^{\text{ref}}\|_1\right), \ 0.05, \ 1.00\right)$$
 Where $T(v) \in [0.05, 1.00]$ is the refined trust score. If $T(v) < 0.40$, cell $v$ is flagged as corrupted.
 
 ### 3.2 Trust-Weighted Pareto xApp Arbitration
@@ -89,9 +89,9 @@ Where $A_{\text{CUSUM}}(t)$ is derived from Page's test tracking satellite packe
 $$S_t = \max\left(0, S_{t-1} + \frac{\ell_t - \mu_t}{\sigma_t} - k\right)$$
 
 When $A_{\text{joint}}(t) \ge 0.60$:
-1. **Autonomous Route Handover:** Reroutes traffic to healthy LEO-2 in **188 ms** (simulated discrete-event transition model based on 20 ms BFD sampling and BGP timeout parameters).
-2. **Hysteresis Enforcement:** Switching is locked under barrier $\epsilon = 0.05$, cutting route flaps from $18.26 \pm 3.48$ down to **$0.71 \pm 0.82$ flaps** ($25.7\times$ reduction, 0 flaps in $54\%$ of trials).
-3. **Quantum Forward Secrecy:** Concurrently triggers native C **NIST FIPS 203 ML-KEM-768** key encapsulation in **$65\text{ }\mu\text{s}$**, securing user data against eavesdropping.
+1. **Autonomous Route Handover:** Reroutes traffic to healthy LEO-2 in **188.1 ± 3.6 ms** (pre-armed subset $N=60$, $201.7 \pm 18.1\text{ ms}$ overall; discrete-event transition model based on 20 ms BFD sampling and BGP timeout parameters).
+2. **Hysteresis Enforcement:** Switching is locked under barrier $\epsilon = 0.05$, cutting route flaps from $17.7 \pm 4.1$ down to **$0.92 \pm 1.02$ flaps** ($19.3\times$ reduction, 0 flaps in $42\%$ of trials).
+3. **Quantum Forward Secrecy:** Concurrently triggers **NIST FIPS 203 ML-KEM-768** key encapsulation in **$45\text{ }\mu\text{s}$** ($167\text{ }\mu\text{s}$ hybrid X25519 + ML-KEM-768 KEX), securing user data against eavesdropping.
 
 ---
 
@@ -101,13 +101,13 @@ Validated across 100-seed Monte Carlo simulations, detection ablation studies, a
 
 | Metric / Parameter | Baseline (Uncoordinated / Naive) | Unified AICOP-RAKSHA System | Net Measurable Advantage |
 | :--- | :---: | :---: | :---: |
-| **QoS-SLA Violation Under Telemetry Flapping** | **55.40%** (PACIFISTA: 22.15%) | **10.60%** (Matches Always-ON) | **-11.55 pp SLA Violations** over PACIFISTA ($p < 0.0001$) |
-| **Daily Modeled Base Station Power Savings** | 0.0% (Always On) | **20.4% Daily (71.2% Off-Peak)** | Significant operational energy conservation on honest cells |
-| **Packet Delivery Under Space Electronic Jamming** | **29.6% PDR** (Static) | **96.8% PDR** | **+67.16 pp Net PDR Gain** ($95\%\text{ CI: } [66.82, 67.50]$) |
-| **Autonomous Route Failover Latency (Simulated)** | $>30\text{ seconds}$ (Manual) | **188 milliseconds** (Simulated) | **Sub-second path healing** with calibrated transition model |
-| **Route Flapping Oscillations (Symmetric Dither)** | $18.26 \pm 3.48$ flaps | **$0.71 \pm 0.82$ flaps** | **25.7× Flap Reduction** (0 flaps in 54% of trials) |
-| **Post-Quantum Cryptographic Handshake** | None / Classical ECC | **NIST FIPS 203 ML-KEM-768** | **65 µs Encapsulation** in native C (`liboqs`) |
-| **Edge AI Inference Execution Overhead** | 400–1,200 ms (Cloud GPU) | **0.091 ms GNN / 0.385 ms Total** | Well within the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline |
+| **QoS-SLA Violation Under Telemetry Flapping** | **55.27%** (PACIFISTA `H=3`: 10.98% at `P=2`; 24.0% at `P=4`) | **10.54%** (`P=2`) / **9.9%** (`P=4`) | **-0.44 pp** (`P=2`, $p < 0.0001$) / **-14.1 pp** (`P=4`) over PACIFISTA |
+| **Daily Modeled Base Station Power Savings** | 0.0% (Always On) | **25.3% Off-Peak Capacity (8.4% Daily)** | Conservative EARTH conservation on honest microcells |
+| **Packet Delivery Under Space Electronic Jamming** | **29.6% PDR** (Static) | **96.8% PDR** | **+67.16 pp Net PDR Gain** ($95\%\text{ CI: } [+66.19, +68.14]\text{ pp}$) |
+| **Autonomous Route Failover Latency (Simulated)** | $1,420.4 \pm 19.7\text{ ms}$ (BGP) | **188.1 ± 3.6 ms** (Pre-Armed, $N=60$) | **7.5× faster than BGP** ($-34.9\text{ ms}$ / $15.6\%$ vs standalone CUSUM) |
+| **Route Flapping Oscillations (Symmetric Dither)** | $17.7 \pm 4.1$ flaps | **$0.92 \pm 1.02$ flaps** | **19.3× Flap Reduction** (0 flaps in 42% of trials) |
+| **Post-Quantum Cryptographic Handshake** | None / Classical ECC | **NIST FIPS 203 ML-KEM-768** | **45 µs Encapsulation / 167 µs Hybrid KEX** (`liboqs` / `MOCK`) |
+| **Edge AI Inference Execution Overhead** | 400–1,200 ms (Cloud GPU) | **0.129 ms GNN / 0.227 ms RIC Loop** | **37× headroom** under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline |
 
 ---
 

@@ -39,10 +39,18 @@ class TestHandshakeAndAead :
         key ,ms ,real =ca .handshake (suite ,b't')
         assert len (key )==32 and ms >=0 
 
-    def test_hybrid_keys_differ_per_handshake (self ):
-        k1 ,_ ,_ =ca .handshake (ca .HYBRID_AES ,b't')
-        k2 ,_ ,_ =ca .handshake (ca .HYBRID_AES ,b't')
-        assert k1 !=k2 
+    def test_hybrid_keys_differ_per_handshake(self):
+        k1, _, _ = ca.handshake(ca.HYBRID_AES, b"t")
+        k2, _, _ = ca.handshake(ca.HYBRID_AES, b"t")
+        assert k1 != k2
+
+    def test_split_two_party_handshake_matches(self):
+        for suite in (ca.HYBRID_AES, ca.HYBRID_CHACHA, ca.PQC_AES, ca.CLASSICAL_CHACHA):
+            kp = ca.generate_responder_keypair(suite)
+            pub = kp.public_bytes(suite)
+            k_init, wire, _, _ = ca.initiate_key_exchange(suite, pub, b"ctx")
+            k_resp, _, _ = ca.finalize_key_exchange(suite, kp, wire, b"ctx")
+            assert k_init == k_resp and len(k_init) == 32
 
     @pytest .mark .parametrize ('aead',['AES-256-GCM','ChaCha20-Poly1305'])
     def test_aead_round_trip_and_tamper (self ,aead ):

@@ -31,7 +31,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Automated Test Suite (53 Tests)
+      - name: Run Automated Test Suite
         run: |
           python run_all_tests.py
 

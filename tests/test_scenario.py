@@ -173,11 +173,18 @@ class TestSecurity :
         rekey_events =[e for e in sec .events if e .state ==SecState .PQC_SESSION ]
         assert len (rekey_events )==1 ,f'Expected 1 re-key for satellite LEO1, got {len (rekey_events )}'
 
-    def test_send_receive_message (self ):
-        sec =SecurityEngine ()
-        payload =b'Node A to Node B: RAKSHA encrypted'
-        msg =sec .send_message (payload )
-        assert 'ciphertext_hex'in msg 
-        assert len (msg ['ciphertext_hex'])>0 
-        pt =sec .receive_message (msg )
-        assert pt ==payload 
+    def test_send_receive_message(self):
+        sec = SecurityEngine()
+        payload = b"Node A to Node B: RAKSHA encrypted"
+        msg = sec.send_message(payload)
+        assert "ciphertext_hex" in msg
+        assert len(msg["ciphertext_hex"]) > 0
+        pt = sec.receive_message(msg)
+        assert pt == payload
+
+    def test_replay_message_rejected(self):
+        sec = SecurityEngine()
+        msg = sec.send_message(b"mission command")
+        assert sec.receive_message(msg) == b"mission command"
+        with pytest.raises(ValueError):
+            sec.receive_message(msg)

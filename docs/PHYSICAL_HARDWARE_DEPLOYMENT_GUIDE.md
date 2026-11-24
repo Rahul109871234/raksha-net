@@ -23,7 +23,7 @@
          [Raspberry Pi 5 (8GB RAM) / NVIDIA Jetson Orin Nano]
             • Host OS: Ubuntu 24.04 LTS (64-bit ARM64)
             • Core Logic: Unified AICOP-RAKSHA Controller Daemon
-            • Post-Quantum Crypto: Native C `liboqs.so` (ML-KEM-768 @ 65 µs)
+            • Post-Quantum Crypto: Native C `liboqs.so` (ML-KEM-768 @ ~45 µs)
             • UART / USB: Connected to Pixhawk 6C Autopilot (MAVLink @ 57600 baud)
             • SPI / USB: Connected to Semtech SX1276 LoRa Concentrator
                                      ▲
@@ -152,7 +152,7 @@ pip install numpy pyzmq pyserial pymavlink
 ```
 
 ### 3.2 Compiling Native C Post-Quantum Cryptography (`liboqs`) on ARM64
-To execute true **65 µs** NIST FIPS 203 ML-KEM-768 on the Pi 5's quad-core Cortex-A76 processor:
+To execute native C **NIST FIPS 203 ML-KEM-768** (~45 µs measured encapsulation on x86_64 `liboqs`) on the Pi 5's quad-core Cortex-A76 processor:
 ```bash
 cd ~
 git clone --depth=1 --branch=main https://github.com/open-quantum-safe/liboqs.git

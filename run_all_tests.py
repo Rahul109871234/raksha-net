@@ -124,7 +124,7 @@ def discover_and_run():
     failures = []
 
     print("=" * 70)
-    print(" AICOP-RAKSHA AUTOMATED TEST RUNNER (48 Tests / 53 Parameterized)")
+    print(" AICOP-RAKSHA AUTOMATED TEST RUNNER")
     print("=" * 70)
 
     for rel_path in test_files:

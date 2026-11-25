@@ -7,7 +7,8 @@ Directly generates every row and column of the Whitepaper's Table 4.2:
   2. 2-Layer MLP (No Graph Aggregation, 4 features)
   3. GraphSAGE-Only (Learned GNN, 8 concatenated features matching Eq. 1-2)
   4. Deviation Penalty-Only (Heuristic exp(-beta * ||x_rep - x_ref||_1))
-  5. Unified AICOP GraphSAGE + Penalty (Ours)
+  5. GraphSAGE + L1 Penalty (Prior Baseline)
+  6. Unified GraphSAGE + Bayesian (Ours: Causal Bayesian Trust Network)
 
 Key Scientific Rigor Improvements:
   - Reference vector x_v^ref is NON-ORACLE: derived online from temporal EWMA
@@ -34,7 +35,7 @@ import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from controller.aicop_bridge import fit_binary_mlp_adam
+from controller.aicop_bridge import CausalBayesianTrustFilter, _MAP_TRUST_SHIFT, fit_binary_mlp_adam
 
 RESULTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
@@ -277,7 +278,8 @@ def main():
         "2-Layer MLP (No Graph Aggregation)",
         "GraphSAGE-Only (Learned GNN)",
         "Deviation Penalty-Only (Heuristic)",
-        "Unified AICOP GraphSAGE + Penalty (Ours)",
+        "GraphSAGE + L1 Penalty",
+        "Unified GraphSAGE + Bayesian (Ours)",
     ]
 
     results = {m: [] for m in models}
@@ -323,12 +325,14 @@ def main():
         prevalence = float(np.sum(flat_y)) / total_eval_cells * 100.0
         all_prevalences.append(prevalence)
 
-        # Vectorized feature tensors: [x_v || A_nbr @ x_v] matching Eq. 1
-        feat_self = np.stack([test_rep_l, test_rep_s, test_ref_l, test_ref_s], axis=-1).astype(
-            np.float32
-        )
-        feat_nbr = np.einsum("ij,ejk->eik", a_nbr, feat_self)
-        feat_sage = np.concatenate([feat_self, feat_nbr], axis=-1)
+        # Vectorized full-trajectory feature tensors for causal Bayesian pass + 70/30 test slice
+        full_self = np.stack([rep_l, rep_s, ref_l, ref_s], axis=-1).astype(np.float32)
+        full_nbr = np.einsum("ij,ejk->eik", a_nbr, full_self)
+        full_sage = np.concatenate([full_self, full_nbr], axis=-1)
+        all_sage_trust = sage.predict_trust(full_sage.reshape(-1, 8)).reshape(len(rep_l), N_NODES)
+
+        feat_self = full_self[test_start:]
+        sage_trust = all_sage_trust[test_start:]
 
         # Model 1: Tuned Spatial Median Residual (vectorized neighbor median)
         sm_residuals = np.zeros((n_test_epochs, N_NODES), dtype=np.float32)
@@ -343,8 +347,6 @@ def main():
         mlp_attacks = (mlp_trust < 0.40).astype(int)
 
         # Model 3: GraphSAGE-Only (Eq. 1 & 2, evaluated at trust threshold T < 0.40)
-        flat_sage = feat_sage.reshape(-1, 8)
-        sage_trust = sage.predict_trust(flat_sage).reshape(n_test_epochs, N_NODES)
         sage_attacks = (sage_trust < 0.40).astype(int)
 
         # Model 4: Deviation Penalty-Only: T = exp(-2.5 * ||x_rep - x_ref||_1) at T < 0.40
@@ -354,16 +356,49 @@ def main():
         dev_trust = np.exp(-2.5 * dev_norm)
         dev_attacks = (dev_trust < 0.40).astype(int)
 
-        # Model 5: Unified AICOP GraphSAGE + Penalty (Eq. 3, calibrated threshold theta=0.25)
-        unified_trust = np.clip(sage_trust * np.exp(-2.5 * dev_norm), 0.05, 1.00)
-        unified_attacks = (unified_trust < 0.25).astype(int)
+        # Model 5: GraphSAGE + L1 Penalty (Prior baseline, calibrated threshold theta=0.25)
+        l1_unified_trust = np.clip(sage_trust * np.exp(-2.5 * dev_norm), 0.05, 1.00)
+        l1_unified_attacks = (l1_unified_trust < 0.25).astype(int)
+
+        # Model 6: Unified GraphSAGE + Causal Bayesian Trust Network (Ours)
+        bayes_cfg = CausalBayesianTrustFilter()
+        ew_l = rep_l[0].copy()
+        ew_s = rep_s[0].copy()
+        var_l = np.full(N_NODES, bayes_cfg.init_var_load, dtype=np.float32)
+        var_s = np.full(N_NODES, bayes_cfg.init_var_sinr, dtype=np.float32)
+        bayes_trust = np.zeros((n_test_epochs, N_NODES), dtype=np.float32)
+        bayes_attacks = np.zeros((n_test_epochs, N_NODES), dtype=int)
+        for t in range(len(rep_l)):
+            dl = rep_l[t] - ew_l
+            ds = rep_s[t] - ew_s
+            sl = np.maximum(np.sqrt(var_l), bayes_cfg.min_std_load)
+            ss = np.maximum(np.sqrt(var_s), bayes_cfg.min_std_sinr)
+            z_chi2 = 0.5 * ((dl / sl) ** 2 + (ds / ss) ** 2)
+            st = np.clip(all_sage_trust[t], 1e-4, 1.0 - 1e-4)
+            llr_sage = np.log((1.0 - st) / st)
+            post_logit = (
+                bayes_cfg.prior_logit
+                + bayes_cfg.w_chi2 * z_chi2
+                + bayes_cfg.w_sage * llr_sage
+            )
+            p_atk = 1.0 / (1.0 + np.exp(-np.clip(post_logit, -20.0, 20.0)))
+            upd = p_atk < 0.50
+            ew_l[upd] = (1.0 - bayes_cfg.alpha_mu) * ew_l[upd] + bayes_cfg.alpha_mu * rep_l[t][upd]
+            ew_s[upd] = (1.0 - bayes_cfg.alpha_mu) * ew_s[upd] + bayes_cfg.alpha_mu * rep_s[t][upd]
+            var_l[upd] = (1.0 - bayes_cfg.alpha_var) * var_l[upd] + bayes_cfg.alpha_var * (dl[upd] ** 2)
+            var_s[upd] = (1.0 - bayes_cfg.alpha_var) * var_s[upd] + bayes_cfg.alpha_var * (ds[upd] ** 2)
+            if t >= test_start:
+                t_val = 1.0 / (1.0 + np.exp(np.clip(post_logit + _MAP_TRUST_SHIFT, -20.0, 20.0)))
+                bayes_trust[t - test_start] = np.clip(t_val, 0.05, 1.00)
+                bayes_attacks[t - test_start] = (p_atk >= 0.50).astype(int)
 
         preds_map = {
             "Tuned Spatial Median Residual": (sm_attacks.reshape(-1), sm_residuals.reshape(-1)),
             "2-Layer MLP (No Graph Aggregation)": (mlp_attacks.reshape(-1), 1.0 - mlp_trust.reshape(-1)),
             "GraphSAGE-Only (Learned GNN)": (sage_attacks.reshape(-1), 1.0 - sage_trust.reshape(-1)),
             "Deviation Penalty-Only (Heuristic)": (dev_attacks.reshape(-1), 1.0 - dev_trust.reshape(-1)),
-            "Unified AICOP GraphSAGE + Penalty (Ours)": (unified_attacks.reshape(-1), 1.0 - unified_trust.reshape(-1)),
+            "GraphSAGE + L1 Penalty": (l1_unified_attacks.reshape(-1), 1.0 - l1_unified_trust.reshape(-1)),
+            "Unified GraphSAGE + Bayesian (Ours)": (bayes_attacks.reshape(-1), 1.0 - bayes_trust.reshape(-1)),
         }
 
         for m in models:
@@ -389,7 +424,7 @@ def main():
                 "collusion_f1": col_f1 * 100.0,
             })
 
-        print(f"  [Seed {seed_idx+1:2d}/10: {seed}] Test Prevalence = {prevalence:.2f}% | Unified F1 = {results['Unified AICOP GraphSAGE + Penalty (Ours)'][-1]['f1']:.1f}%")
+        print(f"  [Seed {seed_idx+1:2d}/10: {seed}] Test Prevalence = {prevalence:.2f}% | Unified Bayesian F1 = {results['Unified GraphSAGE + Bayesian (Ours)'][-1]['f1']:.1f}%")
 
     mean_prev = np.mean(all_prevalences)
     print(f"\n[Test Set Setup] Mean Cell-Epoch Attack Prevalence across 10 Seeds: {mean_prev:.2f}% ({round(mean_prev * 72.0)} attacked of 7,200 cell-epochs)")

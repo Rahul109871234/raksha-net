@@ -3,14 +3,16 @@ aicop_bridge.py
 ===============
 AICOP-to-RAKSHA Cross-Layer Intelligence Bridge.
 Integrates AICOP's O-RAN Near-RT RIC intelligence (8-dim Inductive GraphSAGE
-trust scoring and Pareto xApp conflict arbitration) into RAKSHA-NET's 5G NTN
-satellite resilience controller.
+trust scoring, Causal Bayesian Trust Network filtering, and Pareto xApp
+conflict arbitration) into RAKSHA-NET's 5G NTN satellite resilience controller.
 
 Matches Whitepaper Eq. (1)-(5):
   - Eq. (1): Concatenates self features x_v in R^4 with 1-hop neighbor mean
              into [x_v || mean(x_u)] in R^8, projected via W1 in R^(16x8).
-  - Eq. (2): Scalar logit z_v = w2^T h_v^(1) + b2.
-  - Eq. (3): Deviation-penalized trust T(v) = clip(sigma(z_v) * exp(-2.5 * ||x_rep - x_ref||_1), 0.05, 1.00).
+  - Eq. (2): Scalar logit z_v = w2^T h_v^(1) + b2, raw GNN trust s_v = sigma(z_v).
+  - Eq. (3): Deviation penalty baseline & Causal Bayesian posterior update combining
+             attack-frozen online Gaussian chi-square innovation with GraphSAGE log-odds
+             log((1 - s_v) / s_v) via Bayes' rule.
   - Non-Oracle Support: Includes observable spatial median + temporal EWMA reference estimator.
 """
 
@@ -225,16 +227,13 @@ class GraphSAGETrustEngine:
         z2 = sum(h1[k] * self.W2[k][0] for k in range(self.hidden_dim)) + self.b2
         return self._sigmoid(z2)
 
-    def infer_cell_trust(
+    def infer_raw_cell_trust(
         self, node_features: Dict[str, List[float]], adjacency: Dict[str, List[str]]
     ) -> Dict[str, float]:
         """
-        Runs inductive GraphSAGE concatenation + MLP projection over the cell graph.
-        Features per node: [reported_load, reported_sinr, ref_load, ref_sinr]
-        Returns: {cell_id: trust_score} in [0.05, 1.00].
+        Compute raw learned 8D GraphSAGE trust s_v = sigma(z_v) without heuristic penalty.
         """
-        trust_scores = {}
-
+        raw_scores: Dict[str, float] = {}
         for node, feats in node_features.items():
             neighbors = [n for n in adjacency.get(node, []) if n in node_features]
             if neighbors:
@@ -250,13 +249,132 @@ class GraphSAGETrustEngine:
 
             if self._loaded and _HAS_NP:
                 x_np = np.array(combined, dtype=np.float32)
-                base_score = self._infer_numpy(x_np)
+                raw_scores[node] = self._infer_numpy(x_np)
             else:
-                base_score = self._infer_python(combined)
+                raw_scores[node] = self._infer_python(combined)
+        return raw_scores
 
+    def infer_cell_trust(
+        self, node_features: Dict[str, List[float]], adjacency: Dict[str, List[str]]
+    ) -> Dict[str, float]:
+        """
+        Runs inductive GraphSAGE concatenation + MLP projection + L1 deviation penalty.
+        Features per node: [reported_load, reported_sinr, ref_load, ref_sinr]
+        Returns: {cell_id: trust_score} in [0.05, 1.00].
+        """
+        raw_scores = self.infer_raw_cell_trust(node_features, adjacency)
+        trust_scores = {}
+
+        for node, feats in node_features.items():
+            base_score = raw_scores[node]
             dev = abs(feats[0] - feats[2]) + abs(feats[1] - feats[3])
             trust_raw = base_score * math.exp(-2.5 * dev)
             trust_scores[node] = round(max(0.05, min(1.0, trust_raw)), 4)
+
+        return trust_scores
+
+
+_MAP_TRUST_SHIFT = math.log(0.60 / 0.40)
+
+
+def _sigmoid_scalar(x: float) -> float:
+    return 1.0 / (1.0 + math.exp(-max(min(x, 20.0), -20.0)))
+
+
+class CausalBayesianTrustFilter:
+    """
+    Online Causal Bayesian Trust Network over O-RAN cell telemetry.
+    Maintains an attack-frozen causal Gaussian expectation (mu_L, mu_S) and
+    innovation variance (sigma_L^2, sigma_S^2) per cell, fusing precision-weighted
+    chi-square telemetry surprise with GraphSAGE log-odds via Bayes' rule:
+      logit P(A_v=1 | x_t) = prior + w_chi2 * z_chi2 + w_sage * log((1 - s_v) / s_v)
+    """
+
+    def __init__(
+        self,
+        prior_logit: float = -3.0,
+        w_chi2: float = 0.45,
+        w_sage: float = 0.35,
+        alpha_mu: float = 0.15,
+        alpha_var: float = 0.02,
+        min_std_load: float = 0.040,
+        min_std_sinr: float = 0.028,
+        init_var_load: float = 0.0030,
+        init_var_sinr: float = 0.0012,
+    ):
+        self.prior_logit = prior_logit
+        self.w_chi2 = w_chi2
+        self.w_sage = w_sage
+        self.alpha_mu = alpha_mu
+        self.alpha_var = alpha_var
+        self.min_std_load = min_std_load
+        self.min_std_sinr = min_std_sinr
+        self.init_var_load = init_var_load
+        self.init_var_sinr = init_var_sinr
+
+        self._mu_l: Dict[str, float] = {}
+        self._mu_s: Dict[str, float] = {}
+        self._var_l: Dict[str, float] = {}
+        self._var_s: Dict[str, float] = {}
+        self._suspected: Dict[str, bool] = {}
+        self.last_attack_probs: Dict[str, float] = {}
+
+    def reset(self) -> None:
+        """Reset all per-cell causal filter beliefs."""
+        self._mu_l.clear()
+        self._mu_s.clear()
+        self._var_l.clear()
+        self._var_s.clear()
+        self._suspected.clear()
+        self.last_attack_probs.clear()
+
+    def is_suspected(self, cell_id: str) -> bool:
+        """Return True if the cell was flagged compromised on the latest step."""
+        return bool(self._suspected.get(cell_id, False))
+
+    def update_and_score(
+        self,
+        telemetry_batch: Dict[str, List[float]],
+        sage_raw_trust: Dict[str, float],
+    ) -> Dict[str, float]:
+        """Compute posterior attack probability and calibrated trust in [0.05, 1.00]."""
+        trust_scores: Dict[str, float] = {}
+        for cid, feats in telemetry_batch.items():
+            rep_l = float(feats[0])
+            rep_s = float(feats[1])
+            if cid not in self._mu_l:
+                self._mu_l[cid] = float(feats[2]) if len(feats) > 2 else rep_l
+                self._mu_s[cid] = float(feats[3]) if len(feats) > 3 else rep_s
+                self._var_l[cid] = self.init_var_load
+                self._var_s[cid] = self.init_var_sinr
+
+            mu_l = self._mu_l[cid]
+            mu_s = self._mu_s[cid]
+            dl = rep_l - mu_l
+            ds = rep_s - mu_s
+
+            sig_l = max(math.sqrt(self._var_l[cid]), self.min_std_load)
+            sig_s = max(math.sqrt(self._var_s[cid]), self.min_std_sinr)
+            z_chi2 = 0.5 * ((dl / sig_l) ** 2 + (ds / sig_s) ** 2)
+
+            st = max(1e-4, min(1.0 - 1e-4, float(sage_raw_trust.get(cid, 0.95))))
+            llr_sage = math.log((1.0 - st) / st)
+
+            post_logit = self.prior_logit + self.w_chi2 * z_chi2 + self.w_sage * llr_sage
+            p_atk = _sigmoid_scalar(post_logit)
+            self.last_attack_probs[cid] = round(p_atk, 4)
+
+            is_atk = p_atk >= 0.50
+            self._suspected[cid] = is_atk
+            if not is_atk:
+                self._mu_l[cid] = (1.0 - self.alpha_mu) * mu_l + self.alpha_mu * rep_l
+                self._mu_s[cid] = (1.0 - self.alpha_mu) * mu_s + self.alpha_mu * rep_s
+                self._var_l[cid] = (1.0 - self.alpha_var) * self._var_l[cid] + self.alpha_var * (dl * dl)
+                self._var_s[cid] = (1.0 - self.alpha_var) * self._var_s[cid] + self.alpha_var * (ds * ds)
+
+            # Map MAP decision boundary (post_logit == 0 <-> p_atk == 0.50) to trust == 0.40
+            trust_val = _sigmoid_scalar(-(post_logit + _MAP_TRUST_SHIFT))
+            trust_scores[cid] = round(max(0.05, min(1.0, trust_val)), 4)
 
         return trust_scores
 
@@ -323,9 +441,11 @@ class AICOPPolicyCoordinator:
 class UnifiedAICOPBridge:
     """Connects AICOP O-RAN RAN telemetry (12-cell 3x4 grid) to RAKSHA-NET NTN Controller."""
 
-    def __init__(self, num_cells: int = 12):
+    def __init__(self, num_cells: int = 12, use_bayesian: bool = True):
         self.num_cells = num_cells
+        self.use_bayesian = use_bayesian
         self.trust_engine = GraphSAGETrustEngine()
+        self.bayesian_filter = CausalBayesianTrustFilter()
         self.coordinator = AICOPPolicyCoordinator()
 
         rows, cols = 3, 4
@@ -348,6 +468,21 @@ class UnifiedAICOPBridge:
         # Online non-oracle temporal EWMA tracker per cell
         self._ewma_load: Dict[str, float] = {}
         self._ewma_sinr: Dict[str, float] = {}
+        self._pending_ewma: Optional[Tuple[Dict[str, Tuple[float, float]], float]] = None
+
+    def _commit_pending_ewma(self, skip_suspected: bool = True) -> None:
+        """Flush buffered EWMA updates after Bayesian trust scoring completes."""
+        if self._pending_ewma is None:
+            return
+        batch, alpha = self._pending_ewma
+        self._pending_ewma = None
+        for cid, (rep_l, rep_s) in batch.items():
+            if skip_suspected and self.use_bayesian and self.bayesian_filter.is_suspected(cid):
+                continue
+            prev_l = self._ewma_load.get(cid, rep_l)
+            prev_s = self._ewma_sinr.get(cid, rep_s)
+            self._ewma_load[cid] = (1.0 - alpha) * prev_l + alpha * rep_l
+            self._ewma_sinr[cid] = (1.0 - alpha) * prev_s + alpha * rep_s
 
     def build_non_oracle_features(
         self, reported_batch: Dict[str, Tuple[float, float]], alpha: float = 0.20
@@ -356,6 +491,14 @@ class UnifiedAICOPBridge:
         Derives non-oracle reference x_ref = 0.6 * EWMA + 0.4 * SpatialMedian(neighbors)
         strictly from observable reported metrics, with zero oracle access to ground truth.
         """
+        if not self._ewma_load:
+            if self.bayesian_filter is not None:
+                self.bayesian_filter.reset()
+            self._pending_ewma = None
+        else:
+            # Flush any prior step that bypassed evaluate_ran_fleet (e.g., warmup loops)
+            self._commit_pending_ewma(skip_suspected=True)
+
         feats: Dict[str, List[float]] = {}
         for cid, (rep_l, rep_s) in reported_batch.items():
             nbrs = [n for n in self.adjacency.get(cid, []) if n in reported_batch]
@@ -368,19 +511,17 @@ class UnifiedAICOPBridge:
             else:
                 med_l, med_s = rep_l, rep_s
 
-            prev_l = self._ewma_load.get(cid, rep_l)
-            prev_s = self._ewma_sinr.get(cid, rep_s)
+            if cid not in self._ewma_load:
+                self._ewma_load[cid] = rep_l
+                self._ewma_sinr[cid] = rep_s
+            prev_l = self._ewma_load[cid]
+            prev_s = self._ewma_sinr[cid]
             ref_l = 0.6 * prev_l + 0.4 * med_l
             ref_s = 0.6 * prev_s + 0.4 * med_s
             feats[cid] = [rep_l, rep_s, round(ref_l, 4), round(ref_s, 4)]
 
-        # Update EWMA after computing features
-        for cid, (rep_l, rep_s) in reported_batch.items():
-            prev_l = self._ewma_load.get(cid, rep_l)
-            prev_s = self._ewma_sinr.get(cid, rep_s)
-            self._ewma_load[cid] = (1.0 - alpha) * prev_l + alpha * rep_l
-            self._ewma_sinr[cid] = (1.0 - alpha) * prev_s + alpha * rep_s
-
+        # Defer EWMA commit until evaluate_ran_fleet scores this batch so attack tick-1 never leaks
+        self._pending_ewma = (dict(reported_batch), alpha)
         return feats
 
     def evaluate_ran_fleet(
@@ -389,12 +530,18 @@ class UnifiedAICOPBridge:
         true_loads: Optional[Dict[str, float]] = None,
     ) -> Tuple[Dict[str, any], float]:
         """
-        Evaluates all terrestrial gNBs using 8D GraphSAGE trust and Pareto arbitration.
+        Evaluates all terrestrial gNBs using 8D GraphSAGE + Causal Bayesian Trust Network
+        and Pareto conflict arbitration.
         `telemetry_batch`: {cell_id: [reported_load, reported_sinr, ref_load, ref_sinr]}
         `true_loads`: Optional evaluation-only map for computing true physical SLA overload risk
-                      (NEVER passed to GraphSAGE trust inference).
+                      (NEVER passed to trust inference).
         """
-        trust_scores = self.trust_engine.infer_cell_trust(telemetry_batch, self.adjacency)
+        if self.use_bayesian:
+            raw_sage = self.trust_engine.infer_raw_cell_trust(telemetry_batch, self.adjacency)
+            trust_scores = self.bayesian_filter.update_and_score(telemetry_batch, raw_sage)
+        else:
+            trust_scores = self.trust_engine.infer_cell_trust(telemetry_batch, self.adjacency)
+        self._commit_pending_ewma(skip_suspected=True)
 
         decisions = {}
         corrupted_count = 0

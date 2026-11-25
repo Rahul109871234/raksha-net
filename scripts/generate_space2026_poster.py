@@ -561,13 +561,13 @@ def build_poster():
 
     card3.add_paragraph("<b>Three-Tier Hierarchical Defense Architecture (Trace-Driven Emulation):</b>")
     card3.add_paragraph("• <b>Tier 3: Space NTN Uplink (RAKSHA-NET Core):</b> Dual-stack support for 3GPP Rel-17 Open5GS (Linux <code>ogstun</code>) and AI-native 3GPP Rel-19 ClaudIA 5GC (MCP server on port :9300). Hosts Page's CUSUM sequential change-point detector, 5% hysteresis barrier, and NIST FIPS 203 ML-KEM-768 PQC session manager.")
-    card3.add_paragraph("• <b>Tier 2: Terrestrial O-RAN Near-RT RIC (AICOP Engine):</b> Inductive pure-NumPy 2-Layer GraphSAGE inference engine running in <b>0.129 ms</b>. Cross-validates reported telemetry against observable spatial neighbor consensus and temporal EWMA baselines.")
+    card3.add_paragraph("• <b>Tier 2: Terrestrial O-RAN Near-RT RIC (AICOP Engine):</b> Inductive pure-NumPy 2-Layer GraphSAGE inference (<b>0.128 ms</b>) paired with our Causal Bayesian Trust Network (attack-frozen Gaussian innovation + log-odds fusion) over observable spatial-temporal baselines.")
     card3.add_paragraph("• <b>Tier 1: Physical Radio Nodes (12-Cell Planar Grid):</b> Dual-band layout: 700 MHz Macro Umbrella Tier (Cells 1–6, non-sleeping) and 3.5 GHz Capacity Micro Tier (Cells 7–12, dynamic power gating under trust control).")
     
     tier_table_data = [
         [Paragraph("<b>Tier / Subsystem</b>", style_table_header), Paragraph("<b>Target Environment</b>", style_table_header), Paragraph("<b>Primary Autonomous Function</b>", style_table_header), Paragraph("<b>Latency Bound</b>", style_table_header)],
         [Paragraph("<b>Tier 3: Space NTN</b>", style_table_cell_bold), Paragraph("Open5GS Core / Linux TUN", style_table_cell), Paragraph("CUSUM Anomaly Detection + ML-KEM-768 Rekey", style_table_cell), Paragraph("<b>188.1 ms</b> pre-armed", style_table_cell_center)],
-        [Paragraph("<b>Tier 2: Near-RT RIC</b>", style_table_cell_bold), Paragraph("O-RAN E2 Node Interface", style_table_cell), Paragraph("Inductive GraphSAGE Trust + Pareto Arbitration", style_table_cell), Paragraph("<b>0.129 ms</b> GNN inference", style_table_cell_center)],
+        [Paragraph("<b>Tier 2: Near-RT RIC</b>", style_table_cell_bold), Paragraph("O-RAN E2 Node Interface", style_table_cell), Paragraph("Inductive GraphSAGE + Bayesian Trust Network", style_table_cell), Paragraph("<b>0.128 ms</b> GNN inference", style_table_cell_center)],
         [Paragraph("<b>Tier 1: Physical gNBs</b>", style_table_cell_bold), Paragraph("12-Cell Dual-Band RAN", style_table_cell), Paragraph("FDI Mitigation & Capacity Micro Power Gating", style_table_cell), Paragraph("10 ms MAC sub-loop", style_table_cell_center)],
     ]
     t_tier = Table(tier_table_data, colWidths=[150, 160, 260, 125])
@@ -753,16 +753,16 @@ def build_poster():
         ('TOPPADDING', (0, 0), (-1, -1), 5),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
     ]))
-    card6.add_table(t_sage, spacing=8)
+    card6.add_table(t_sage, spacing=4)
 
     card6.add_formula_box(
-        "8-Dimensional Inductive GraphSAGE Formulation (0.129 ms Pure NumPy):",
-        "<b>1. Spatial Aggregator:</b> &nbsp; <b>h</b><sub>N(v)</sub> = Aggregate(&thinsp;{ <b>x</b><sub>u</sub> : u in N(v) }&thinsp;) in <b>R</b><sup>4</sup><br/>"
-        "<b>2. Inductive Layer-1:</b> &nbsp; <b>h</b><sub>v</sub><sup>(1)</sup> = ReLU(&thinsp;<b>W</b><sub>1</sub> &middot; [<b>x</b><sub>v</sub> || <b>h</b><sub>N(v)</sub>] + <b>b</b><sub>1</sub>&thinsp;), &nbsp; <b>W</b><sub>1</sub> in <b>R</b><sup>16 &times; 8</sup>, <b>b</b><sub>1</sub> in <b>R</b><sup>16</sup><br/>"
-        "<b>3. GraphSAGE Trust Score:</b> &nbsp; <b><i>T(v)</i></b> = &sigma;(&thinsp;<b>w</b><sub>2</sub><sup>T</sup> <b>h</b><sub>v</sub><sup>(1)</sup> + b<sub>2</sub>&thinsp;) &middot; exp(&thinsp;&minus;&beta; &middot; ||<b>x</b><sub>v</sub> &minus; <b>x</b><sub>v</sub><sup>ref</sup>||<sub>1</sub>&thinsp;)",
+        "8D Inductive GraphSAGE + Causal Bayesian Formulation (0.128 ms GNN):",
+        "<b>1. Spatial Aggregator:</b> &nbsp; <b>h</b><sub>N(v)</sub> = Aggregate(&thinsp;{ <b>x</b><sub>u</sub> : u in N(v) }&thinsp;) in <b>R</b><sup>4</sup>; &nbsp; s<sub>v</sub> = &sigma;(&thinsp;<b>w</b><sub>2</sub><sup>T</sup> ReLU(<b>W</b><sub>1</sub>[<b>x</b><sub>v</sub>||<b>h</b><sub>N(v)</sub>]+<b>b</b><sub>1</sub>) + b<sub>2</sub>&thinsp;)<br/>"
+        "<b>2. Attack-Frozen Bayes Logit:</b> &nbsp; <i>z</i><sub>&chi;&sup2;</sub> = &frac12;[(&Delta;<i>L</i>/&sigma;<sub>L</sub>)&sup2; + (&Delta;&gamma;/&sigma;<sub>S</sub>)&sup2;], &nbsp; <i>&ell;</i><sub>post</sub> = &minus;3.0 + 0.45<i>z</i><sub>&chi;&sup2;</sub> + 0.35 ln((1&minus;s<sub>v</sub>)/s<sub>v</sub>)<br/>"
+        "<b>3. Calibrated MAP Trust:</b> &nbsp; <b><i>T(v)</i></b> = clip(&thinsp;&sigma;(&minus;<i>&ell;</i><sub>post</sub> &minus; ln 1.5), 0.05, 1.00&thinsp;) &nbsp;(<i>T</i> &lt; 0.40 &hArr; <i>P</i><sub>atk</sub> &ge; 0.50)",
         border_color=C_EMERALD,
         bg_color=colors.HexColor("#f0fdf4"),
-        spacing=6
+        spacing=3.5
     )
 
     card6.add_formula_box(
@@ -771,7 +771,7 @@ def build_poster():
         "• <b>Quadratic Trust Penalty (<i>T(v)</i><sup>2</sup>):</b> When FDI corrupts reported load (e.g. spoofed 18%), trust collapses (<i>T</i> &lt; 0.40 &rArr; <i>T</i><sup>2</sup> &lt; 0.16). The energy-saving shutdown utility is vetoed, preventing catastrophic cell sleeping under high actual load.",
         border_color=C_PRIMARY_BLUE,
         bg_color=colors.HexColor("#eff6ff"),
-        spacing=6
+        spacing=3.5
     )
 
     card6.add_formula_box(
@@ -783,7 +783,7 @@ def build_poster():
         border_color=C_ROSE,
         bg_color=colors.HexColor("#fff1f2"),
         title_color=C_ROSE,
-        spacing=6
+        spacing=3.5
     )
 
     mega_bench_data = [
@@ -813,7 +813,7 @@ def build_poster():
     )
 
     card6.add_stat_triplet([
-        ("0.129 ms", "Pure NumPy GNN Latency", C_EMERALD),
+        ("0.128 ms", "Pure NumPy GNN Latency", C_EMERALD),
         ("0.67 ms", "100k-gNB O(1) Go Sweep", C_PRIMARY_BLUE),
         ("188.1 ms", "Pre-Armed Failover Mean", C_ROSE),
     ], height=86)
@@ -881,7 +881,8 @@ def build_poster():
         [Paragraph("2-Layer MLP (Isolated)", style_table_cell_bold), Paragraph("82.8%", style_table_cell_center), Paragraph("56.1%", style_table_cell_center), Paragraph("65.3%", style_table_cell_center), Paragraph("0.5%", style_table_cell_center), Paragraph("64.3%", style_table_cell_center)],
         [Paragraph("GraphSAGE-Only (Learned)", style_table_cell_bold), Paragraph("94.1%", style_table_cell_center), Paragraph("54.0%", style_table_cell_center), Paragraph("68.3%", style_table_cell_center), Paragraph("0.1%", style_table_cell_center), Paragraph("70.3%", style_table_cell_center)],
         [Paragraph("Deviation Penalty Only", style_table_cell_bold), Paragraph("99.7%", style_table_cell_center), Paragraph("51.0%", style_table_cell_center), Paragraph("67.3%", style_table_cell_center), Paragraph("0.0%", style_table_cell_center), Paragraph("71.3%", style_table_cell_center)],
-        [Paragraph("<b>Unified AICOP (Proposed)</b>", style_table_cell_bold), Paragraph("<b>90.8 ± 6.4%</b>", style_table_cell_center), Paragraph("<b>58.7 ± 7.3%</b>", style_table_cell_center), Paragraph("<b>71.0 ± 6.1%</b>", style_table_cell_center), Paragraph("<b>0.2%</b>", style_table_cell_center), Paragraph("<b>74.7%</b>", style_table_cell_center)],
+        [Paragraph("GraphSAGE + L1 Penalty", style_table_cell_bold), Paragraph("90.8%", style_table_cell_center), Paragraph("58.7%", style_table_cell_center), Paragraph("71.0%", style_table_cell_center), Paragraph("0.2%", style_table_cell_center), Paragraph("74.7%", style_table_cell_center)],
+        [Paragraph("<b>Unified Bayesian (Ours)</b>", style_table_cell_bold), Paragraph("<b>96.3 ± 0.9%</b>", style_table_cell_center), Paragraph("<b>74.9 ± 4.0%</b>", style_table_cell_center), Paragraph("<b>84.2 ± 2.7%</b>", style_table_cell_center), Paragraph("<b>0.1%</b>", style_table_cell_center), Paragraph("<b>96.1%</b>", style_table_cell_center)],
     ]
     t_ablation = Table(ablation_data, colWidths=[175, 105, 105, 105, 95, 105])
     t_ablation.setStyle(TableStyle([
@@ -890,10 +891,10 @@ def build_poster():
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('GRID', (0, 0), (-1, -1), 0.8, colors.HexColor("#cbd5e1")),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ('TOPPADDING', (0, 0), (-1, -1), 3.5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2.3),
     ]))
-    card8.add_table(t_ablation, spacing=6)
+    card8.add_table(t_ablation, spacing=4)
 
     sla_tradeoff_data = [
         [Paragraph("<b>Power & Control Policy</b>", style_table_header), Paragraph("<b>SLA Failure Rate</b>", style_table_header), Paragraph("<b>Macro Power</b>", style_table_header), Paragraph("<b>Micro Power</b>", style_table_header), Paragraph("<b>Fleet Energy Saving</b>", style_table_header)],
@@ -909,25 +910,26 @@ def build_poster():
         ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
         ('GRID', (0, 0), (-1, -1), 0.8, colors.HexColor("#cbd5e1")),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ('TOPPADDING', (0, 0), (-1, -1), 3.5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3.5),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 2.8),
     ]))
-    card8.add_table(t_sla, spacing=6)
+    card8.add_table(t_sla, spacing=4)
 
     card8.add_formula_box(
-        "Analysis of Detection Trade-Offs (Why 58.7% Recall Preserves 10.54% SLA):",
-        "• <b>Critical vs. Subtle Injections:</b> High-impact attacks (gross FDI &amp; malicious sleep shifts) are caught with <b>&gt;94% recall</b> (90.8% precision).<br/>"
-        "• <b>Low-Amplitude Drift Absorption:</b> Unflagged subtle drifts (&le;15% load error) sit inside normal 1.5&sigma;&ndash;2.6&sigma; variance without triggering false sleep, holding fleet SLA failure to <b>10.54 &plusmn; 1.08%</b> (P=2) and <b>9.9%</b> (P=4, 6).<br/>"
-        "• <b>PACIFISTA Baseline:</b> Per-cell H=3 hysteresis holds at P=2 (10.98%) but degrades to <b>24.0% (P=4)</b> and <b>35.3% (P=6)</b> once flapping period P exceeds H, while AICOP stays period-invariant at 9.9%.",
+        "Causal Bayesian Gain (84.2% F1 / 96.1% Collusion F1 / 10.54% SLA):",
+        "• <b>Attack-Frozen Innovation Filtering:</b> Updating Gaussian variance (&sigma;<sub>L</sub>,&sigma;<sub>S</sub>) &amp; EWMA only when <i>P</i><sub>atk</sub> &lt; 0.50 defeats collusion (+21.4 pp) and doubles stealth F1 (15.8% &rarr; 35.0%) at <b>0.1% FAR</b>.<br/>"
+        "• <b>SLA Preservation:</b> Unflagged micro-drifts (&le;15%) sit inside nominal 1.5&sigma;&ndash;2.6&sigma; noise without false sleep, holding fleet SLA failures at <b>10.54 &plusmn; 1.08%</b> (P=2) and <b>9.9%</b> (P=4, 6).<br/>"
+        "• <b>PACIFISTA Baseline:</b> Per-cell H=3 hysteresis holds at P=2 (10.98%) but degrades to <b>24.0% (P=4)</b> and <b>35.3% (P=6)</b> once P &gt; H, while AICOP stays period-invariant at 9.9%.",
         border_color=C_CYAN_ACCENT,
-        bg_color=colors.HexColor("#eff6ff")
+        bg_color=colors.HexColor("#eff6ff"),
+        spacing=4
     )
 
     conflict_data = [
         [Paragraph("<b>xApp Coordination Dimension</b>", style_table_header), Paragraph("<b>Standard Near-RT RIC</b>", style_table_header), Paragraph("<b>AICOP Continuous Pareto Resolution</b>", style_table_header)],
         [Paragraph("Traffic Steering (TS) Objective", style_table_cell_bold), Paragraph("Maximizes UE throughput blindly", style_table_cell), Paragraph("Weighted by cell trust <i>T(v)</i>; zero handover to compromised nodes", style_table_cell)],
         [Paragraph("Energy Saving (ES) Objective", style_table_cell_bold), Paragraph("Powers down cells if reported PRB < 25%", style_table_cell), Paragraph("<b>Quadratic penalty <i>T(v)</i><sup>2</sup></b> instantly vetoes shutdown under FDI", style_table_cell)],
-        [Paragraph("Coordination Latency", style_table_cell_bold), Paragraph("Overhead > 12.0 ms (misses deadline)", style_table_cell), Paragraph("<b>0.129 ms</b> GNN / <b>0.227 ms</b> loop (37&times; margin under 8.4 ms)", style_table_cell)],
+        [Paragraph("Coordination Latency", style_table_cell_bold), Paragraph("Overhead > 12.0 ms (misses deadline)", style_table_cell), Paragraph("<b>0.128 ms</b> GNN / <b>0.207 ms</b> loop (40&times; margin under 8.4 ms)", style_table_cell)],
     ]
     t_conflict = Table(conflict_data, colWidths=[200, 240, 255])
     t_conflict.setStyle(TableStyle([

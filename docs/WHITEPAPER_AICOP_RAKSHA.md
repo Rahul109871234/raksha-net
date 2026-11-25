@@ -20,7 +20,7 @@ In 3GPP Release-18 (5G-Advanced) and emerging 6G systems, terrestrial Open Radio
 2. **At the space layer:** Electronic warfare (RF jamming) degrades satellite feeder links to a steady-state $29.6 \pm 4.8\%$ Packet Delivery Ratio (PDR) ($70.4\%$ packet loss), while adversaries intercept satellite backhauls under *"Harvest Now, Decrypt Later"* (HNDL) paradigms to await quantum cryptanalysis.
 
 **AICOP-RAKSHA** is a unified, closed-loop cross-layer resilience architecture bridging O-RAN edge intelligence and post-quantum 5G NTN security. AICOP-RAKSHA coordinates:
-* An **inductive pure-NumPy 2-layer GraphSAGE trust engine** ($0.129 \pm 0.003\text{ ms}$ isolated GNN execution, $0.227 \pm 0.081\text{ ms}$ Near-RT RIC control loop, $37\times$ safety margin under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline budget, $0.051\text{ ms}$ mean loopback socket RTT) and trust-weighted continuous Pareto utility arbitration to neutralize corrupted gNBs;
+* An **inductive pure-NumPy 2-layer GraphSAGE + Causal Bayesian Trust Network** ($0.128 \pm 0.010\text{ ms}$ isolated GNN execution, $0.207 \pm 0.006\text{ ms}$ Near-RT RIC control loop, $40\times$ safety margin under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline budget, $0.020\text{ ms}$ mean loopback socket RTT) and trust-weighted continuous Pareto utility arbitration to neutralize corrupted gNBs at **$84.2 \pm 2.7\%$ F1 ($0.1\%$ FAR, $96.1\%$ Adjacent Collusion F1)**;
 * A **sub-second ($188.1 \pm 3.6\text{ ms}$ simulated pre-armed transition latency; $201.7 \pm 18.1\text{ ms}$ overall)** autonomous satellite failover controller with a calibrated $5\%$ hysteresis barrier ($0.92 \pm 1.02\text{ flaps}$ vs naive $17.7 \pm 4.1\text{ flaps}$, a $19.3\times$ reduction, $0$ flaps in $42\%$ of trials);
 * A **dynamic 5-suite Crypto-Agility Engine** (`controller/crypto_agility.py`) supporting live hybrid switching (classical X25519 + NIST FIPS 203 ML-KEM-768, sub-millisecond $167\text{ }\mu\text{s}$ key exchange computation; analytical 3-RTT handshake budget: $87.18\text{ ms}$) and adaptive AEAD switching via an HKDF-SHA256 multi-key combiner following **IETF RFC 9370** principles for N2/N3 IPsec-style backhauls.
 
@@ -64,7 +64,7 @@ In our 12-cell topology, degree-3 border cells tolerate at most $\lfloor (3-1)/2
 **Why 2-Layer GraphSAGE is Essential:**  
 AICOP's 2-layer GraphSAGE expands each node's receptive field across spatial neighborhoods and combines them with a hybrid reference vector $x_v^{\text{ref}}$:
 $$L_{\text{ref}}(v) = 0.6 \cdot L_{\text{EWMA}}(v) + 0.4 \cdot \text{TrimmedMedian}_{u \in \mathcal{N}(v)}(L_{\text{rep}}(u))$$
-where $L_{\text{EWMA}}(v)$ is tracked online from observable traffic history. This spatial-temporal reference with 200-epoch Adam-trained GraphSAGE and residual penalty scaling dilutes adjacent colluding shifts across honest neighbors, maintaining a **$74.7\%\text{ Adjacent Collusion F1-score}$** ($0.2\%$ FAR) in non-oracle evaluation.
+where $L_{\text{EWMA}}(v)$ is tracked online from observable traffic history. Coupling this spatial-temporal reference and 200-epoch Adam-trained GraphSAGE with our online **Causal Bayesian Trust Network** (attack-frozen Gaussian innovation variance + log-odds fusion) prevents colluding or oscillating nodes from poisoning baseline statistics, boosting Overall F1 to **$84.2 \pm 2.7\%$** and Adjacent Collusion F1 to **$96.1 \pm 0.8\%$** ($0.1\%$ FAR) in non-oracle evaluation.
 
 ---
 
@@ -80,9 +80,9 @@ $$h_v^{(1)} = \text{ReLU}\left( W_1 \cdot \left[ x_v \parallel \frac{1}{|\mathca
 $$z_v = w_2^T h_v^{(1)} + b_2, \quad w_2 \in \mathbb{R}^{16}, \ b_2 \in \mathbb{R} \tag{2}$$
 *Propagates 1-hop aggregated features through the trained 16-node latent projection to produce scalar trust logit $z_v$.*
 
-### C. Spatial Consensus Trust Score with Clipped Exponential Deviation Penalty
-$$T(v) = \text{clip}\left( \sigma( z_v ) \cdot \exp\left( -\beta \cdot \| x_v^{\text{rep}} - x_v^{\text{ref}} \|_1 \right), \ 0.05, \ 1.00 \right) \tag{3}$$
-*Where $\sigma(z)$ is the logistic sigmoid, $\beta = 2.5$ is the sensitivity damping coefficient, and $T(v) \in [0.05, 1.00]$. Cells with $T(v) < 0.40$ are flagged as compromised under False Data Injection (FDI).*
+### C. Causal Bayesian Trust Network (Online Gaussian Innovation + GraphSAGE Log-Odds)
+$$z_{\chi^2}(v) = \frac{1}{2}\left[\left(\frac{L_{\text{rep}}(v) - \hat{\mu}_{L,v}}{\max(\hat{\sigma}_{L,v}, 0.040)}\right)^2 + \left(\frac{\gamma_{\text{rep}}(v) - \hat{\mu}_{S,v}}{\max(\hat{\sigma}_{S,v}, 0.028)}\right)^2\right], \quad \text{logit } P(A_v{=}1 \mid \mathcal{D}_t) = -3.0 + 0.45\,z_{\chi^2}(v) + 0.35\ln\left(\frac{1 - s_v}{s_v}\right) \tag{3}$$
+*Where $s_v = \sigma(z_v)$ is raw GraphSAGE trust, online Gaussian baseline states $(\hat{\mu}_v, \hat{\sigma}_v^2)$ freeze whenever $P(A_v{=}1 \mid \mathcal{D}_t) \ge 0.50$, and calibrated trust $T(v) = \text{clip}(\sigma(-\text{logit} - \ln 1.5), 0.05, 1.00)$ maps the MAP boundary cleanly to $T(v) < 0.40$ (replacing the uncalibrated heuristic $T_{\text{pen}}(v) = \sigma(z_v)\exp(-\beta\|x^{\text{rep}}-x^{\text{ref}}\|_1)$).*
 
 ### D. The Pacifista Conflict Veto Invariant
 $$\text{IF } \left( \Delta_{\text{TS}}(v) > 0.05 \ \land \ \Delta_{\text{ES}}(v) < 0 \right) \implies \Delta_{\text{ES}}(v) \leftarrow 0.0, \quad \Delta_{\text{TS}}(v) \leftarrow 0.5 \cdot \Delta_{\text{TS}}(v) \tag{4}$$
@@ -108,7 +108,7 @@ $$\tau_{\text{handshake}} = 3 \times \text{RTT}_{\text{LEO}} + \tau_{\text{wire}
 * **Dataset & Script Provenance:** Empirically evaluated via `scripts/run_detection_ablation.py` across $N = 24,000$ cell-epochs ($12\text{ cells} \times 2,000\text{ epochs}$) over 10 independent runs (`seeds = [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]`) on the 12-cell planar grid topology ($|V|=12, |E|=17$).
 * **Train/Test Split & Non-Oracle Setup:** Chronological 70/30 split. The first 1,400 epochs serve as warmup for online temporal EWMA tracking. The final 600 epochs ($7,200$ cell-epochs) constitute the evaluation test set with an empirical attack prevalence of $2.58 \pm 0.16\%$ ($186 \pm 12$ attack cell-epochs, $7,014 \pm 12$ nominal). The reference vector $x_v^{\text{ref}}$ is computed online from observable temporal EWMA and 1-hop spatial neighbor medians with zero oracle access to latent unperturbed loads.
 * **GNN Architecture (Eq. 1-2):** GraphSAGE features strictly match Eq. 1 with $W_1 \in \mathbb{R}^{16 \times 8}$ operating on the 8-dimensional concatenation $[x_v \parallel \frac{1}{|\mathcal{N}(v)|} \sum_{u \in \mathcal{N}(v)} x_u]$.
-* **Held-Out Generalization & Training Protocol:** Neural models (`2-Layer MLP` and `8D GraphSAGE`) are trained in `~340 ms` via 200-epoch vectorized Adam *strictly on gross FDI attacks* ($\Delta \in [0.25, 0.60]$) with heterogeneous neighbor baselines. Subtle stealth attacks ($\delta \le 0.15 = 2.5\sigma$) and adjacent pair collusion (gNB-09 & gNB-10) are *strictly held out from training* to benchmark true generalization. Standalone baselines operate at the architectural trust cutoff $T < 0.40$, and Unified AICOP operates at $\theta = 0.25$.
+* **Held-Out Generalization & Training Protocol:** Neural models (`2-Layer MLP` and `8D GraphSAGE`) are trained in `~340 ms` via 200-epoch vectorized Adam *strictly on gross FDI attacks* ($\Delta \in [0.25, 0.60]$) with heterogeneous neighbor baselines. Subtle stealth attacks ($\delta \le 0.15 = 2.5\sigma$) and adjacent pair collusion (gNB-09 & gNB-10) are *strictly held out from training* to benchmark true generalization. Standalone baselines operate at the architectural trust cutoff $T < 0.40$, GraphSAGE + L1 Penalty uses $\theta = 0.25$, and Unified GraphSAGE + Bayesian operates cleanly at the $P(A_v{=}1 \mid \mathcal{D}_t) \ge 0.50 \iff T(v) < 0.40$ MAP threshold.
 
 ### 4.2 Comprehensive Ablation Table (Empirically Computed from 10 Seeds)
 
@@ -118,12 +118,13 @@ $$\tau_{\text{handshake}} = 3 \times \text{RTT}_{\text{LEO}} + \tau_{\text{wire}
 | **2-Layer MLP** (No Graph Aggregation, $x_v \in \mathbb{R}^4$) | $82.8 \pm 18.7\%$ | $56.1 \pm 7.6\%$ | $65.3 \pm 7.4\%$ | $0.5 \pm 0.7\%$ | $0.933$ | $12.4 \pm 5.1\%$ | $64.3 \pm 15.0\%$ |
 | **GraphSAGE-Only** (Learned GNN, Eq. 1-2) | $94.1 \pm 4.9\%$ | $54.0 \pm 7.4\%$ | $68.3 \pm 6.4\%$ | $0.1 \pm 0.1\%$ | $0.944$ | $13.2 \pm 6.5\%$ | $70.3 \pm 11.0\%$ |
 | **Deviation Penalty-Only** (Heuristic $\exp(-\beta \|\cdot\|_1)$) | $99.7 \pm 0.6\%$ | $51.0 \pm 6.4\%$ | $67.3 \pm 5.6\%$ | $0.0 \pm 0.0\%$ | $0.964$ | $5.2 \pm 3.8\%$ | $71.3 \pm 9.0\%$ |
-| **Unified AICOP GraphSAGE + Penalty (Ours)** | **$90.8 \pm 6.4\%$** | **$58.7 \pm 7.3\%$** | **$71.0 \pm 6.1\%$** | **$0.2 \pm 0.1\%$** | **$0.961$** | **$15.8 \pm 5.8\%$** | **$74.7 \pm 10.2\%$** |
+| **GraphSAGE + L1 Penalty** (Prior Baseline, $\theta = 0.25$) | $90.8 \pm 6.4\%$ | $58.7 \pm 7.3\%$ | $71.0 \pm 6.1\%$ | $0.2 \pm 0.1\%$ | $0.961$ | $15.8 \pm 5.8\%$ | $74.7 \pm 10.2\%$ |
+| **Unified GraphSAGE + Bayesian (Ours, Eq. 3)** | **$96.3 \pm 0.9\%$** | **$74.9 \pm 4.0\%$** | **$84.2 \pm 2.7\%$** | **$0.1 \pm 0.0\%$** | **$0.979$** | **$35.0 \pm 5.3\%$** | **$96.1 \pm 0.8\%$** |
 
 *Key Findings from Algorithmic Ablation:*  
 1. **Stealth Vulnerability in Heuristic Penalties:** Pure exponential deviation penalties perform strongly against gross divergence but miss subtle stealth perturbations ($\delta \le 0.15 = 2.5\sigma$), yielding only **5.2% Stealth F1**.
 2. **Breakdown of 1-Hop Spatial Medians:** When adjacent cells collude, 1-hop spatial neighbor medians are biased, dropping collusion F1 to **$5.4\%$** with a prohibitive **$28.5\%$ false alarm rate**.
-3. **GraphSAGE Gain Over Isolated MLP:** Adding 1-hop relational aggregation cuts false alarms ($0.5\% \to 0.1\%$) and lifts Adjacent Collusion F1 ($64.3\% \to 70.3\%$); combining GraphSAGE with residual penalty scaling lifts overall F1 to **$71.0\%$**, Stealth F1 to **$15.8\%$**, and Collusion F1 to **$74.7\%$** at **$0.2\%$ FAR**.
+3. **Causal Bayesian Trust Network Gain:** Unsupervised online variance tracking + attack-frozen baseline updates + GraphSAGE log-odds fusion boosts overall F1 from **$71.0\% \to 84.2\%$** ($+13.2\text{ pp}$), doubles Stealth F1 (**$15.8\% \to 35.0\%$**), and elevates Adjacent Collusion F1 to **$96.1\%$** ($+21.4\text{ pp}$) at **$0.1\%$ FAR** and **$0.979$ AUC-ROC**.
 
 ---
 
@@ -136,7 +137,7 @@ $$\tau_{\text{handshake}} = 3 \times \text{RTT}_{\text{LEO}} + \tau_{\text{wire}
 | **Transient PDR (1-s Outage Window)** | $29.8 \pm 7.5\%$ (Arm 1) / $82.6 \pm 4.0\%$ (Arm 2) | **$83.5 \pm 3.6\%$ (1-s window) / $96.8 \pm 0.4\%$ (steady)** | **$+53.7\text{ pp}$ advantage** over Arm 1; **$+0.9\text{ pp}$** over Arm 2 (Bernoulli observed) |
 | **Satellite PDR Under RF Jamming** | $29.6 \pm 4.8\%$ PDR ($70.4\%$ packet loss) | **$96.8 \pm 0.4\%$ PDR ($3.2\%$ loss)** | **$+67.16\text{ pp gain}$** ($95\%\text{ CI: } [+66.19, +68.14]\text{ pp}$, $N = 100$) |
 | **Route Flapping Oscillations** | $17.7 \pm 4.1\text{ flaps per trial}$ | **$0.92 \pm 1.02\text{ Flaps}$** | **$19.3\times$ reduction** across 100 trials under symmetric dither (0 flaps in 42% of trials; 95% CI: [0.72, 1.12]) |
-| **Edge AI Inference Execution** | O-RAN Near-RT RIC $8.4\text{ ms}$ deadline | **$0.129 \pm 0.003\text{ ms}$ (GNN) / $0.227 \pm 0.081\text{ ms}$ (RIC loop)**<br/>[Batch step: $0.240 \pm 0.042\text{ ms}$] | **$65\times$ GNN headroom / $37\times$ loop headroom** under $8.4\text{ ms}$ Near-RT RIC budget; median decision: $0.228\text{ ms}$; loopback socket RTT: $0.051\text{ ms}$ |
+| **Edge AI Inference Execution** | O-RAN Near-RT RIC $8.4\text{ ms}$ deadline | **$0.128 \pm 0.010\text{ ms}$ (GNN) / $0.207 \pm 0.006\text{ ms}$ (RIC loop)**<br/>[Socket RTT: $0.020\text{ ms}$] | **$65\times$ GNN headroom / $40\times$ loop headroom** under $8.4\text{ ms}$ Near-RT RIC budget; median decision: $0.181\text{ ms}$ |
 | **Base Station Power Savings** | $0.0\%$ (Always ON baseline) | **$25.3\%$ Capacity Off-Peak (8.4% Daily)** | EARTH model (Auer et al. 2011): 700 MHz macro active; 3.5 GHz micro sleeps off-peak (1.2% total net; 8.4% with Macro DTX muting) |
 | **Telemetry Bandwidth Compression** | $0.0\%$ (Raw JSON queues) | **5-tick Downsampling ($80.0\%$) + `zlib` Deflate** | Windowed mean/min/max temporal aggregation + RFC 1951 deflate payload compression (`controller/aggregation_engine.py`) |
 
@@ -187,14 +188,14 @@ AICOP-RAKSHA incorporates a complete, runtime **Crypto-Agility Engine** (`contro
 
 ## 8. Automated Test Suite, Testbed Scope & Artifact Availability
 
-### 8.1 55 Automated Unit & Integration Tests & Real Timing Benchmarks
-The codebase is verified by **55 automated test executions** across four suites (`python run_all_tests.py`):
+### 8.1 57 Automated Unit & Integration Tests & Real Timing Benchmarks
+The codebase is verified by **57 automated test executions** across four suites (`python run_all_tests.py`):
 * `test_crypto_agility.py` (19 tests): Validates policy negotiation across all 5 cipher suites, 32-byte HKDF key extraction, split two-party handshake agreement, hybrid key uniqueness across handshakes, AEAD round-trip encryption/decryption, cryptographic tamper detection (`InvalidTag`), and automated controller cipher migration under threat.
-* `test_scenario.py` (24 tests): Validates realistic network dynamics, CUSUM detection lag, sub-second failover, monotonic anti-replay counter rejection, PDR recovery $>0.9$, and 300 continuous cycles under normal traffic with **0 false positive isolations**.
+* `test_scenario.py` (26 tests): Validates realistic network dynamics, CUSUM detection lag, sub-second failover, monotonic anti-replay counter rejection, PDR recovery $>0.9$, 300 continuous cycles under normal traffic with **0 false positive isolations**, and Causal Bayesian Trust Network collusion freezing/recovery (`TestCausalBayesianTrustNetwork`).
 * `test_detector.py` (4 tests): Validates bundled anomaly weights, nominal vs. attack score discrimination, and link isolation under severe degradation.
 * `test_aggregation_engine.py` (8 tests): Validates window buffering, LEACH-inspired energy-aware cluster rotation, anomaly detection flags, and `zlib` telemetry compression.
 * `run_open5gs_unified.py`: Validated against Open5GS Rel-17 core interface via `scripts/run_open5gs_unified.py` (`results/open5gs_unified_experiment.csv`).
-* `benchmark_real_timing.py`: Wall-clock hardware timing benchmark measuring pure CPU 8D GraphSAGE inference ($0.129\text{ ms}$), Near-RT RIC control loop ($0.227\text{ ms}$), live loopback UDP socket RTT ($0.051\text{ ms}$), and decision latency ($0.228\text{ ms}$ median) logged to `results/real_timing_benchmark.csv`.
+* `benchmark_real_timing.py`: Wall-clock hardware timing benchmark measuring pure CPU 8D GraphSAGE inference ($0.128\text{ ms}$), Near-RT RIC control loop ($0.207\text{ ms}$), live loopback UDP socket RTT ($0.020\text{ ms}$), and decision latency ($0.181\text{ ms}$ median) logged to `results/real_timing_benchmark.csv`.
 * `sla_sensitivity_sweep.csv`: Multi-dimensional sensitivity dataset evaluating 60 parameter configurations across $H \in [1..5]$, flapping period in $[2, 4, 6]$ epochs, and $\theta_{\text{sleep}} \in [0.15..0.30]$ (`results/sla_sensitivity_sweep.csv`).
 
 ### 8.2 Base Station Power Model (Auer et al. 2011)

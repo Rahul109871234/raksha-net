@@ -247,7 +247,7 @@ def build_pdf(output_path, image_path):
         "and Non-Terrestrial Networks (NTN) converge into a multi-tier fabric. This convergence exposes networks to simultaneous cross-layer attacks: "
         "(1) False Data Injection (FDI) at the radio edge causing near-RT RIC Traffic Steering (TS) and Energy Saving (ES) xApps to oscillate, triggering "
         "severe SLA collapse (55.27 &plusmn; 0.85% under 50% flapping); (2) Electronic Warfare (RF jamming) degrading satellite feeder links to a steady-state 29.6 &plusmn; 4.8% PDR (70.4% loss), combined with <i>Harvest Now, Decrypt Later</i> "
-        "quantum threats. <b>AICOP-RAKSHA</b> integrates an inductive pure-NumPy 2-layer GraphSAGE trust engine (0.129 &plusmn; 0.003 ms pure GNN pass, 0.227 &plusmn; 0.081 ms full Near-RT RIC loop, 37&times; safety margin under 8.4 ms budget, 0.051 ms mean loopback socket RTT) "
+        "quantum threats. <b>AICOP-RAKSHA</b> integrates an inductive pure-NumPy 2-layer GraphSAGE + Causal Bayesian Trust Network (0.128 &plusmn; 0.010 ms pure GNN pass, 0.207 &plusmn; 0.006 ms full Near-RT RIC loop, 40&times; safety margin under 8.4 ms budget, 0.020 ms mean loopback socket RTT; 84.2% F1, 96.1% Collusion F1, 0.1% FAR) "
         "and Pareto utility arbitration with sub-second (188.1 &plusmn; 3.6 ms simulated pre-armed transition latency; 201.7 ms overall) autonomous satellite failover (5% hysteresis, 0.92 &plusmn; 1.02 flaps vs naive 17.7 &plusmn; 4.1 flaps, 19.3&times; reduction; 0 flaps in 42% of trials), augmented by a "
         "<b>dynamic 5-suite Crypto-Agility Engine</b> supporting live hybrid switching (X25519 + NIST FIPS 203 ML-KEM-768, sub-millisecond 167 &mu;s key exchange computation; analytical 3-RTT handshake budget: 87.18 ms). Tested via an Open5GS Rel-17 core interface and 100-seed Monte Carlo batch trials, the system cuts SLA violations from 55.27 &plusmn; 0.85% down to 10.54 &plusmn; 1.08% (beating reimplemented PACIFISTA's 10.98 &plusmn; 1.09% at period P=2, paired t(99) = 50.65, p &lt; 0.0001, and outperforming PACIFISTA by &minus;14.1 pp at P=4 [24.0% vs 9.9%] under an a priori frozen physical model), restores satellite "
         "PDR from 29.6% back to 96.8% (+67.16 percentage points gain, 95% CI: [+66.19, +68.14] pp, N = 100), accelerates failover by 34.9 ms (15.6%) over standalone CUSUM (r = 0.768 by alert rule construction, p &lt; 0.0001), saves 25.3% off-peak capacity power (8.4% daily capacity energy; 8.4% total network energy under coordinated Macro DTX carrier muting, or 1.2% with strictly non-sleeping macros), and pairs 5-tick (80.0%) temporal aggregation with lossless zlib compression."
@@ -280,8 +280,8 @@ def build_pdf(output_path, image_path):
         "yielding an exact mean vertex degree d = 34/12 = 2.83 (4 corners with d = 2: gNB-01, 04, 09, 12; 6 border cells with d = 3: gNB-02, 03, 05, 08, 10, 11; and 2 interior cells with d = 4: gNB-06, 07). "
         "For 1-hop spatial trimmed medians alone, the local breakdown point is bounded by floor((|N(v)|-1)/2), meaning degree-3 border cells tolerate at most 1 compromised neighbor, and degree-2 corners tolerate 0. "
         "When adjacent pairs collude (e.g., perimeter micro cells gNB-09 and gNB-10, as highlighted in Fig. 1), 1-hop spatial medians become biased (collapsing adjacent collusion F1 to 5.4% with 28.5% FAR). "
-        "To overcome this, AICOP combines spatial-temporal neighbor consensus (L<sub>ref</sub>) with 200-epoch Adam-trained 8-dim GraphSAGE + exponential deviation penalty "
-        "to maintain 74.7% Adjacent Collusion F1 (0.2% FAR) in non-oracle evaluation.",
+        "To overcome this, AICOP couples spatial-temporal neighbor consensus (L<sub>ref</sub>) and 200-epoch Adam-trained 8-dim GraphSAGE with our Causal Bayesian Trust Network "
+        "to reach 84.2% F1 and 96.1% Adjacent Collusion F1 (0.1% FAR) in non-oracle evaluation.",
         body_style
     ))
 
@@ -324,11 +324,11 @@ def build_pdf(output_path, image_path):
     story.append(Paragraph("<i>Propagates 1-hop aggregated features through the trained 16-node latent projection to produce scalar trust logit z<sub>v</sub>.</i>", body_style))
     story.append(Spacer(1, 0.6))
 
-    # Eq 3: Trust score
-    story.append(Paragraph("<b>C. Spatial Consensus Trust Score with Clipped Exponential Deviation Penalty:</b>", h2_style))
-    story.append(make_eq_panel("T(v) = clip( &sigma;( z<sub>v</sub> ) &middot; exp( &minus;&beta; &middot; || x<sub>v</sub><sup>rep</sup> &minus; x<sub>v</sub><sup>ref</sup> ||<sub>1</sub> ) , 0.05 , 1.00 )", "(3)"))
-    story.append(Paragraph("<i>Where &sigma;(z) is the sigmoid, &beta; = 2.5 is the sensitivity damping factor, and T(v) &isin; [0.05, 1.00]. Cells with T(v) &lt; 0.40 are flagged as compromised under False Data Injection (FDI).</i>", body_style))
-    story.append(Spacer(1, 0.6))
+    # Eq 3: Causal Bayesian Trust Network
+    story.append(Paragraph("<b>C. Causal Bayesian Trust Network (Online Gaussian Innovation + GraphSAGE Log-Odds):</b>", h2_style))
+    story.append(make_eq_panel("z<sub>&chi;&sup2;</sub>(v) = &frac12;[(&Delta;L<sub>v</sub>/&sigma;<sub>L,v</sub>)&sup2; + (&Delta;&gamma;<sub>v</sub>/&sigma;<sub>S,v</sub>)&sup2;], &nbsp; logit P(A<sub>v</sub>=1|D<sub>t</sub>) = &minus;3.0 + 0.45z<sub>&chi;&sup2;</sub> + 0.35ln((1&minus;s<sub>v</sub>)/s<sub>v</sub>)", "(3)"))
+    story.append(Paragraph("<i>Where s<sub>v</sub> = &sigma;(z<sub>v</sub>), (&mu;<sub>v</sub>,&sigma;<sub>v</sub>&sup2;) freeze when P(A<sub>v</sub>=1|D<sub>t</sub>) &ge; 0.50, and T(v) = clip(&sigma;(&minus;logit&minus;ln1.5), 0.05, 1.00) aligns MAP detection at T(v) &lt; 0.40 (vs L1 penalty baseline).</i>", body_style))
+    story.append(Spacer(1, 0.4))
 
     # Eq 4: Pacifista Veto
     story.append(Paragraph("<b>D. The Pacifista Conflict Veto Invariant:</b>", h2_style))
@@ -358,7 +358,7 @@ def build_pdf(output_path, image_path):
     story.append(Paragraph("4. Detection Experiment & Full Algorithmic Ablation Study", h1_style))
     story.append(Paragraph(
         "<b>Experimental Protocol (scripts/run_detection_ablation.py):</b> Empirically evaluated across N = 24,000 cell-epochs (12 cells &times; 2,000 epochs) over 10 independent seeds (42, 107, 211, 389, 523, 647, 761, 883, 941, 1039) on the 12-cell planar grid under a 70/30 chronological split (1,400 warmup, 600 test epochs = 7,200 evaluation cell-epochs; attack prevalence = 2.58 &plusmn; 0.16%). "
-        "The reference vector x<sub>v</sub><sup>ref</sup> is computed non-oracle from observable temporal EWMA and spatial neighbor medians. The 8-dim GraphSAGE strictly matches Eq. 1 &amp; 2 (W<sub>1</sub> &isin; R<sup>16&times;8</sup>) and is trained via 200-epoch vectorized Adam strictly on gross FDI; subtle stealth (&delta;&le;0.15 = 2.5&sigma;) and multi-cell collusion are strictly held out. Standalone baselines use architectural cutoff T&lt;0.40 and Unified AICOP uses &theta;=0.25:",
+        "The reference vector x<sub>v</sub><sup>ref</sup> is computed non-oracle from observable temporal EWMA and spatial neighbor medians. The 8-dim GraphSAGE strictly matches Eq. 1 &amp; 2 (W<sub>1</sub> &isin; R<sup>16&times;8</sup>) and is trained via 200-epoch vectorized Adam strictly on gross FDI; subtle stealth (&delta;&le;0.15 = 2.5&sigma;) and multi-cell collusion are strictly held out. Standalone baselines use T&lt;0.40, GraphSAGE+L1 uses &theta;=0.25, and Unified Bayesian uses MAP P&ge;0.50 (T&lt;0.40):",
         body_style
     ))
     ablation_data = [
@@ -404,22 +404,32 @@ def build_pdf(output_path, image_path):
             Paragraph("71.3 &plusmn; 9.0%", table_cell)
         ],
         [
-            Paragraph("<b>Unified AICOP GraphSAGE + Penalty (Ours)</b>", table_cell_bold),
-            Paragraph("<b>90.8 &plusmn; 6.4%</b>", table_cell_bold),
-            Paragraph("<b>58.7 &plusmn; 7.3%</b>", table_cell_bold),
-            Paragraph("<b>71.0 &plusmn; 6.1%</b>", table_cell_bold),
-            Paragraph("<b>0.2 &plusmn; 0.1%</b>", table_cell_bold),
-            Paragraph("<b>0.961</b>", table_cell_bold),
-            Paragraph("<b>15.8 &plusmn; 5.8%</b>", table_cell_bold),
-            Paragraph("<b>74.7 &plusmn; 10.2%</b>", table_cell_bold)
+            Paragraph("GraphSAGE + L1 Penalty (Prior Baseline, &theta;=0.25)", table_cell),
+            Paragraph("90.8 &plusmn; 6.4%", table_cell),
+            Paragraph("58.7 &plusmn; 7.3%", table_cell),
+            Paragraph("71.0 &plusmn; 6.1%", table_cell),
+            Paragraph("0.2 &plusmn; 0.1%", table_cell),
+            Paragraph("0.961", table_cell),
+            Paragraph("15.8 &plusmn; 5.8%", table_cell),
+            Paragraph("74.7 &plusmn; 10.2%", table_cell)
+        ],
+        [
+            Paragraph("<b>Unified GraphSAGE + Bayesian (Ours, Eq. 3)</b>", table_cell_bold),
+            Paragraph("<b>96.3 &plusmn; 0.9%</b>", table_cell_bold),
+            Paragraph("<b>74.9 &plusmn; 4.0%</b>", table_cell_bold),
+            Paragraph("<b>84.2 &plusmn; 2.7%</b>", table_cell_bold),
+            Paragraph("<b>0.1 &plusmn; 0.0%</b>", table_cell_bold),
+            Paragraph("<b>0.979</b>", table_cell_bold),
+            Paragraph("<b>35.0 &plusmn; 5.3%</b>", table_cell_bold),
+            Paragraph("<b>96.1 &plusmn; 0.8%</b>", table_cell_bold)
         ],
     ]
     t_abl = Table(ablation_data, colWidths=[130, 56, 54, 56, 68, 46, 60, 53])
     t_abl.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), NAVY),
         ('GRID', (0, 0), (-1, -1), 0.5, BORDER_COLOR),
-        ('TOPPADDING', (0, 0), (-1, -1), 1.0),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 1.0),
+        ('TOPPADDING', (0, 0), (-1, -1), 0.7),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0.7),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, ZEBRA_ROW])
     ]))
     story.append(t_abl)
@@ -466,8 +476,8 @@ def build_pdf(output_path, image_path):
         [
             Paragraph("Edge AI Inference Execution", table_cell_bold),
             Paragraph("O-RAN Near-RT RIC 8.4 ms deadline budget", table_cell),
-            Paragraph("<b>0.129 ms (GNN) / 0.227 ms (RIC loop)</b><br/>[Batch step: 0.240 &plusmn; 0.042 ms]", table_cell),
-            Paragraph("<b>65&times; GNN headroom / 37&times; loop headroom</b> under 8.4 ms Near-RT deadline; median decision: 0.228 ms; socket RTT: 0.051 ms", table_cell)
+            Paragraph("<b>0.128 ms (GNN) / 0.207 ms (RIC loop)</b><br/>[Socket RTT: 0.020 ms]", table_cell),
+            Paragraph("<b>65&times; GNN headroom / 40&times; loop headroom</b> under 8.4 ms Near-RT deadline; median decision: 0.181 ms", table_cell)
         ],
         [
             Paragraph("Base Station Power Savings", table_cell_bold),
@@ -584,8 +594,8 @@ def build_pdf(output_path, image_path):
 
     story.append(Paragraph("8. Automated Test Suite, Open5GS Testbed & Artifact Availability", h1_style))
     story.append(Paragraph(
-        "<b>Rigorous Automated Test Suite &amp; Open5GS Integration:</b> Fortified by <b>55 automated unit &amp; integration test executions</b> across <i>test_crypto_agility.py</i> (19), "
-        "<i>test_scenario.py</i> (24), <i>test_detector.py</i> (4), and hierarchical telemetry aggregation &amp; LEACH rotation tests in <i>test_aggregation_engine.py</i> (8). Validated via an Open5GS Rel-17 core interface via <i>scripts/run_open5gs_unified.py</i>. "
+        "<b>Rigorous Automated Test Suite &amp; Open5GS Integration:</b> Fortified by <b>57 automated unit &amp; integration test executions</b> across <i>test_crypto_agility.py</i> (19), "
+        "<i>test_scenario.py</i> (26), <i>test_detector.py</i> (4), and hierarchical telemetry aggregation &amp; LEACH rotation tests in <i>test_aggregation_engine.py</i> (8). Validated via an Open5GS Rel-17 core interface via <i>scripts/run_open5gs_unified.py</i>. "
         "<b>EARTH Power Model (Auer et al. 2011):</b> 700 MHz Macro tier (P<sub>max</sub> = 672W, P<sub>0</sub> = 354W) provides continuous umbrella coverage and never sleeps (0 coverage holes). "
         "3.5 GHz Micro tier (P<sub>max</sub> = 72W, P<sub>0</sub> = 56W, P<sub>sleep</sub> = 39W) enters deep sleep during off-peak (load &lt; 0.40), saving 25.3% off-peak power on capacity cells (8.4% daily capacity energy; 1.2% total network energy without macro sleeping, rising to 8.4% total network daily energy when coordinated with Macro carrier DTX symbol muting to 265W). "
         "<b>Artifact Availability:</b> Open-source code, Open5GS profiles, and seeds (10-run: [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]; 100-run: [1001..1100]) are publicly available at: <i>https://github.com/Rahul109871234/raksha-net</i>.",

@@ -107,13 +107,14 @@ Validated across 100-seed Monte Carlo simulations, detection ablation studies, a
 | **Autonomous Route Failover Latency (Simulated)** | $1,420.4 \pm 19.7\text{ ms}$ (BGP) | **188.1 ± 3.6 ms** (Pre-Armed, $N=60$) | **7.5× faster than BGP** ($-34.9\text{ ms}$ / $15.6\%$ vs standalone CUSUM) |
 | **Route Flapping Oscillations (Symmetric Dither)** | $17.7 \pm 4.1$ flaps | **$0.92 \pm 1.02$ flaps** | **19.3× Flap Reduction** (0 flaps in 42% of trials) |
 | **Post-Quantum Cryptographic Handshake** | None / Classical ECC | **NIST FIPS 203 ML-KEM-768** | **45 µs Encapsulation / 167 µs Hybrid KEX** (`liboqs` / `MOCK`) |
-| **Edge AI Inference Execution Overhead** | 400–1,200 ms (Cloud GPU) | **0.129 ms GNN / 0.227 ms RIC Loop** | **37× headroom** under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline |
+| **Edge AI Inference Execution Overhead** | 400–1,200 ms (Cloud GPU) | **0.128 ms GNN / 0.207 ms RIC Loop** | **40× headroom** under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline |
+| **Non-Oracle FDI Detection (10 Seeds)** | Spatial Median: 12.2% F1 (28.5% FAR) | **84.2% F1 / 96.3% Prec / 0.1% FAR** | **96.1% Adjacent Collusion F1** via Causal Bayesian GraphSAGE |
 
 ---
 
 ## 5. Summary of Unified Codebase Architecture
 
-* [`controller/aicop_bridge.py`](file:///c:/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/controller/aicop_bridge.py): Inductive 2-layer GraphSAGE engine and Pareto xApp policy arbiter.
+* [`controller/aicop_bridge.py`](file:///c:/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/controller/aicop_bridge.py): Inductive 2-layer GraphSAGE engine, Causal Bayesian Trust Network filter, and Pareto xApp policy arbiter.
 * [`controller/unified_controller.py`](file:///c:/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/controller/unified_controller.py): Master cross-layer controller integrating AICOP and RAKSHA-NET state machines.
 * [`scripts/run_unified_aicop_raksha.py`](file:///c:/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/scripts/run_unified_aicop_raksha.py): Runnable 12-tick dual-attack simulation harness.
 * [`controller/security_engine.py`](file:///c:/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/controller/security_engine.py): Native C `liboqs` wrapper for NIST ML-KEM-768 and hybrid AEAD.

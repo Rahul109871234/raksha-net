@@ -66,11 +66,11 @@ Following the multi-key-exchange combiner principle of **IETF RFC 9370**, the co
 ## 4. Fully Reproducible Open-Source AICOP Integration
 
 Unlike implementations requiring external proprietary checkpoints, RAKSHA-NET includes the complete, self-contained **2-Layer Inductive GraphSAGE Trust Engine and Pareto Arbitrator**:
-- **Code:** [`controller/aicop_bridge.py`](controller/aicop_bridge.py)
+- **Code:** [`controller/aicop_bridge.py`](controller/aicop_bridge.py) (8D GraphSAGE + Causal Bayesian Trust Network + Pareto arbitration)
 - **Pre-trained Weights:** [`models/aicop_trust_engine.npz`](models/aicop_trust_engine.npz) and [`models/graphsage_fallback.npz`](models/graphsage_fallback.npz)
 - **Training Harness:** [`scripts/train_detector.py`](scripts/train_detector.py) and [`scripts/run_detection_ablation.py`](scripts/run_detection_ablation.py)
 
-Running `--detector aicop` or `--detector graphsage` operates 100% out-of-the-box using the verified NumPy model.
+Non-oracle 10-seed ablation achieves **84.2 ± 2.7% F1** (**96.3% Precision**, **74.9% Recall**, **0.1% FAR**, **0.979 AUC**, and **96.1% Adjacent Collusion F1**) with **0.128 ms** GNN / **0.207 ms** Near-RT RIC loop latency (`40×` headroom under the `8.4 ms` O-RAN deadline). Running `--detector aicop` or `--detector graphsage` operates 100% out-of-the-box using the verified NumPy model.
 
 ---
 
@@ -86,7 +86,7 @@ cd raksha-net
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run full automated test suite (55 parameterized tests)
+# 3. Run full automated test suite (57 parameterized tests)
 python run_all_tests.py
 
 # 4. Run single verbose 5-scene scenario
@@ -130,7 +130,7 @@ make docker-down
 ├── SECURITY.md                    # Coordinated vulnerability disclosure policy
 ├── common/interfaces.py           # Data contracts (LinkTelemetry, RouteDecision, SecurityEvent)
 ├── controller/
-│   ├── aicop_bridge.py            # Inductive GraphSAGE trust engine & Pareto coordinator
+│   ├── aicop_bridge.py            # Inductive GraphSAGE + Causal Bayesian Trust Network
 │   ├── anomaly_engine.py          # Sliding EWMA, Page's CUSUM, and GNN detectors
 │   ├── crypto_agility.py          # Dynamic 5-suite AEAD & PQC selector
 │   ├── route_engine.py            # AI multi-criteria optimizer & Reactive BFD baseline
@@ -147,7 +147,7 @@ make docker-down
 │   ├── MATHEMATICAL_FORMULATION.md          # Complete equations & stopping-time bounds
 │   └── PHYSICAL_HARDWARE_DEPLOYMENT_GUIDE.md # Open5GS & Linux tc netem deployment guide
 ├── results/                       # Master CSV datasets, benchmark charts, and whitepaper PDF
-├── run_all_tests.py               # Self-contained 55-test test runner
+├── run_all_tests.py               # Self-contained 57-test test runner
 └── scripts/                       # Reproducible Monte Carlo batches & ablation scripts
 ```
 

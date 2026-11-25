@@ -178,7 +178,7 @@ def build_docx():
              "In shared/ntn/megascale.go, leveraging Go's native goroutines, contiguous memory slices, and race-free worker slicing "
              "allowed ClaudIA to execute a complete O(1)/cell spatial-temporal consensus and CUSUM sweep across 100,000 gNB cells and 2,160 satellites "
              "in ~0.64–0.67 ms (636.3 µs demo / 666.1 µs unit test; 6.4–6.7 ns/cell) on x86 CPU with a 0.04 MB memory footprint "
-             "(while Python's full 8D inductive GraphSAGE runs in 0.129 ms per 12-cell O-RAN cluster). "
+             "(while Python's full 8D inductive GraphSAGE runs in 0.128 ms per 12-cell O-RAN cluster). "
              "When 240 feeder links were simultaneously subjected to simulated Electronic Warfare barrage jamming, ClaudIA's "
              "parallelized CUSUM routines rerouted degraded streams across healthy laser ISLs under the 188.0 ms modeled transition budget "
              "(~0.64–1.24 ms Go control compute), restoring constellation PDR from 29.6% back to 96.8%–97.0%. This proves pure-Go 5G core stacks can support mega-scale satellite routing without GC bottlenecks.")
@@ -392,7 +392,7 @@ def build_pdf():
 
         ("2. Pure-Go Concurrency & Memory Efficiency for Mega-Scale NTN Routing",
          "• <b>The NTN Challenge:</b> Simulating dense LEO constellations (2,160 satellites in a 72 × 30 Walker-Delta mesh with 8,640 optical laser ISLs) and evaluating fleet-wide trust across 100,000 terrestrial gNodeBs typically overwhelms memory budgets in Python or requires complex multi-threaded C/C++ architectures.<br/>"
-         "• <b>ClaudIA 5GC Empirical Conclusion:</b> In <code>shared/ntn/megascale.go</code>, leveraging Go's native goroutines, contiguous memory slices, and race-free worker slicing allowed ClaudIA to execute a complete O(1)/cell spatial-temporal consensus and CUSUM sweep across 100,000 gNB cells and 2,160 satellites in <b>~0.64–0.67 ms (636.3 µs demo / 666.1 µs unit test; 6.4–6.7 ns/cell)</b> with a <b>0.04 MB</b> memory footprint (while Python's 8D inductive GraphSAGE runs in 0.129 ms per 12-cell O-RAN cluster). Under simulated EW barrage jamming on 240 feeder links, ClaudIA's parallelized CUSUM routines rerouted degraded streams across healthy laser ISLs within the 188.0 ms modeled transition budget (~0.64–1.24 ms Go compute), restoring fleet PDR from 29.6% to 96.8%–97.0%."),
+         "• <b>ClaudIA 5GC Empirical Conclusion:</b> In <code>shared/ntn/megascale.go</code>, leveraging Go's native goroutines, contiguous memory slices, and race-free worker slicing allowed ClaudIA to execute a complete O(1)/cell spatial-temporal consensus and CUSUM sweep across 100,000 gNB cells and 2,160 satellites in <b>~0.64–0.67 ms (636.3 µs demo / 666.1 µs unit test; 6.4–6.7 ns/cell)</b> with a <b>0.04 MB</b> memory footprint (while Python's 8D inductive GraphSAGE runs in 0.128 ms per 12-cell O-RAN cluster). Under simulated EW barrage jamming on 240 feeder links, ClaudIA's parallelized CUSUM routines rerouted degraded streams across healthy laser ISLs within the 188.0 ms modeled transition budget (~0.64–1.24 ms Go compute), restoring fleet PDR from 29.6% to 96.8%–97.0%."),
 
         ("3. Post-Quantum Cryptography (ML-KEM-768) is Practically Feasible for 5G Core Interfaces",
          "• <b>The Cryptographic Latency Myth:</b> A prevalent assumption in telecom standards is that lattice-based PQC is too computationally intensive and bandwidth-heavy for delay-critical 5G user/control plane interfaces.<br/>"

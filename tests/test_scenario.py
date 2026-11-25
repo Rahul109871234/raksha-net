@@ -188,3 +188,49 @@ class TestSecurity :
         assert sec.receive_message(msg) == b"mission command"
         with pytest.raises(ValueError):
             sec.receive_message(msg)
+
+
+class TestCausalBayesianTrustNetwork:
+
+    def test_cold_start_and_attack_frozen_collusion_recovery(self):
+        from controller.aicop_bridge import UnifiedAICOPBridge
+
+        bridge = UnifiedAICOPBridge(num_cells=12, use_bayesian=True)
+        # Warm up 10 nominal steps across all 12 cells
+        for _ in range(10):
+            nom = {f"gNB-{i+1:02d}": (0.75, 0.80) for i in range(12)}
+            feats = bridge.build_non_oracle_features(nom)
+            decs, _ = bridge.evaluate_ran_fleet(feats)
+            assert all(not d["is_corrupted"] for d in decs.values())
+
+        # Adjacent collusion FDI across 2 neighbors (gNB-09, gNB-10) for 15 epochs
+        for _ in range(15):
+            rep = {f"gNB-{i+1:02d}": (0.75, 0.80) for i in range(12)}
+            rep["gNB-09"] = (0.12, 0.25)
+            rep["gNB-10"] = (0.12, 0.25)
+            feats = bridge.build_non_oracle_features(rep)
+            decs, _ = bridge.evaluate_ran_fleet(feats)
+            assert decs["gNB-09"]["is_corrupted"]
+            assert decs["gNB-10"]["is_corrupted"]
+            assert bridge.bayesian_filter.last_attack_probs["gNB-09"] > 0.90
+            assert not decs["gNB-01"]["is_corrupted"]
+
+        # EWMA reference must remain frozen near nominal 0.75 despite 15 cycles of 0.12 spoofing
+        assert bridge._ewma_load["gNB-09"] > 0.70
+
+        # Immediate recovery once honest telemetry resumes
+        rep_rec = {f"gNB-{i+1:02d}": (0.75, 0.80) for i in range(12)}
+        feats_rec = bridge.build_non_oracle_features(rep_rec)
+        decs_rec, _ = bridge.evaluate_ran_fleet(feats_rec)
+        assert not decs_rec["gNB-09"]["is_corrupted"]
+        assert not decs_rec["gNB-10"]["is_corrupted"]
+
+    def test_cold_start_single_shot_eval(self):
+        from controller.aicop_bridge import UnifiedAICOPBridge
+
+        bridge = UnifiedAICOPBridge(num_cells=12, use_bayesian=True)
+        batch = {f"gNB-{i+1:02d}": [0.75, 0.80, 0.75, 0.80] for i in range(12)}
+        batch["gNB-05"] = [0.10, 0.20, 0.75, 0.80]
+        decs, _ = bridge.evaluate_ran_fleet(batch)
+        assert decs["gNB-05"]["is_corrupted"]
+        assert not decs["gNB-01"]["is_corrupted"]

@@ -71,9 +71,9 @@ RAKSHA-NET operates as a software-defined controller coordinating O-RAN Near-RT 
 1. **Python vs. Hardware Execution:**
    - In the reference software prototype, cryptographic wrappers run within the Python runtime. While underlying C libraries (`liboqs` and `cryptography`/OpenSSL) implement constant-time algorithms, Python-level orchestration is subject to timing variations.
    - For mission-critical production deployment, controller modules should be embedded in native Rust/C micro-services or dedicated Hardware Security Modules (HSMs).
-2. **Crypto Backend Fallback:**
-   - On systems without compiled C `liboqs` binaries (e.g., bare Windows environments), the controller falls back to a verified `MOCK` implementation.
-   - *Operational Rule:* Production deployments require verified Linux environments with native `liboqs` enabled (`scripts/install_liboqs.sh`).
+2. **Strict Native Real-Metrics Enforcement:**
+   - All cryptographic (`liboqs-ML-KEM-768`), 5G core (`Open5GSBackend`), neural weight loading (`GraphSAGE`), and SDR (`GnuRadioBackend` ZeroMQ) fallbacks have been disabled so components fail fast rather than silently falling back to synthetic/mock behavior.
+   - *Operational Rule:* Execution requires Linux/WSL2 with native `liboqs` (`scripts/install_liboqs.sh`) and `pyzmq` installed.
 3. **Out-of-Scope Adversary Capabilities:**
    - Physical satellite kinetic anti-satellite (ASAT) attacks.
    - Direct physical compromise of host memory (e.g. cold-boot attacks).

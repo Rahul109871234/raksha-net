@@ -83,7 +83,12 @@ def run_unified_open5gs_experiment(num_cycles: int = 25) -> pathlib.Path:
     print("=" * 90 + "\n")
 
     links = ["A-GW", "GW-LEO1", "GW-LEO2", "LEO1-B", "LEO2-B"]
-    backend = Open5GSBackend(link_ids=links, probe_interval_s=1.0, ping_count=2)
+    backend = Open5GSBackend(
+        link_ids=links,
+        probe_interval_s=0.8,
+        ping_count=8,
+        setup_kernel_veth=True,
+    )
 
     daemon_status = backend.check_daemons()
     live_daemons = sum(1 for up in daemon_status.values() if up)
@@ -154,7 +159,7 @@ def run_unified_open5gs_experiment(num_cycles: int = 25) -> pathlib.Path:
                 f"T+{tick:02d} | Route={metrics.active_ntn_route} | Corrupt={metrics.ran_corrupted_cells} | "
                 f"PDR={metrics.ntn_pdr:.1f}% | Threat={metrics.joint_anomaly_score:.2f} | {metrics.status_summary}"
             )
-            time.sleep(0.05)
+            time.sleep(0.15)
     finally:
         backend.stop()
 

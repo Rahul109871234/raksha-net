@@ -103,16 +103,16 @@ The total wall-clock session rekeying latency $T_{\text{rekey}}$ is:
 $$T_{\text{rekey}}(B_{\text{link}}) = \frac{8 \cdot L_{\text{kex}}}{B_{\text{link}}} + 2 \cdot \tau_{\text{prop}} + t_{\text{crypto}}$$
 
 #### Empirical Comparative Table Across Satellite Link Bandwidths:
-* Classical X25519: $L_{\text{kex}} = 64\text{ Bytes}$, $t_{\text{crypto}} = 0.120\text{ ms}$
-* NIST ML-KEM-768: $L_{\text{kex}} = 2,272\text{ Bytes}$ ($\text{pk} = 1,184\text{ B}, \text{ct} = 1,088\text{ B}$), $t_{\text{crypto}} = 0.045\text{ ms}$
-* Hybrid (X25519 + ML-KEM-768): $L_{\text{kex}} = 2,336\text{ Bytes}$, $t_{\text{crypto}} = 0.167\text{ ms}$
+* Classical X25519: $L_{\text{kex}} = 64\text{ Bytes}$, $t_{\text{crypto}} = 0.271\text{ ms}$
+* NIST ML-KEM-768: $L_{\text{kex}} = 2,272\text{ Bytes}$ ($\text{pk} = 1,184\text{ B}, \text{ct} = 1,088\text{ B}$), $t_{\text{crypto}} = 0.088\text{ ms}$
+* Hybrid (X25519 + ML-KEM-768): $L_{\text{kex}} = 2,336\text{ Bytes}$, $t_{\text{crypto}} = 0.286\text{ ms}$
 
 | Channel Bandwidth ($B_{\text{link}}$) | Classical TX Time $\frac{8 L}{B}$ | NIST ML-KEM-768 TX Time $\frac{8 L}{B}$ | Hybrid TX Time $\frac{8 L}{B}$ | Total Rekey Latency $T_{\text{rekey}}$ (Hybrid) | 5G Real-Time Budget ($<10\text{ ms}$)? |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **$1.0\text{ Mbps}$ (Narrowband Tactical)** | $0.512\text{ ms}$ | $18.176\text{ ms}$ | $18.688\text{ ms}$ | $23.855\text{ ms}$ | ✅ Acceptable for tactical link |
-| **$8.0\text{ Mbps}$ (Standard Tactical SATCOM)** | $0.064\text{ ms}$ | $2.272\text{ ms}$ | $2.336\text{ ms}$ | $7.503\text{ ms}$ | ✅ **Within Real-Time Budget** |
-| **$30.0\text{ Mbps}$ (High-Throughput Satellite)** | $0.017\text{ ms}$ | $0.606\text{ ms}$ | $0.623\text{ ms}$ | $5.790\text{ ms}$ | ✅ **Sub-6ms Real-Time** |
-| **$50.0\text{ Mbps}$ (Broadband 5G NTN)** | $0.010\text{ ms}$ | $0.364\text{ ms}$ | $0.374\text{ ms}$ | $5.541\text{ ms}$ | ✅ **Sub-6ms Real-Time** |
+| **$1.0\text{ Mbps}$ (Narrowband Tactical)** | $0.512\text{ ms}$ | $18.176\text{ ms}$ | $18.688\text{ ms}$ | $23.974\text{ ms}$ | ✅ Acceptable for tactical link |
+| **$8.0\text{ Mbps}$ (Standard Tactical SATCOM)** | $0.064\text{ ms}$ | $2.272\text{ ms}$ | $2.336\text{ ms}$ | $7.622\text{ ms}$ | ✅ **Within Real-Time Budget** |
+| **$30.0\text{ Mbps}$ (High-Throughput Satellite)** | $0.017\text{ ms}$ | $0.606\text{ ms}$ | $0.623\text{ ms}$ | $5.909\text{ ms}$ | ✅ **Sub-6ms Real-Time** |
+| **$50.0\text{ Mbps}$ (Broadband 5G NTN)** | $0.010\text{ ms}$ | $0.364\text{ ms}$ | $0.374\text{ ms}$ | $5.660\text{ ms}$ | ✅ **Sub-6ms Real-Time** |
 
 > **Mathematical Proof:** At any operational 5G NTN bandwidth ($\ge 8\text{ Mbps}$), the post-quantum transmission delay is **$<2.4\text{ ms}$**, proving that NIST ML-KEM-768 wire overhead introduces negligible impact on real-time 5G sessions.
 
@@ -129,7 +129,7 @@ $$\text{Cipher}(B, \text{Threat}) = \begin{cases}
 \end{cases}$$
 
 * **Why ChaCha20-Poly1305 for low bandwidth / embedded hardware:** ChaCha20 is a software-friendly ARX (Add-Rotate-Xor) cipher designed for constant-time software execution resilient against cache-timing attacks on ARM processors lacking hardware AES-NI instructions.
-* **Why AES-256-GCM for high bandwidth:** Leverages hardware vector instructions to achieve $>74\text{ MB/s}$ throughput on 5G data planes.
+* **Why AES-256-GCM for high bandwidth:** Leverages hardware vector instructions to achieve $72.9\text{--}98.1\text{ MB/s}$ throughput on 5G data planes.
 
 ---
 

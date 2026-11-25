@@ -148,47 +148,37 @@ class AICOPDetector:
                 )
                 return
             except Exception as exc:
-                print(
-                    f"[AICOPDetector] Custom load failed ({exc}) — falling back to internal bridge"
-                )
+                raise RuntimeError(
+                    f"[AICOPDetector] Failed to load custom module {self._module_path}: {exc}"
+                ) from exc
 
-        try:
-            from controller.aicop_bridge import UnifiedAICOPBridge
+        from controller.aicop_bridge import UnifiedAICOPBridge
 
-            self._bridge = UnifiedAICOPBridge()
-            self._graph_sage = GraphSAGEFallback()
-            self.LABEL = "AICOP-LinkMLP-Bridge"
-            print(
-                "[AICOPDetector] Initialized UnifiedAICOPBridge (12-cell RAN) + GraphSAGEFallback (NTN link MLP)"
-            )
-        except Exception as e:
-            print(
-                f"[AICOPDetector] Bridge load error ({e}) — falling back to HeuristicDetector"
-            )
-            self._fallback = HeuristicDetector()
-            self.LABEL = "HeuristicDetector (AICOP fallback)"
+        self._bridge = UnifiedAICOPBridge()
+        self._graph_sage = GraphSAGEFallback()
+        if not self._graph_sage._loaded:
+            raise RuntimeError("[AICOPDetector] Trained GraphSAGE weights failed to load.")
+        self.LABEL = "AICOP-LinkMLP-Bridge"
+        print(
+            "[AICOPDetector] Initialized UnifiedAICOPBridge (12-cell RAN) + GraphSAGE (NTN link MLP)"
+        )
 
     def score(self, hist: List[LinkTelemetry]) -> float:
         if self._infer is not None:
             if not hist:
                 return 0.0
             graph = build_graph(hist)
-            try:
-                result = self._infer(graph)
-                return round(float(result), 3)
-            except Exception:
-                pass
+            result = self._infer(graph)
+            return round(float(result), 3)
         if self._graph_sage is not None and self._graph_sage._loaded:
             return self._graph_sage.score(hist)
-        if self._fallback is not None:
-            return self._fallback.score(hist)
-        return 0.0
+        raise RuntimeError("[AICOPDetector] No active neural detector loaded.")
 
 
 class GraphSAGEFallback:
     """2-Layer NumPy MLP for single-link NTN telemetry scoring (models/graphsage_fallback.npz)."""
 
-    LABEL = "synthetic-trained link-MLP fallback"
+    LABEL = "synthetic-trained link-MLP"
 
     def __init__(self, weights_path: str | None = None):
         self._w1: np.ndarray | None = None
@@ -196,7 +186,6 @@ class GraphSAGEFallback:
         self._b1: np.ndarray | None = None
         self._b2: np.ndarray | None = None
         self._loaded = False
-        self._fallback = HeuristicDetector()
 
         if weights_path is None:
             import pathlib
@@ -206,11 +195,11 @@ class GraphSAGEFallback:
                 / "models"
                 / "graphsage_fallback.npz"
             )
-            if default_path.exists():
-                weights_path = str(default_path)
+            if not default_path.exists():
+                raise RuntimeError(f"Missing required GraphSAGE weights at {default_path}")
+            weights_path = str(default_path)
 
-        if weights_path:
-            self.load(weights_path)
+        self.load(weights_path)
 
     def load(self, path: str):
         try:
@@ -221,7 +210,7 @@ class GraphSAGEFallback:
             self._b2 = data["b2"]
             self._loaded = True
         except Exception as e:
-            print(f"[GraphSAGEFallback] Cannot load weights {path}: {e}")
+            raise RuntimeError(f"[GraphSAGE] Cannot load required weights {path}: {e}") from e
 
     @staticmethod
     def _featurise(hist: List[LinkTelemetry]) -> np.ndarray:
@@ -252,7 +241,7 @@ class GraphSAGEFallback:
 
     def score(self, hist: List[LinkTelemetry]) -> float:
         if not self._loaded or self._w1 is None:
-            return self._fallback.score(hist)
+            raise RuntimeError("[GraphSAGE] Weights not loaded; fallback disabled.")
         if not hist:
             return 0.0
         x = self._featurise(hist)

@@ -11,22 +11,22 @@ from controller import crypto_agility as ca
 
 try:
     import oqs
+except ImportError as exc:
+    raise RuntimeError(
+        "Real liboqs (oqs) is required; MOCK cryptographic fallback is disabled. "
+        "Run in WSL2/Linux after executing scripts/install_liboqs.sh."
+    ) from exc
 
-    _KEM_ALG = "ML-KEM-768"
-    _SIG_ALG: str | None = None
-    for _sig_candidate in ("ML-DSA-65", "Dilithium3"):
-        try:
-            with oqs.Signature(_sig_candidate):
-                _SIG_ALG = _sig_candidate
-            break
-        except Exception:
-            pass
-    BACKEND = f"liboqs-{_KEM_ALG}"
-except Exception:
-    oqs = None
-    _KEM_ALG = None
-    _SIG_ALG = None
-    BACKEND = "MOCK"
+_KEM_ALG = "ML-KEM-768"
+_SIG_ALG: str | None = None
+for _sig_candidate in ("ML-DSA-65", "Dilithium3"):
+    try:
+        with oqs.Signature(_sig_candidate):
+            _SIG_ALG = _sig_candidate
+        break
+    except Exception:
+        pass
+BACKEND = f"liboqs-{_KEM_ALG}"
 
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF

@@ -16,15 +16,17 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 try:
     import oqs
+except ImportError as exc:
+    raise RuntimeError(
+        "Real liboqs (oqs) is required for NIST ML-KEM-768; mock fallback has been removed. "
+        "Run in WSL2/Linux after executing scripts/install_liboqs.sh."
+    ) from exc
 
-    _KEM_ALG: Optional[str] = "ML-KEM-768"
-    with oqs.KeyEncapsulation(_KEM_ALG):
-        pass
-except Exception:
-    oqs = None
-    _KEM_ALG = None
+_KEM_ALG: str = "ML-KEM-768"
+with oqs.KeyEncapsulation(_KEM_ALG):
+    pass
 
-HAS_MLKEM = oqs is not None
+HAS_MLKEM = True
 AEAD_AES_MIN_MBPS = 30.0
 CLASSICAL_MAX_MBPS = 10.0
 _X25519_BYTES = 32 + 32
@@ -105,9 +107,9 @@ class ResponderKeypair:
 
 
 def generate_responder_keypair(suite: Suite) -> ResponderKeypair:
-    """Generates a responder keypair for two-party key exchange."""
+    """Generates a real X25519 + NIST ML-KEM-768 responder keypair for two-party KEX."""
     x_priv = X25519PrivateKey.generate()
-    if oqs is not None and suite.uses_mlkem:
+    if suite.uses_mlkem:
         kem = oqs.KeyEncapsulation(_KEM_ALG)
         pk = kem.generate_keypair()
         return ResponderKeypair(
@@ -116,19 +118,14 @@ def generate_responder_keypair(suite: Suite) -> ResponderKeypair:
             pqc_public_key=pk,
             pqc_instance=kem,
         )
-    # Deterministic MOCK KEM structure (only active when liboqs is not installed)
-    mock_sk = os.urandom(32)
-    mock_pk = hashlib.sha256(b"mock-mlkem-pk|" + mock_sk).digest() + os.urandom(1184 - 32)
-    return ResponderKeypair(
-        x25519_priv=x_priv, pqc_secret_key=mock_sk, pqc_public_key=mock_pk
-    )
+    return ResponderKeypair(x25519_priv=x_priv, pqc_secret_key=b"", pqc_public_key=b"")
 
 
 def initiate_key_exchange(
     suite: Suite, responder_pub_bytes: bytes, info: bytes = b""
 ) -> tuple[bytes, bytes, float, bool]:
     """
-    Initiator side of two-party KEX.
+    Initiator side of two-party KEX using real X25519 / liboqs ML-KEM-768.
     Returns (session_key, wire_payload, wall_ms, is_real_pqc).
     """
     t0 = time.perf_counter()
@@ -147,19 +144,10 @@ def initiate_key_exchange(
 
     if suite.uses_mlkem:
         peer_pqc_pub = responder_pub_bytes[offset:]
-        if oqs is not None:
-            with oqs.KeyEncapsulation(_KEM_ALG) as server:
-                ct, ss_pqc = server.encap_secret(peer_pqc_pub)
-            ss_parts.append(ss_pqc)
-            wire_parts.append(ct)
-        else:
-            # In MOCK fallback mode, bind random secret via pk hash so split peers still agree locally
-            eph_seed = os.urandom(32)
-            mask = hashlib.sha256(b"mock-mlkem-encap|" + peer_pqc_pub[:32]).digest()
-            masked = bytes(a ^ b for a, b in zip(eph_seed, mask))
-            ct = masked + os.urandom(1088 - 32)
-            ss_parts.append(eph_seed)
-            wire_parts.append(ct)
+        with oqs.KeyEncapsulation(_KEM_ALG) as server:
+            ct, ss_pqc = server.encap_secret(peer_pqc_pub)
+        ss_parts.append(ss_pqc)
+        wire_parts.append(ct)
 
     wall_ms = (time.perf_counter() - t0) * 1000.0
     ikm = b"".join(ss_parts)
@@ -169,14 +157,13 @@ def initiate_key_exchange(
         salt=None,
         info=(suite.name.encode() + b"|" + info)[:64],
     ).derive(ikm)
-    real = HAS_MLKEM or not suite.uses_mlkem
-    return key, b"".join(wire_parts), wall_ms, real
+    return key, b"".join(wire_parts), wall_ms, True
 
 
 def finalize_key_exchange(
     suite: Suite, responder_kp: ResponderKeypair, wire_payload: bytes, info: bytes = b""
 ) -> tuple[bytes, float, bool]:
-    """Responder side of two-party KEX. Returns (session_key, wall_ms, is_real_pqc)."""
+    """Responder side of two-party KEX using real X25519 / liboqs ML-KEM-768."""
     t0 = time.perf_counter()
     offset = 0
     ss_parts = []
@@ -188,17 +175,12 @@ def finalize_key_exchange(
 
     if suite.uses_mlkem:
         ct = wire_payload[offset:]
-        if oqs is not None and responder_kp.pqc_instance is not None:
+        if responder_kp.pqc_instance is not None:
             ss_pqc = responder_kp.pqc_instance.decap_secret(ct)
             ss_parts.append(ss_pqc)
-        elif oqs is not None:
+        else:
             with oqs.KeyEncapsulation(_KEM_ALG, responder_kp.pqc_secret_key) as kem:
                 ss_parts.append(kem.decap_secret(ct))
-        else:
-            pk_tag = hashlib.sha256(b"mock-mlkem-pk|" + responder_kp.pqc_secret_key).digest()
-            mask = hashlib.sha256(b"mock-mlkem-encap|" + pk_tag).digest()
-            ss_pqc = bytes(a ^ b for a, b in zip(ct[:32], mask))
-            ss_parts.append(ss_pqc)
 
     wall_ms = (time.perf_counter() - t0) * 1000.0
     ikm = b"".join(ss_parts)
@@ -208,13 +190,10 @@ def finalize_key_exchange(
         salt=None,
         info=(suite.name.encode() + b"|" + info)[:64],
     ).derive(ikm)
-    real = HAS_MLKEM or not suite.uses_mlkem
-    return key, wall_ms, real
+    return key, wall_ms, True
 
 
 def _mlkem_exchange() -> bytes:
-    if oqs is None:
-        return os.urandom(32)
     with oqs.KeyEncapsulation(_KEM_ALG) as client:
         pk = client.generate_keypair()
         with oqs.KeyEncapsulation(_KEM_ALG) as server:

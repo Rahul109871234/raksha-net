@@ -8,7 +8,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Threat Model](https://img.shields.io/badge/Security-Threat%20Model-red.svg)](docs/THREAT_MODEL.md)
 [![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](requirements.txt)
-[![Backend: liboqs / MOCK](https://img.shields.io/badge/crypto-liboqs%20%7C%20MOCK-orange)](controller/security_engine.py)
+[![Backend: liboqs-ML-KEM-768](https://img.shields.io/badge/crypto-liboqs%20ML--KEM--768-green)](controller/security_engine.py)
 [![TRL: 4 (Testbed Validation)](https://img.shields.io/badge/TRL-4%20(Testbed%20Validation)-green.svg)](docs/WHITEPAPER_AICOP_RAKSHA.md)
 
 ---
@@ -18,7 +18,7 @@
 > **Scientific Disclosure (TRL-4 Lab Prototype):**  
 > RAKSHA-NET is an open-source software-defined resilience controller for 5G and Non-Terrestrial Network (NTN) testbeds.
 > - **Network Model:** Evaluated via discrete-event state machine transitions (`emulator/network_emulator.py`) and containerized Linux kernel network emulation (`docker/` with `tc netem` delay, loss, and jitter shaping).
-> - **Cryptographic Execution:** Implements **NIST FIPS 203 ML-KEM-768** (`liboqs` when compiled on Linux) and hybrid X25519 + ML-KEM-768 HKDF key establishment (following the multi-key combiner principle of IETF RFC 9370) with a deterministic `MOCK` fallback for Windows / non-compiled environments.
+> - **Cryptographic Execution:** Implements real **NIST FIPS 203 ML-KEM-768** (`liboqs`) and hybrid X25519 + ML-KEM-768 HKDF key establishment (following the multi-key combiner principle of IETF RFC 9370) with mock/degraded fallbacks removed across security, Open5GS, and GNU Radio backends.
 > - **Physical Limitations:** These benchmarks represent software-in-the-loop and network-emulated evaluations, not physical satellite orbital payloads, over-the-air RF defense deployments, or commercial base station silicon.
 
 ---
@@ -54,12 +54,11 @@ Following the multi-key-exchange combiner principle of **IETF RFC 9370**, the co
 
 - **Threat Level Elevated:** Deploys Hybrid Key Exchange (**X25519 + NIST ML-KEM-768** via HKDF-SHA256). Even if classical discrete logs are retroactively broken by quantum adversaries (*Harvest Now, Decrypt Later*), lattice-based ML-KEM guarantees forward secrecy.
 - **AEAD Selection Policy:**
-  - High Bandwidth ($\ge 30\text{ Mbps}$): **AES-256-GCM** (~$74.1\text{--}74.3\text{ MB/s}$ on x86_64 with AES-NI instructions).
-  - Low Bandwidth / Constrained Link ($< 30\text{ Mbps}$): **ChaCha20-Poly1305** (~$55.6\text{--}57.4\text{ MB/s}$).  
+  - High Bandwidth ($\ge 30\text{ Mbps}$): **AES-256-GCM** (`72.9–98.1 MB/s` measured with live `liboqs` on WSL2 Ubuntu 24.04 x86_64).
+  - Low Bandwidth / Constrained Link ($< 30\text{ Mbps}$): **ChaCha20-Poly1305** (`89.7–93.4 MB/s` in WSL2 Linux runtime).  
     *Hardware Note:* ChaCha20-Poly1305 is architecturally designated for embedded ARM/RISC-V cores lacking dedicated AES hardware acceleration (RFC 8439), where software AES suffers severe cache-timing vulnerabilities.
-- **Cryptographic Backend:**
-  - **Linux / Docker:** Native C compiled `liboqs` (v0.10.0+) for hardware-timed key encapsulation ($0.045\text{ ms}$) and hybrid key exchange ($0.167\text{ ms}$).
-  - **Windows / Bare Pip:** Self-contained `MOCK` backend for functional and state-machine verification without C compilation barriers.
+- **Cryptographic Backend (Strict Real Execution):**
+  - **Linux / WSL2 (`liboqs-ML-KEM-768`):** Native C compiled `liboqs` (`scripts/install_liboqs.sh`) for hardware-timed key encapsulation (`0.087–0.088 ms`) and hybrid key exchange (`0.286–0.309 ms`); requires `oqs` and `pyzmq` with zero mock fallback.
 
 ---
 
@@ -86,7 +85,7 @@ cd raksha-net
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run full automated test suite (57 parameterized tests)
+# 3. Run full automated test suite (59 parameterized tests across 5 suites)
 python run_all_tests.py
 
 # 4. Run single verbose 5-scene scenario
@@ -134,9 +133,11 @@ make docker-down
 │   ├── anomaly_engine.py          # Sliding EWMA, Page's CUSUM, and GNN detectors
 │   ├── crypto_agility.py          # Dynamic 5-suite AEAD & PQC selector
 │   ├── route_engine.py            # AI multi-criteria optimizer & Reactive BFD baseline
-│   ├── security_engine.py         # NIST ML-KEM-768 (liboqs / MOCK) & hybrid AEAD
+│   ├── security_engine.py         # Native NIST ML-KEM-768 (liboqs) & hybrid AEAD
 │   └── unified_controller.py      # Master cross-layer closed loop
 ├── emulator/
+│   ├── gnuradio_backend.py        # Live GNU Radio ZeroMQ PUB/SUB bridge
+│   ├── open5gs_backend.py         # Live Open5GS daemon + tc netem bridge
 │   ├── network_emulator.py        # Statistical link model + ramp transitions
 │   └── real_backend.py            # Docker tc netem interface
 ├── models/                        # Pre-trained open-source weights (NumPy .npz)
@@ -147,7 +148,7 @@ make docker-down
 │   ├── MATHEMATICAL_FORMULATION.md          # Complete equations & stopping-time bounds
 │   └── PHYSICAL_HARDWARE_DEPLOYMENT_GUIDE.md # Open5GS & Linux tc netem deployment guide
 ├── results/                       # Master CSV datasets, benchmark charts, and whitepaper PDF
-├── run_all_tests.py               # Self-contained 57-test test runner
+├── run_all_tests.py               # Self-contained 59-test runner (incl. ZMQ GNU Radio suite)
 └── scripts/                       # Reproducible Monte Carlo batches & ablation scripts
 ```
 

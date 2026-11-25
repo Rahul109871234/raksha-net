@@ -185,30 +185,19 @@ class GraphSAGETrustEngine:
         self.concat_dim = in_features * 2
         self.hidden_dim = hidden_dim
 
-        self._loaded = False
-        if _ensure_weights():
-            try:
-                data = np.load(str(_WEIGHTS_PATH))
-                self._W1_np = data["w1"]  # shape (hidden, 8)
-                self._W2_np = data["w2"]  # shape (hidden,)
-                self._b1_np = data["b1"]  # shape (hidden,)
-                self._b2_np = float(data["b2"])
-                self.hidden_dim = self._W1_np.shape[0]
-                if self._W1_np.shape[1] == self.concat_dim:
-                    self._loaded = True
-            except Exception as exc:
-                print(f"[GraphSAGETrustEngine] Weight load failed ({exc}); using Xavier fallback")
-
-        if not self._loaded:
-            limit = math.sqrt(6.0 / (self.concat_dim + hidden_dim))
-            self._W1_np = None
-            self.W1 = [
-                [((i * hidden_dim + j) % 17 - 8) * limit / 8 for j in range(hidden_dim)]
-                for i in range(self.concat_dim)
-            ]
-            self.W2 = [[(j % 11 - 5) * limit / 5] for j in range(hidden_dim)]
-            self.b1 = [0.0] * hidden_dim
-            self.b2 = 0.0
+        if not _ensure_weights():
+            raise RuntimeError(f"NumPy and trained GraphSAGE weights are required at {_WEIGHTS_PATH}.")
+        data = np.load(str(_WEIGHTS_PATH))
+        self._W1_np = data["w1"]  # shape (hidden, 8)
+        self._W2_np = data["w2"]  # shape (hidden,)
+        self._b1_np = data["b1"]  # shape (hidden,)
+        self._b2_np = float(data["b2"])
+        self.hidden_dim = self._W1_np.shape[0]
+        if self._W1_np.shape[1] != self.concat_dim:
+            raise RuntimeError(
+                f"Invalid GraphSAGE weight shape {self._W1_np.shape}; expected (*, {self.concat_dim})."
+            )
+        self._loaded = True
 
     def _sigmoid(self, x: float) -> float:
         return 1.0 / (1.0 + math.exp(-max(min(x, 15.0), -15.0)))

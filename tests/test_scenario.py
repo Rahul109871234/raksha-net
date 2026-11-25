@@ -163,7 +163,7 @@ class TestSecurity :
             sec .receive_message (msg )
 
     def test_backend_label_consistent (self ):
-        assert BACKEND in ('MOCK','liboqs-ML-KEM-768'),f'Unexpected backend: {BACKEND }'
+        assert BACKEND =='liboqs-ML-KEM-768',f'Expected real liboqs backend, got: {BACKEND }'
 
     def test_rekey_deduplication (self ):
         sec =SecurityEngine ()

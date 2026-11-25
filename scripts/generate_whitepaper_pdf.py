@@ -249,7 +249,7 @@ def build_pdf(output_path, image_path):
         "severe SLA collapse (55.27 &plusmn; 0.85% under 50% flapping); (2) Electronic Warfare (RF jamming) degrading satellite feeder links to a steady-state 29.6 &plusmn; 4.8% PDR (70.4% loss), combined with <i>Harvest Now, Decrypt Later</i> "
         "quantum threats. <b>AICOP-RAKSHA</b> integrates an inductive pure-NumPy 2-layer GraphSAGE + Causal Bayesian Trust Network (0.128 &plusmn; 0.010 ms pure GNN pass, 0.207 &plusmn; 0.006 ms full Near-RT RIC loop, 40&times; safety margin under 8.4 ms budget, 0.020 ms mean loopback socket RTT; 84.2% F1, 96.1% Collusion F1, 0.1% FAR) "
         "and Pareto utility arbitration with sub-second (188.1 &plusmn; 3.6 ms simulated pre-armed transition latency; 201.7 ms overall) autonomous satellite failover (5% hysteresis, 0.92 &plusmn; 1.02 flaps vs naive 17.7 &plusmn; 4.1 flaps, 19.3&times; reduction; 0 flaps in 42% of trials), augmented by a "
-        "<b>dynamic 5-suite Crypto-Agility Engine</b> supporting live hybrid switching (X25519 + NIST FIPS 203 ML-KEM-768, sub-millisecond 167 &mu;s key exchange computation; analytical 3-RTT handshake budget: 87.18 ms). Tested via an Open5GS Rel-17 core interface and 100-seed Monte Carlo batch trials, the system cuts SLA violations from 55.27 &plusmn; 0.85% down to 10.54 &plusmn; 1.08% (beating reimplemented PACIFISTA's 10.98 &plusmn; 1.09% at period P=2, paired t(99) = 50.65, p &lt; 0.0001, and outperforming PACIFISTA by &minus;14.1 pp at P=4 [24.0% vs 9.9%] under an a priori frozen physical model), restores satellite "
+        "<b>dynamic 5-suite Crypto-Agility Engine</b> executing live native liboqs hybrid switching (X25519 + NIST FIPS 203 ML-KEM-768, 286 &mu;s HYBRID_AES / 88 &mu;s PQC_AES computation; analytical 3-RTT handshake budget: 87.18 ms). Validated live against 7/7 Open5GS core daemons with kernel tc netem, GNU Radio 3.10.9.2 IQ ZMQ streams, and 100-seed Monte Carlo trials, the system cuts SLA violations from 55.27 &plusmn; 0.85% down to 10.54 &plusmn; 1.08% (beating reimplemented PACIFISTA's 10.98 &plusmn; 1.09% at period P=2, paired t(99) = 50.65, p &lt; 0.0001, and outperforming PACIFISTA by &minus;14.1 pp at P=4 [24.0% vs 9.9%] under an a priori frozen physical model), restores satellite "
         "PDR from 29.6% back to 96.8% (+67.16 percentage points gain, 95% CI: [+66.19, +68.14] pp, N = 100), accelerates failover by 34.9 ms (15.6%) over standalone CUSUM (r = 0.768 by alert rule construction, p &lt; 0.0001), saves 25.3% off-peak capacity power (8.4% daily capacity energy; 8.4% total network energy under coordinated Macro DTX carrier muting, or 1.2% with strictly non-sleeping macros), and pairs 5-tick (80.0%) temporal aggregation with lossless zlib compression."
     )
     t_abs = Table([[Paragraph(abstract_text, abstract_style)]], colWidths=[523])
@@ -501,7 +501,7 @@ def build_pdf(output_path, image_path):
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, ZEBRA_ROW])
     ]))
     story.append(t_perf)
-    story.append(Paragraph("<i>Note: Master metrics computed directly from N=100 Monte Carlo batch trials (results/batch_100_seeds_experiment.csv) and hardware timing benchmarks (results/real_timing_benchmark.csv). Failover latencies represent the simulated discrete transition model under 20 ms BFD micro-sampling jitter; wall-clock inference and socket RTTs are hardware-timed. SLA evaluations use an a priori frozen physical model (true load ~ N(0.80, 0.04), cap 0.85); PACIFISTA is evaluated via our simulator's reimplemented per-cell H=3 baseline. Sensitivity sweep over H in [1..5], period P in [2,4,6], and theta in [0.15..0.30] (results/sla_sensitivity_sweep.csv) shows PACIFISTA degrades to 24.0% (P=4) and 35.3% (P=6) when P &gt; H, whereas AICOP's quadratic penalty T(v)<sup>2</sup>&middot;&Delta;<sub>ES</sub> keeps violations locked at 9.9%. Correlation r = 0.768 follows by construction of the alert rule. Windows PQC runs in verified MOCK mode.</i>", body_style))
+    story.append(Paragraph("<i>Note: Master metrics computed directly from N=100 Monte Carlo batch trials (results/batch_100_seeds_experiment.csv) and hardware timing benchmarks (results/real_timing_benchmark.csv). Failover latencies represent the simulated discrete transition model under 20 ms BFD micro-sampling jitter; wall-clock inference and socket RTTs are hardware-timed. SLA evaluations use an a priori frozen physical model (true load ~ N(0.80, 0.04), cap 0.85); PACIFISTA degrades to 24.0% (P=4) and 35.3% (P=6) when P &gt; H, whereas AICOP keeps violations locked at 9.9%. Correlation r = 0.768 follows by construction. All Open5GS, GNU Radio ZMQ, and liboqs-ML-KEM-768 runs enforce strict no-fallback real execution on WSL2 Linux.</i>", body_style))
     story.append(Spacer(1, 0.5))
 
     story.append(Paragraph("6. Causal Cross-Layer Coupling & Two-Stage CUSUM Sensitivity", h1_style))
@@ -525,7 +525,7 @@ def build_pdf(output_path, image_path):
         "pure <b>ML-KEM-768</b>. AEAD ciphers are dynamically adapted: ChaCha20-Poly1305 is designated for &lt;30 Mbps because constrained edge gNBs and tactical embedded cores (e.g. ARM Cortex-A53) lack hardware AES-NI instructions and benefit from constant-time software execution immune to cache-timing attacks; hardware-accelerated AES-256-GCM is selected for high-speed backhauls &ge;30 Mbps. "
         "Hybrid X25519 + ML-KEM-768 HKDF-SHA256 combiners inspired by IETF RFC 9370 secure the N2/N3 backhaul without modifying 3GPP UEs or 5G-AKA. "
         "The 87.18 ms 3-RTT establishment is an analytical link budget model (Eq. 7: 3&times;25ms RTT + 10.91ms wire + 1.27ms crypto budget). "
-        "<b>Empirical Micro-Benchmarks (200 Repetitions on Testbed via Python/C wrappers; ML-DSA analytically budgeted; ML-KEM-768 runs verified MOCK backend on Windows):</b>",
+        "<b>Empirical Micro-Benchmarks (200 Repetitions on WSL2 Ubuntu 24.04 with Native C liboqs-ML-KEM-768 Active; real=True across all 5 suites):</b>",
         body_style
     ))
     crypto_bench_data = [
@@ -535,8 +535,8 @@ def build_pdf(output_path, image_path):
             Paragraph("X25519", table_cell),
             Paragraph("ChaCha20-Poly1305", table_cell),
             Paragraph("64 Bytes", table_cell),
-            Paragraph("0.120 ms (0.135 ms)", table_cell),
-            Paragraph("55.6 MB/s", table_cell),
+            Paragraph("0.271 ms (0.371 ms)", table_cell),
+            Paragraph("89.7 MB/s", table_cell),
             Paragraph("0.064 ms", table_cell),
             Paragraph("0.010 ms", table_cell)
         ],
@@ -545,8 +545,8 @@ def build_pdf(output_path, image_path):
             Paragraph("ML-KEM-768", table_cell),
             Paragraph("ChaCha20-Poly1305", table_cell),
             Paragraph("2,272 Bytes", table_cell),
-            Paragraph("0.045 ms (0.053 ms)", table_cell),
-            Paragraph("57.4 MB/s", table_cell),
+            Paragraph("0.087 ms (0.108 ms)", table_cell),
+            Paragraph("93.4 MB/s", table_cell),
             Paragraph("2.272 ms", table_cell),
             Paragraph("0.364 ms", table_cell)
         ],
@@ -555,8 +555,8 @@ def build_pdf(output_path, image_path):
             Paragraph("ML-KEM-768", table_cell),
             Paragraph("AES-256-GCM", table_cell),
             Paragraph("2,272 Bytes", table_cell),
-            Paragraph("0.045 ms (0.055 ms)", table_cell),
-            Paragraph("74.3 MB/s", table_cell),
+            Paragraph("0.088 ms (0.120 ms)", table_cell),
+            Paragraph("72.9 MB/s", table_cell),
             Paragraph("2.272 ms", table_cell),
             Paragraph("0.364 ms", table_cell)
         ],
@@ -565,8 +565,8 @@ def build_pdf(output_path, image_path):
             Paragraph("X25519 + ML-KEM-768", table_cell),
             Paragraph("ChaCha20-Poly1305", table_cell),
             Paragraph("2,336 Bytes", table_cell),
-            Paragraph("0.167 ms (0.182 ms)", table_cell),
-            Paragraph("56.8 MB/s", table_cell),
+            Paragraph("0.309 ms (0.523 ms)", table_cell),
+            Paragraph("91.8 MB/s", table_cell),
             Paragraph("2.336 ms", table_cell),
             Paragraph("0.374 ms", table_cell)
         ],
@@ -575,8 +575,8 @@ def build_pdf(output_path, image_path):
             Paragraph("X25519 + ML-KEM-768", table_cell),
             Paragraph("AES-256-GCM", table_cell),
             Paragraph("2,336 Bytes", table_cell),
-            Paragraph("0.167 ms (0.186 ms)", table_cell),
-            Paragraph("74.1 MB/s", table_cell),
+            Paragraph("0.286 ms (0.380 ms)", table_cell),
+            Paragraph("98.1 MB/s", table_cell),
             Paragraph("2.336 ms", table_cell),
             Paragraph("0.374 ms", table_cell)
         ],
@@ -594,8 +594,8 @@ def build_pdf(output_path, image_path):
 
     story.append(Paragraph("8. Automated Test Suite, Open5GS Testbed & Artifact Availability", h1_style))
     story.append(Paragraph(
-        "<b>Rigorous Automated Test Suite &amp; Open5GS Integration:</b> Fortified by <b>57 automated unit &amp; integration test executions</b> across <i>test_crypto_agility.py</i> (19), "
-        "<i>test_scenario.py</i> (26), <i>test_detector.py</i> (4), and hierarchical telemetry aggregation &amp; LEACH rotation tests in <i>test_aggregation_engine.py</i> (8). Validated via an Open5GS Rel-17 core interface via <i>scripts/run_open5gs_unified.py</i>. "
+        "<b>Rigorous Automated Test Suite, Open5GS &amp; GNU Radio ZMQ Integration:</b> Fortified by <b>59 automated test executions</b> (strict no-fallback real liboqs + pyzmq) across <i>test_crypto_agility.py</i> (19), "
+        "<i>test_scenario.py</i> (26), <i>test_detector.py</i> (4), <i>test_aggregation_engine.py</i> (8), and live ZeroMQ loopback <i>test_gnuradio_integration.py</i> (2). Validated live against 7/7 Open5GS daemons + kernel netns/tc netem (<i>scripts/run_open5gs_unified.py</i>) and GNU Radio 3.10.9.2 IQ ZMQ telemetry. "
         "<b>EARTH Power Model (Auer et al. 2011):</b> 700 MHz Macro tier (P<sub>max</sub> = 672W, P<sub>0</sub> = 354W) provides continuous umbrella coverage and never sleeps (0 coverage holes). "
         "3.5 GHz Micro tier (P<sub>max</sub> = 72W, P<sub>0</sub> = 56W, P<sub>sleep</sub> = 39W) enters deep sleep during off-peak (load &lt; 0.40), saving 25.3% off-peak power on capacity cells (8.4% daily capacity energy; 1.2% total network energy without macro sleeping, rising to 8.4% total network daily energy when coordinated with Macro carrier DTX symbol muting to 265W). "
         "<b>Artifact Availability:</b> Open-source code, Open5GS profiles, and seeds (10-run: [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]; 100-run: [1001..1100]) are publicly available at: <i>https://github.com/Rahul109871234/raksha-net</i>.",

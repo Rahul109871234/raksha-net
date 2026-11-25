@@ -43,7 +43,7 @@ As telecommunication architectures evolve toward **3GPP Release-18 and 6G**, ter
    │ RAKSHA-NET NTN CONTROLLER (Linux TUN `ogstun` + 3GPP Rel-17 Open5GS Core)   │
    │  • Page's CUSUM & Welford EWMA Joint Change-Point Detector                 │
    │  • Calibrated 5% Hysteresis Barrier (0.92 ± 1.02 Flaps; 19.3× Reduction)    │
-   │  • NIST FIPS 203 ML-KEM-768 PQC Engine (45 µs Encap / 167 µs Hybrid KEX)    │
+   │  • NIST FIPS 203 ML-KEM-768 PQC Engine (88 µs Encap / 286 µs Hybrid KEX)    │
    └─────────────────────────────────────▲───────────────────────────────────────┘
                                          │ Cross-Layer Threat Telemetry
                                          │ (RAN Degradation & Cell Corruption Signal)
@@ -91,7 +91,7 @@ $$S_t = \max\left(0, S_{t-1} + \frac{\ell_t - \mu_t}{\sigma_t} - k\right)$$
 When $A_{\text{joint}}(t) \ge 0.60$:
 1. **Autonomous Route Handover:** Reroutes traffic to healthy LEO-2 in **188.1 ± 3.6 ms** (pre-armed subset $N=60$, $201.7 \pm 18.1\text{ ms}$ overall; discrete-event transition model based on 20 ms BFD sampling and BGP timeout parameters).
 2. **Hysteresis Enforcement:** Switching is locked under barrier $\epsilon = 0.05$, cutting route flaps from $17.7 \pm 4.1$ down to **$0.92 \pm 1.02$ flaps** ($19.3\times$ reduction, 0 flaps in $42\%$ of trials).
-3. **Quantum Forward Secrecy:** Concurrently triggers **NIST FIPS 203 ML-KEM-768** key encapsulation in **$45\text{ }\mu\text{s}$** ($167\text{ }\mu\text{s}$ hybrid X25519 + ML-KEM-768 KEX), securing user data against eavesdropping.
+3. **Quantum Forward Secrecy:** Concurrently triggers **NIST FIPS 203 ML-KEM-768** key encapsulation in **$87\text{--}88\text{ }\mu\text{s}$** ($286\text{--}309\text{ }\mu\text{s}$ hybrid X25519 + ML-KEM-768 KEX), securing user data against eavesdropping.
 
 ---
 
@@ -106,7 +106,7 @@ Validated across 100-seed Monte Carlo simulations, detection ablation studies, a
 | **Packet Delivery Under Space Electronic Jamming** | **29.6% PDR** (Static) | **96.8% PDR** | **+67.16 pp Net PDR Gain** ($95\%\text{ CI: } [+66.19, +68.14]\text{ pp}$) |
 | **Autonomous Route Failover Latency (Simulated)** | $1,420.4 \pm 19.7\text{ ms}$ (BGP) | **188.1 ± 3.6 ms** (Pre-Armed, $N=60$) | **7.5× faster than BGP** ($-34.9\text{ ms}$ / $15.6\%$ vs standalone CUSUM) |
 | **Route Flapping Oscillations (Symmetric Dither)** | $17.7 \pm 4.1$ flaps | **$0.92 \pm 1.02$ flaps** | **19.3× Flap Reduction** (0 flaps in 42% of trials) |
-| **Post-Quantum Cryptographic Handshake** | None / Classical ECC | **NIST FIPS 203 ML-KEM-768** | **45 µs Encapsulation / 167 µs Hybrid KEX** (`liboqs` / `MOCK`) |
+| **Post-Quantum Cryptographic Handshake** | None / Classical ECC | **NIST FIPS 203 ML-KEM-768** | **88 µs Encapsulation / 286 µs Hybrid KEX** (strict native `liboqs`) |
 | **Edge AI Inference Execution Overhead** | 400–1,200 ms (Cloud GPU) | **0.128 ms GNN / 0.207 ms RIC Loop** | **40× headroom** under the $8.4\text{ ms}$ O-RAN Near-RT RIC deadline |
 | **Non-Oracle FDI Detection (10 Seeds)** | Spatial Median: 12.2% F1 (28.5% FAR) | **84.2% F1 / 96.3% Prec / 0.1% FAR** | **96.1% Adjacent Collusion F1** via Causal Bayesian GraphSAGE |
 

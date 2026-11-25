@@ -674,11 +674,11 @@ def build_poster():
 
     crypto_data = [
         [Paragraph("<b>Suite Name</b>", style_table_header), Paragraph("<b>Key Exchange</b>", style_table_header), Paragraph("<b>AEAD Cipher</b>", style_table_header), Paragraph("<b>Handshake<br/>Exchange</b>", style_table_header), Paragraph("<b>KEX Compute<br/>Latency</b>", style_table_header), Paragraph("<b>AEAD<br/>Throughput</b>", style_table_header)],
-        [Paragraph("CLASSICAL_CHACHA", style_table_cell_bold), Paragraph("X25519", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("64 B (pk1+pk2)", style_table_cell_center), Paragraph("0.120 ms (ScalarMult)", style_table_cell_center), Paragraph("55.6 MB/s", style_table_cell_center)],
-        [Paragraph("PQC_CHACHA", style_table_cell_bold), Paragraph("ML-KEM-768", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("2,272 B (pk+ct)", style_table_cell_center), Paragraph("<b>0.045 ms (NTT Encaps)</b>", style_table_cell_center), Paragraph("57.4 MB/s", style_table_cell_center)],
-        [Paragraph("PQC_AES", style_table_cell_bold), Paragraph("ML-KEM-768", style_table_cell), Paragraph("AES-256-GCM", style_table_cell), Paragraph("2,272 B (pk+ct)", style_table_cell_center), Paragraph("<b>0.045 ms (NTT Encaps)</b>", style_table_cell_center), Paragraph("<b>74.3 MB/s</b>", style_table_cell_center)],
-        [Paragraph("HYBRID_CHACHA", style_table_cell_bold), Paragraph("X25519 + ML-KEM", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("2,336 B (pk+ct)", style_table_cell_center), Paragraph("0.167 ms (Dual+HKDF)", style_table_cell_center), Paragraph("56.8 MB/s", style_table_cell_center)],
-        [Paragraph("HYBRID_AES", style_table_cell_bold), Paragraph("X25519 + ML-KEM", style_table_cell), Paragraph("AES-256-GCM", style_table_cell), Paragraph("2,336 B (pk+ct)", style_table_cell_center), Paragraph("0.167 ms (Dual+HKDF)", style_table_cell_center), Paragraph("<b>74.1 MB/s</b>", style_table_cell_center)],
+        [Paragraph("CLASSICAL_CHACHA", style_table_cell_bold), Paragraph("X25519", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("64 B (pk1+pk2)", style_table_cell_center), Paragraph("0.271 ms (ScalarMult)", style_table_cell_center), Paragraph("89.7 MB/s", style_table_cell_center)],
+        [Paragraph("PQC_CHACHA", style_table_cell_bold), Paragraph("ML-KEM-768", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("2,272 B (pk+ct)", style_table_cell_center), Paragraph("<b>0.087 ms (NTT Encaps)</b>", style_table_cell_center), Paragraph("93.4 MB/s", style_table_cell_center)],
+        [Paragraph("PQC_AES", style_table_cell_bold), Paragraph("ML-KEM-768", style_table_cell), Paragraph("AES-256-GCM", style_table_cell), Paragraph("2,272 B (pk+ct)", style_table_cell_center), Paragraph("<b>0.088 ms (NTT Encaps)</b>", style_table_cell_center), Paragraph("<b>72.9 MB/s</b>", style_table_cell_center)],
+        [Paragraph("HYBRID_CHACHA", style_table_cell_bold), Paragraph("X25519 + ML-KEM", style_table_cell), Paragraph("ChaCha20-Poly1305", style_table_cell), Paragraph("2,336 B (pk+ct)", style_table_cell_center), Paragraph("0.309 ms (Dual+HKDF)", style_table_cell_center), Paragraph("91.8 MB/s", style_table_cell_center)],
+        [Paragraph("HYBRID_AES", style_table_cell_bold), Paragraph("X25519 + ML-KEM", style_table_cell), Paragraph("AES-256-GCM", style_table_cell), Paragraph("2,336 B (pk+ct)", style_table_cell_center), Paragraph("0.286 ms (Dual+HKDF)", style_table_cell_center), Paragraph("<b>98.1 MB/s</b>", style_table_cell_center)],
     ]
     t_crypto = Table(crypto_data, colWidths=[140, 115, 145, 95, 100, 95])
     t_crypto.setStyle(TableStyle([
@@ -695,7 +695,7 @@ def build_poster():
     card5.add_formula_box(
         "Cryptographic Side-Channel Defense for Embedded Edge Silicon:",
         "<b>Why ChaCha20-Poly1305 on Edge Payloads? (IETF RFC 8439)</b><br/>"
-        "• <b>Compute Rationale:</b> ML-KEM encapsulation (0.045 ms) is faster than X25519 scalar multiplication (0.120 ms) on AVX2/NEON because vectorized polynomial NTT ring operations require fewer clock cycles than 255-bit modular exponentiation. Handshake byte exchange: 2,272 B represents client public key (1,184 B) + server ciphertext (1,088 B).<br/>"
+        "• <b>Compute Rationale:</b> Native liboqs ML-KEM encapsulation (0.087–0.088 ms) is >3× faster than X25519 scalar multiplication (0.271 ms) on x86_64 because polynomial NTT ring operations require fewer cycles than 255-bit modular exponentiation. Handshake exchange: 2,272 B (1,184 B pk + 1,088 B ct).<br/>"
         "• <b>Constant-Time Silicon:</b> Embedded ARM Cortex-M and indigenous <b>Indian Shakti & Vega RISC-V</b> cores often lack hardware AES-NI. Software AES risks cache-timing leakage on cached cores (Bernstein 2005); ChaCha20-Poly1305's ARX structure is data-independent. (pqm4 benchmarks).",
         border_color=C_VIOLET,
         bg_color=colors.HexColor("#faf5ff")
@@ -721,8 +721,8 @@ def build_poster():
     card5.add_table(t_emb, spacing=7)
 
     card5.add_stat_triplet([
-        ("0.045 ms", "ML-KEM-768 Encapsulation", C_VIOLET),
-        ("74.3 MB/s", "AES-256-GCM AEAD Rate", C_PRIMARY_BLUE),
+        ("0.088 ms", "ML-KEM-768 Encapsulation", C_VIOLET),
+        ("98.1 MB/s", "AES-256-GCM AEAD Rate", C_PRIMARY_BLUE),
         ("Constant-Time", "ChaCha20 Side-Channel Shield", C_EMERALD),
     ], height=86)
     card5.check_overflow()

@@ -142,7 +142,7 @@ def build_docx():
         "Non-Terrestrial Network (NTN) simulation suite, we extracted four foundational conclusions: "
         "(1) MCP JSON-RPC provides a low-latency (<1 ms in-process dispatch) control plane for autonomous self-healing; "
         "(2) Go's memory and concurrency model evaluates 100,000 base stations (O(1)/cell spatial-temporal scorer) and 2,160 satellites in ~0.64–0.67 ms (0.04 MB RAM); "
-        "(3) Hybrid PQC key exchange adds only 0.167 ms in isolated micro-benchmarks (~2.1 ms full native Go local handshake cycle), proving PQC is feasible for 5G backhauls; and "
+        "(3) Hybrid PQC key exchange adds only 0.286 ms in native liboqs micro-benchmarks (~2.1 ms full native Go local handshake cycle), proving PQC is feasible for 5G backhauls; and "
         "(4) Event-driven telemetry coupled with sequential CUSUM change-point statistics achieves 188.1 ± 3.6 ms modeled pre-armed failover (188.0 ms Go transition budget)."
     )
     r_sum_b.font.size = Pt(9.5)
@@ -190,7 +190,7 @@ def build_docx():
             ("ClaudIA 5GC Cryptographic Conclusion:",
              "In shared/crypto/pqc, we implemented native Go X25519 + NIST FIPS 203 ML-KEM-768 with an HKDF-SHA256 combiner "
              "following the multi-key-exchange principle of IETF RFC 9370, paired with RFC 8439 ChaCha20-Poly1305 and AES-256-GCM AEAD:\n"
-             "• ML-KEM-768 Micro-Benchmark (Python liboqs/MOCK): 0.045 ms encapsulation vs 0.120 ms X25519; 0.167 ms hybrid derivation.\n"
+             "• ML-KEM-768 Micro-Benchmark (Native Python liboqs): 0.088 ms PQC_AES vs 0.271 ms X25519; 0.286 ms HYBRID_AES derivation.\n"
              "• Pure-Go End-to-End Handshake Cycle: Complete KeyGen (~0.74 ms), Encap, Decap, and HKDF-SHA256 completes in ~2.1 ms locally in raksha-demo.\n"
              "• Wire Overhead: The bidirectional handshake payload is 2,272 bytes for pure PQC and 2,336 bytes for dual-hybrid (32 B X25519 + 1,184 B ML-KEM pk / 1,088 B ct), fitting within standard 3GPP IPsec MTU margins.\n"
              "This validates that 5G N2/N3 tunnels can be hardened against Harvest-Now-Decrypt-Later (HNDL) quantum wiretapping with "
@@ -261,7 +261,7 @@ def build_docx():
 
     rows_data = [
         ("Constellation Sweep Latency", "N/A (Multi-second external sim)", "~0.64–0.67 ms (O(1)/cell sweep)", "2,160 Sats + 100k gNBs evaluated in 0.04 MB RAM"),
-        ("Post-Quantum Key Exchange", "0.120 ms (Classical X25519)", "0.045 ms micro / ~2.1 ms Go cycle", "0.167 ms hybrid HKDF micro; full Go ML-KEM+X25519 verified"),
+        ("Post-Quantum Key Exchange", "0.271 ms (Classical X25519)", "0.088 ms liboqs / ~2.1 ms Go cycle", "0.286 ms hybrid HKDF micro; full Go ML-KEM+X25519 verified"),
         ("Satellite Failover Latency", "1,500–2,800 ms (Standard BFD)", "188.1 ± 3.6 ms (188 ms Go budget)", "7.5× faster vs BGP (1420.4 ms); ~1.2 ms Go exec"),
         ("Packet Delivery Ratio (PDR)", "29.6% (Collapsed under EW jamming)", "96.8%–97.0% (ISL Bypass)", "+67.16 pp batch recovery; +20.7 pp over reactive BFD"),
         ("Agentic Tool Dispatch Latency", "10–50 ms (REST / OAM API polling)", "< 1 ms (MCP JSON-RPC)", "77 Base + 4 Group R Extension Tools verified PASS")
@@ -369,7 +369,7 @@ def build_pdf():
         "Non-Terrestrial Network (NTN) simulation suite, we extracted four foundational conclusions: "
         "(1) MCP JSON-RPC provides a low-latency (<1 ms in-process dispatch) control plane for autonomous self-healing; "
         "(2) Go's memory and concurrency model evaluates 100,000 base stations (O(1)/cell spatial-temporal scorer) and 2,160 satellites in ~0.64–0.67 ms (0.04 MB RAM); "
-        "(3) Hybrid PQC key exchange adds only 0.167 ms in isolated micro-benchmarks (~2.1 ms full native Go local handshake cycle), proving PQC is feasible for 5G backhauls; and "
+        "(3) Hybrid PQC key exchange adds only 0.286 ms in native liboqs micro-benchmarks (~2.1 ms full native Go local handshake cycle), proving PQC is feasible for 5G backhauls; and "
         "(4) Event-driven telemetry coupled with sequential CUSUM change-point statistics achieves 188.1 ± 3.6 ms modeled pre-armed failover (188.0 ms Go transition budget)."
     )
     t_sum = Table([[Paragraph(sum_text, body_style)]], colWidths=[532])
@@ -396,7 +396,7 @@ def build_pdf():
 
         ("3. Post-Quantum Cryptography (ML-KEM-768) is Practically Feasible for 5G Core Interfaces",
          "• <b>The Cryptographic Latency Myth:</b> A prevalent assumption in telecom standards is that lattice-based PQC is too computationally intensive and bandwidth-heavy for delay-critical 5G user/control plane interfaces.<br/>"
-         "• <b>ClaudIA 5GC Cryptographic Conclusion:</b> In <code>shared/crypto/pqc</code>, native Go X25519 + NIST FIPS 203 ML-KEM-768 with an HKDF-SHA256 combiner (following IETF RFC 9370 multi-key principles) and RFC 8439 ChaCha20-Poly1305 / AES-256-GCM AEAD directly refute this myth: (1) Python micro-benchmarks yield <b>0.045 ms (45 µs)</b> ML-KEM-768 encap vs 0.120 ms X25519 and <b>0.167 ms</b> hybrid KEX; (2) Go's full KeyGen (~0.74 ms) + Encap + Decap + HKDF cycle executes in ~2.1 ms locally in <code>raksha-demo</code>; and (3) the 2,272-byte / 2,336-byte wire exchange fits standard 3GPP IPsec MTU margins without excessive fragmentation."),
+         "• <b>ClaudIA 5GC Cryptographic Conclusion:</b> In <code>shared/crypto/pqc</code>, native Go X25519 + NIST FIPS 203 ML-KEM-768 with an HKDF-SHA256 combiner (following IETF RFC 9370 multi-key principles) and RFC 8439 ChaCha20-Poly1305 / AES-256-GCM AEAD directly refute this myth: (1) Python micro-benchmarks yield <b>0.087–0.088 ms (88 µs)</b> native liboqs ML-KEM-768 vs 0.271 ms X25519 and <b>0.286 ms</b> hybrid KEX; (2) Go's full KeyGen (~0.74 ms) + Encap + Decap + HKDF cycle executes in ~2.1 ms locally in <code>raksha-demo</code>; and (3) the 2,272-byte / 2,336-byte wire exchange fits standard 3GPP IPsec MTU margins without excessive fragmentation."),
 
         ("4. Event-Driven Telemetry Enables Proactive CUSUM Failover vs. Passive BFD",
          "• <b>The BFD Blind Spot:</b> Standard cellular networks deploy Bidirectional Forwarding Detection (RFC 5880 / 3GPP TS 38.300). In LEO satellite networks, operators must set conservative BFD timers (1,500–2,800 ms) to avoid false route flapping caused by Doppler jitter and 5-minute orbital handovers, dropping packets for seconds during active jamming.<br/>"
@@ -422,9 +422,9 @@ def build_pdf():
          Paragraph("2,160 Sats + 100k gNBs in 0.04 MB RAM", table_cell)],
 
         [Paragraph("Post-Quantum Key Exchange", table_cell_bold),
-         Paragraph("0.120 ms (Classical X25519)", table_cell),
-         Paragraph("<b>0.045 ms micro / ~2.1 ms Go cycle</b>", table_cell),
-         Paragraph("0.167 ms hybrid HKDF micro; full Go verified", table_cell)],
+         Paragraph("0.271 ms (Classical X25519)", table_cell),
+         Paragraph("<b>0.088 ms liboqs / ~2.1 ms Go cycle</b>", table_cell),
+         Paragraph("0.286 ms hybrid HKDF micro; full Go verified", table_cell)],
 
         [Paragraph("Satellite Failover Latency", table_cell_bold),
          Paragraph("1,500–2,800 ms (Standard BFD)", table_cell),

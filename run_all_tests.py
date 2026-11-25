@@ -116,6 +116,7 @@ def discover_and_run():
         "tests/test_detector.py",
         "tests/test_aggregation_engine.py",
         "tests/test_scenario.py",
+        "tests/test_gnuradio_integration.py",
     ]
 
     total_run = 0

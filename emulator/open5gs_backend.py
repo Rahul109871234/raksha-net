@@ -35,13 +35,21 @@ from common.interfaces import LinkTelemetry
 
 log = logging.getLogger("raksha.open5gs")
 
-# ── Open5GS install paths (NIST O-RAN Testbed layout) ──────────────────────
-O5GS_BASE = os.environ.get(
-    "OPEN5GS_BASE",
-    os.path.expanduser("~/open5gs"),
+# ── Open5GS install paths (NIST O-RAN Testbed layout & standalone) ──────────
+_NIST_O5GS_DIR = os.path.expanduser("~/O-RAN-Testbed-Automation/5G_Core_Network")
+_DEFAULT_O5GS_BASE = (
+    os.path.join(_NIST_O5GS_DIR, "open5gs")
+    if os.path.isdir(os.path.join(_NIST_O5GS_DIR, "open5gs"))
+    else os.path.expanduser("~/open5gs")
 )
-O5GS_LOG_DIR = os.path.join(O5GS_BASE, "install/var/log/open5gs")
-O5GS_METRICS_URL = os.environ.get("OPEN5GS_METRICS_URL", "http://127.0.0.1:9090/metrics")
+O5GS_BASE = os.environ.get("OPEN5GS_BASE", _DEFAULT_O5GS_BASE)
+_DEFAULT_LOG_DIR = (
+    os.path.join(_NIST_O5GS_DIR, "logs")
+    if os.path.isdir(os.path.join(_NIST_O5GS_DIR, "logs"))
+    else os.path.join(O5GS_BASE, "install/var/log/open5gs")
+)
+O5GS_LOG_DIR = os.environ.get("OPEN5GS_LOG_DIR", _DEFAULT_LOG_DIR)
+O5GS_METRICS_URL = os.environ.get("OPEN5GS_METRICS_URL", "http://127.0.0.7:9090/metrics")
 
 # UPF TUN interfaces (ogstun = LEO-1, ogstun2 = LEO-2)
 UPF_TUN_IFACE  = os.environ.get("OPEN5GS_TUN", "ogstun")
@@ -52,11 +60,11 @@ UPF_TUN_ADDR2  = os.environ.get("OPEN5GS_TUN_ADDR2", "10.46.0.1")
 # ── Link -> probe mapping ───────────────────────────────────────────────────
 # Maps each Raksha-Net logical link to an Open5GS NF process + ping target.
 LINK_PROBE_MAP: Dict[str, Dict] = {
-    "A-GW":    {"process": "amfd",  "target": "10.201.0.5", "netns": "ue1", "label": "UE1->Gateway (v-eth1)"},
-    "GW-LEO1": {"process": "smfd",  "target": UPF_TUN_ADDR,                 "label": "Gateway->LEO1 (UPF-1)"},
-    "GW-LEO2": {"process": "upfd",  "target": UPF_TUN_ADDR2,                "label": "Gateway->LEO2 (UPF-2)"},
-    "LEO1-B":  {"process": "upfd",  "target": UPF_TUN_ADDR,                 "label": "LEO1->Tactical Edge B"},
-    "LEO2-B":  {"process": "nrfd",  "target": UPF_TUN_ADDR2,                "label": "LEO2->Tactical Edge B"},
+    "A-GW":    {"process": "amfd",  "target": "127.0.0.5", "netns_target": ("ue1", "10.201.0.5"), "label": "UE1/AMF->Gateway"},
+    "GW-LEO1": {"process": "smfd",  "target": UPF_TUN_ADDR,  "label": "Gateway->LEO1 (UPF ogstun)"},
+    "GW-LEO2": {"process": "upfd",  "target": UPF_TUN_ADDR2, "label": "Gateway->LEO2 (UPF ogstun2)"},
+    "LEO1-B":  {"process": "upfd",  "target": UPF_TUN_ADDR,  "label": "LEO1->Tactical Edge B"},
+    "LEO2-B":  {"process": "nrfd",  "target": UPF_TUN_ADDR2, "label": "LEO2->Tactical Edge B"},
 }
 
 _BASELINE = dict(latency_ms=5.0, jitter_ms=0.5, loss=0.0, throughput_mbps=50.0, queue_depth=0.1)
@@ -86,14 +94,12 @@ def _is_process_running(process_name: str) -> bool:
 def _ping_probe(target: str, count: int = 3, netns: Optional[str] = None) -> Dict[str, float]:
     """Ping target and return latency/jitter/loss dict, optionally executing inside a network namespace."""
     try:
-        base_cmd = ["ping", "-c", str(count), "-W", "1", "-i", "0.2", target]
+        base_cmd = ["ping", "-c", str(count), "-W", "1", "-i", "0.05", target]
         if netns:
-            # Check if namespace exists before executing
             ns_chk = subprocess.run(["ip", "netns", "list"], capture_output=True, text=True, timeout=2)
-            if netns in ns_chk.stdout:
-                cmd = ["sudo", "ip", "netns", "exec", netns] + base_cmd
-            else:
-                cmd = base_cmd
+            if netns not in ns_chk.stdout:
+                raise RuntimeError(f"Required Linux network namespace {netns!r} is missing.")
+            cmd = ["sudo", "ip", "netns", "exec", netns] + base_cmd
         else:
             cmd = base_cmd
 
@@ -176,7 +182,7 @@ class Open5GSBackend:
         ping_count: int = 3,
         use_prometheus: bool = True,
         metrics_url: str = O5GS_METRICS_URL,
-        allow_degraded: bool = True,
+        setup_kernel_veth: bool = False,
     ):
         if link_ids is None:
             link_ids = list(LINK_PROBE_MAP.keys())
@@ -186,19 +192,74 @@ class Open5GSBackend:
         self.ping_count = ping_count
         self.use_prometheus = use_prometheus
         self.metrics_url = metrics_url
-        self.allow_degraded = allow_degraded
         self._probe_interval = probe_interval_s
+        self._managed_veth = False
+        self._leo1_iface = UPF_TUN_IFACE
+        self._leo2_iface = UPF_TUN_IFACE2
+        self._probe_map: Dict[str, Dict] = {k: dict(v) for k, v in LINK_PROBE_MAP.items()}
 
-        self._cache: Dict[str, Dict] = {lid: dict(_BASELINE) for lid in link_ids}
-        self._injected: Dict[str, str] = {}
+        daemons = self.check_daemons()
+        core_daemons = ("open5gs-amfd", "open5gs-smfd", "open5gs-upfd", "open5gs-nrfd")
+        missing = [d for d in core_daemons if not daemons.get(d, False)]
+        if missing:
+            raise RuntimeError(
+                f"Real Open5GS daemons required (degraded fallback removed); not running: {missing}"
+            )
+
+        if setup_kernel_veth:
+            self._init_kernel_veth()
+
+        self._cache: Dict[str, Dict] = {}
         self._lock = threading.Lock()
+        for lid in self.link_ids:
+            self._cache[lid] = self._probe_link(lid)
         self._running = True
         self._thread = threading.Thread(target=self._probe_loop, daemon=True)
         self._thread.start()
-        log.info("[Open5GSBackend] started — probing %d links every %.1fs", len(link_ids), probe_interval_s)
+        log.info("[Open5GSBackend] started — probing %d live links every %.1fs", len(link_ids), probe_interval_s)
+
+    def _init_kernel_veth(self):
+        """Create real Linux netns + veth paths so tc netem shapes real kernel ICMP/UDP packets."""
+        self._teardown_kernel_veth()
+        cmds = [
+            ["sudo", "ip", "netns", "add", "raksha_ue"],
+            ["sudo", "ip", "link", "add", "veth-leo1", "type", "veth", "peer", "name", "v-ue1"],
+            ["sudo", "ip", "link", "add", "veth-leo2", "type", "veth", "peer", "name", "v-ue2"],
+            ["sudo", "ip", "link", "set", "v-ue1", "netns", "raksha_ue"],
+            ["sudo", "ip", "link", "set", "v-ue2", "netns", "raksha_ue"],
+            ["sudo", "ip", "addr", "add", "10.209.1.1/24", "dev", "veth-leo1"],
+            ["sudo", "ip", "addr", "add", "10.209.2.1/24", "dev", "veth-leo2"],
+            ["sudo", "ip", "link", "set", "veth-leo1", "up"],
+            ["sudo", "ip", "link", "set", "veth-leo2", "up"],
+            ["sudo", "ip", "netns", "exec", "raksha_ue", "ip", "addr", "add", "10.209.1.2/24", "dev", "v-ue1"],
+            ["sudo", "ip", "netns", "exec", "raksha_ue", "ip", "addr", "add", "10.209.2.2/24", "dev", "v-ue2"],
+            ["sudo", "ip", "netns", "exec", "raksha_ue", "ip", "link", "set", "v-ue1", "up"],
+            ["sudo", "ip", "netns", "exec", "raksha_ue", "ip", "link", "set", "v-ue2", "up"],
+            ["sudo", "ip", "netns", "exec", "raksha_ue", "ip", "link", "set", "lo", "up"],
+        ]
+        for c in cmds:
+            subprocess.run(c, check=True, capture_output=True, text=True, timeout=5)
+        self._managed_veth = True
+        self._leo1_iface = "veth-leo1"
+        self._leo2_iface = "veth-leo2"
+        self._probe_map["GW-LEO1"] = {"process": "smfd", "target": "10.209.1.1", "netns": "raksha_ue"}
+        self._probe_map["LEO1-B"]  = {"process": "upfd", "target": "10.209.1.1", "netns": "raksha_ue"}
+        self._probe_map["GW-LEO2"] = {"process": "upfd", "target": "10.209.2.1", "netns": "raksha_ue"}
+        self._probe_map["LEO2-B"]  = {"process": "nrfd", "target": "10.209.2.1", "netns": "raksha_ue"}
+        log.info("[Open5GSBackend] Initialized real kernel netns/veth paths (veth-leo1, veth-leo2 <-> raksha_ue)")
+
+    def _teardown_kernel_veth(self):
+        for iface in ("veth-leo1", "veth-leo2"):
+            subprocess.run(["sudo", "ip", "link", "del", iface], capture_output=True, timeout=3)
+        subprocess.run(["sudo", "ip", "netns", "del", "raksha_ue"], capture_output=True, timeout=3)
+        self._managed_veth = False
 
     def stop(self):
         self._running = False
+        if self._thread:
+            self._thread.join(timeout=2.0)
+        if self._managed_veth:
+            self._teardown_kernel_veth()
 
     # ── NetworkEmulator-compatible public API ───────────────────────────────
 
@@ -228,24 +289,21 @@ class Open5GSBackend:
         return (ok, n)
 
     def set_profile(self, link_id: str, profile: str, ramp_steps=None):
-        """Inject jamming profile on a link + apply tc netem on kernel physical interfaces."""
+        """Apply live Linux tc netem shaping on UPF tunnel interfaces (fails if tc netem fails)."""
         from emulator.network_emulator import PROFILES
         assert profile in PROFILES, f"Unknown profile: {profile}"
-        lat, jit, loss, thr, q = PROFILES[profile]
-        log.info("[Open5GSBackend] %s -> profile=%s (loss=%.0f%%)", link_id, profile, loss * 100)
-        
-        # Apply physical RF shaping directly on the respective satellite tunnel (ogstun = LEO-1, ogstun2 = LEO-2)
-        if "LEO1" in link_id or link_id == "GW-LEO1":
-            self._tc_netem(UPF_TUN_IFACE, lat, jit, loss, thr)
-        elif "LEO2" in link_id or link_id == "GW-LEO2":
-            self._tc_netem(UPF_TUN_IFACE2, lat, jit, loss, thr)
+        lat, jit, loss, thr, _ = PROFILES[profile]
+        log.info("[Open5GSBackend] %s -> live tc netem profile=%s (loss=%.0f%%)", link_id, profile, loss * 100)
 
+        if "LEO1" in link_id or link_id == "GW-LEO1":
+            self._tc_netem(self._leo1_iface, lat, jit, loss, thr)
+        elif "LEO2" in link_id or link_id == "GW-LEO2":
+            self._tc_netem(self._leo2_iface, lat, jit, loss, thr)
+
+        # Re-probe real interface metrics immediately after applying tc netem
+        stats = self._probe_link(link_id)
         with self._lock:
-            self._injected[link_id] = profile
-            self._cache[link_id] = dict(
-                latency_ms=lat, jitter_ms=jit, loss=loss,
-                throughput_mbps=thr, queue_depth=q,
-            )
+            self._cache[link_id] = stats
 
     def set_profile_instant(self, link_id: str, profile: str):
         self.set_profile(link_id, profile)
@@ -273,34 +331,33 @@ class Open5GSBackend:
             time.sleep(self._probe_interval)
 
     def _probe_link(self, link_id: str) -> Dict:
-        cfg     = LINK_PROBE_MAP.get(link_id, {})
-        process = cfg.get("process", "")
-        target  = cfg.get("target", "")
-        netns   = cfg.get("netns", None)
+        cfg          = self._probe_map.get(link_id, {})
+        process      = cfg.get("process", "")
+        target       = cfg.get("target", "")
+        netns_target = cfg.get("netns_target", None)
+        netns        = cfg.get("netns", None)
 
-        # Preserve explicit testbed fault injection when Open5GS daemons are offline (degraded mode)
-        with self._lock:
-            injected = self._injected.get(link_id, "normal")
-            cached_injected = dict(self._cache.get(link_id, _BASELINE))
+        # If a dedicated network namespace (e.g. ue1) is active, probe via that namespace
+        if netns_target is not None:
+            ns_name, ns_ip = netns_target
+            try:
+                ns_chk = subprocess.run(["ip", "netns", "list"], capture_output=True, text=True, timeout=2)
+                if ns_name in ns_chk.stdout:
+                    netns, target = ns_name, ns_ip
+            except Exception:
+                pass
 
-        # Process liveness -> total blackout if daemon is down, unless degraded mode allowed
+        # Process liveness -> real blackout when core daemon is down
         if process and not _is_process_running(process):
-            if self.allow_degraded and injected != "normal":
-                return cached_injected
-            if not self.allow_degraded:
-                log.warning("[Open5GS] %s DOWN -> %s BLACKOUT", process, link_id)
-                return dict(_BLACKOUT)
+            log.error("[Open5GS] %s DOWN -> %s BLACKOUT", process, link_id)
+            return dict(_BLACKOUT)
 
-        # Ping for latency / loss
-        ping = {"latency_ms": 5.0, "jitter_ms": 0.5, "loss": 0.0}
-        if target:
-            res = _ping_probe(target, self.ping_count, netns=netns)
-            if res["loss"] < 1.0 or not self.allow_degraded:
-                ping = res
-            else:
-                ping = {"latency_ms": cached_injected["latency_ms"], "jitter_ms": cached_injected["jitter_ms"], "loss": cached_injected["loss"]}
+        # Real ping probe for latency / jitter / packet loss
+        if not target:
+            raise RuntimeError(f"No real probe target configured for {link_id}")
+        ping = _ping_probe(target, self.ping_count, netns=netns)
 
-        # Prometheus throughput / queue
+        # Real Prometheus throughput / queue (or UPF log byte counters)
         thr, qdep = _BASELINE["throughput_mbps"], _BASELINE["queue_depth"]
         if self.use_prometheus:
             prom = _read_prometheus(self.metrics_url)
@@ -312,7 +369,6 @@ class Open5GSBackend:
                 sessions = prom.get("fivegs_smfd_session_count", 0)
                 qdep = round(min(1.0, sessions / 10.0), 3)
 
-        # UPF log fallback for throughput
         if thr == _BASELINE["throughput_mbps"]:
             parsed = _parse_upf_throughput(os.path.join(O5GS_LOG_DIR, "upf.log"))
             if parsed is not None:
@@ -324,14 +380,10 @@ class Open5GSBackend:
         )
 
     def _tc_netem(self, iface: str, lat: float, jit: float, loss: float, thr: float):
-        """Apply tc netem on kernel interfaces to simulate real physical RF jamming."""
-        # Clean restoration
+        """Apply real tc netem on kernel interfaces; raise immediately on failure."""
         if loss <= 0.01 and lat <= 20.0:
-            try:
-                subprocess.run(["sudo", "tc", "qdisc", "del", "dev", iface, "root"], capture_output=True, timeout=3)
-                log.info("[Open5GS] tc netem cleared on %s", iface)
-            except Exception:
-                pass
+            subprocess.run(["sudo", "tc", "qdisc", "del", "dev", iface, "root"], capture_output=True, timeout=3)
+            log.info("[Open5GS] tc netem cleared on %s", iface)
             return
 
         cmd = [
@@ -340,10 +392,10 @@ class Open5GSBackend:
             "loss", f"{loss * 100:.1f}%", "rate", f"{max(thr, 0.1):.1f}mbit",
         ]
         try:
-            subprocess.run(cmd, check=True, timeout=5)
+            subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=5)
             log.info("[Open5GS] tc netem applied on %s: %s", iface, " ".join(cmd[5:]))
         except Exception as e:
-            log.warning("[Open5GS] tc netem failed on %s: %s", iface, e)
+            raise RuntimeError(f"Real tc netem execution failed on {iface}: {e}") from e
 
     def check_daemons(self) -> Dict[str, bool]:
         """Return liveness dictionary for all primary Open5GS daemons."""

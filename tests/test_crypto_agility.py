@@ -37,7 +37,7 @@ class TestHandshakeAndAead :
     @pytest .mark .parametrize ('suite',list (ca .SUITES .values ()))
     def test_handshake_yields_32_byte_key (self ,suite ):
         key ,ms ,real =ca .handshake (suite ,b't')
-        assert len (key )==32 and ms >=0 
+        assert len (key )==32 and ms >=0 and real 
 
     def test_hybrid_keys_differ_per_handshake(self):
         k1, _, _ = ca.handshake(ca.HYBRID_AES, b"t")

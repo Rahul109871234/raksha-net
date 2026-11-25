@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest ]
-        python-version: [ "3.10", "3.11", "3.12", "3.13" ]
+        os: [ ubuntu-latest ]
+        python-version: [ "3.11", "3.12" ]
 
     steps:
       - name: Checkout repository
@@ -26,10 +26,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: 'pip'
 
-      - name: Install dependencies
+      - name: Install native liboqs & ZeroMQ dependencies
         run: |
+          bash scripts/install_liboqs.sh
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pyzmq
 
       - name: Run Automated Test Suite
         run: |

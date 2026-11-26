@@ -433,7 +433,7 @@ def build_poster():
         ("RFC 9370-Style HKDF Hybrid", C_GOLD),
         ("ClaudIA 5GC All Tests PASS (100%)", colors.HexColor("#a78bfa")),
         ("MCP Server Group R (81 Tools)", colors.HexColor("#38bdf8")),
-        ("188.1 ms Pre-Armed Failover", colors.HexColor("#f472b6")),
+        ("Live 5G-SA: 149.9 ms Failover", colors.HexColor("#f472b6")),
         ("100k-gNB Sweep < 0.7 ms", colors.HexColor("#34d399")),
     ]
     step_w = badges_w / len(badge_items)
@@ -604,7 +604,7 @@ def build_poster():
 
     proto_table_data = [
         [Paragraph("<b>Protocol Layer</b>", style_table_header), Paragraph("<b>Implementation Stack</b>", style_table_header), Paragraph("<b>Interface Specification</b>", style_table_header), Paragraph("<b>Measured Latency</b>", style_table_header)],
-        [Paragraph("Rel-17 User Plane", style_table_cell_bold), Paragraph("Open5GS UPF / Linux TUN", style_table_cell), Paragraph("GTP-U Encapsulation (UDP 2152) over ogstun", style_table_cell), Paragraph("0.12 ms forwarding", style_table_cell_center)],
+        [Paragraph("Rel-17 Live 5G-SA", style_table_cell_bold), Paragraph("Open5GS + OCUDU + srsUE", style_table_cell), Paragraph("GTP-U (lo:2152) + Dual veth R1/R2 + ZMQ", style_table_cell), Paragraph("<b>149.9 ms</b> failover", style_table_cell_center)],
         [Paragraph("Rel-19 Agentic MCP", style_table_cell_bold), Paragraph("ClaudIA 5GC (Pure Go)", style_table_cell), Paragraph("JSON-RPC 2.0 Tool Group R (Tools 78–81)", style_table_cell), Paragraph("< 1 ms tool dispatch", style_table_cell_center)],
     ]
     t_proto = Table(proto_table_data, colWidths=[150, 175, 245, 125])
@@ -1000,7 +1000,7 @@ def build_poster():
         "Silicon Compatibility, Threat Scope & Emulation Limitations:",
         "• <b>Constant-Time Silicon Targets:</b> ChaCha20-Poly1305 and ML-KEM-768 NTT polynomial arithmetic are implemented in ANSI C and standard Go, targeting 32-bit ARM Cortex-M4 and 64-bit <b>Indian Shakti C-Class & C-DAC Vega RISC-V</b> processors without hardware AES accelerators. Local autonomous key management executes on-payload without satellite ground-station round-trips.<br/>"
         "• <b>Synthetic Testbed Generation:</b> Constellation modeled as Walker-Delta (72 &times; 30, 550 km, 8,640 laser ISLs) with Keplerian kinematics; 100,000 gNB fleet generated per 3GPP TR 38.901 urban topology across 8 clusters. ClaudIA 5GC exposes 81 Model Context Protocol (MCP) JSON-RPC 2.0 diagnostic tools.<br/>"
-        "• <b>Scientific Scope & Limitations:</b> All results represent trace-driven hardware-in-the-loop emulation and discrete-event simulation; physical over-the-air RF jamming on USRP B210 SDRs is scoped for Phase 3.",
+        "• <b>Scientific Scope & Limitations:</b> Constellation scale (2,160 sats / 100k gNBs) uses trace-driven emulation, while 5G-SA user-plane failover (<b>149.88 &plusmn; 11.61 ms</b>), <code>ML-KEM-768</code> rekeying (<b>0.749 &plusmn; 0.057 ms</b>), and E2E app recovery (<b>100%</b>, 5 seeds) run <b>live over Open5GS + OCUDU gNB + GNU Radio ZMQ + srsUE</b>; OTA USRP B210 SDRs are Phase 3.",
         border_color=C_HEADER_ACCENT,
         bg_color=colors.HexColor("#0f172a"),
         title_color=C_HEADER_ACCENT,
@@ -1010,13 +1010,12 @@ def build_poster():
 
     # High-contrast repository verification box
     card9.add_formula_box(
-        "CLAUDIA 5GC TESTBED VERIFICATION: 100% PASSING TEST RESULTS",
-        "<font color='#ffffff'><b>AI-Native 3GPP Rel-19 Pure-Go 5G Core Integration Verified:</b></font><br/>"
-        "<font color='#38bdf8'><b>All Unit, Cryptographic & NTN Failover Suites Passing 100% in ClaudIA 5GC</b></font><br/>"
-        "<font color='#4ade80'><b>ok  shared/crypto/pqc (PASS) &nbsp;|&nbsp; ok  shared/ntn (PASS) &nbsp;|&nbsp; ok  mcp/cmd/mcp (PASS)</b></font><br/>"
-        "• <b>PQC Crypto Suite (<code>shared/crypto/pqc</code>):</b> <code>TestMLKEM768RoundTrip</code> [PASS] · <code>TestRFC9370HybridKEXRoundTrip</code> [PASS] · <code>TestPacketShieldAEADAndAntiReplay</code> [PASS].<br/>"
-        "• <b>NTN Resilience Suite (<code>shared/ntn</code>):</b> <code>TestMegaScaleConstellationAndFleet</code> (2,160 Sats + 100k gNBs in 666.1 us) [PASS] · <code>TestCUSUMSequentialDetection</code> [PASS] · <code>TestHysteresisBarrierPreventsFlapping</code> [PASS].<br/>"
-        "• <b>Agentic Control (<code>mcp/cmd/mcp</code>):</b> MCP Server Group R (81 Tools) Verification [PASS] · <code>TestRiskGolden</code> [PASS].<br/>"
+        "LIVE 5G-SA MULTI-SEED + CLAUDIA 5GC VERIFICATION (100% PASS)",
+        "<font color='#ffffff'><b>Live 5G-SA Stack (Open5GS + OCUDU gNB + GNU Radio ZMQ + srsUE, 5 Seeds &times; 18 Ticks):</b></font><br/>"
+        "<font color='#38bdf8'><b>Failover: 149.88 &plusmn; 11.61 ms (95% CI &plusmn;10.18) &nbsp;|&nbsp; ML-KEM-768 Rekey: 0.749 &plusmn; 0.057 ms &nbsp;|&nbsp; PDR: 100% &rarr; 33.3% &rarr; 100%</b></font><br/>"
+        "<font color='#4ade80'><b>N3 GTP-U (lo:2152) + E2E App Probe (10.99.0.1:18080) + PQC Key Rotation Verified (5/5 Seeds)</b></font><br/>"
+        "• <b>ClaudIA 5GC (Rel-19 Pure-Go):</b> <code>shared/crypto/pqc</code> [PASS] · <code>shared/ntn</code> (2,160 Sats + 100k gNBs in 666.1 us) [PASS] · MCP Group R (81 Tools) [PASS].<br/>"
+        "• <b>Python Test Suite:</b> 59/59 automated unit &amp; integration tests passing (<code>liboqs-ML-KEM-768</code> + ZeroMQ).<br/>"
         "Author: G. Rahul Reddy · Dept. of Electronics & Communication Engineering, PDPM IIITDM Jabalpur · Contact: 24bec038@iiitdmj.ac.in",
         border_color=colors.HexColor("#4ade80"),
         bg_color=colors.HexColor("#0f172a"),

@@ -164,8 +164,10 @@ class UnifiedController:
 
         ntn_threat = link_anomalies.get(active_link, 0.0)
         active_loss = ntn_telemetry[active_link].loss if active_link in ntn_telemetry else 0.0
+        active_latency = ntn_telemetry[active_link].latency_ms if active_link in ntn_telemetry else 0.0
         alt_loss = ntn_telemetry[alt_link].loss if alt_link in ntn_telemetry else 0.0
         current_pdr = (1.0 - active_loss) * 100.0
+        service_verified = (active_loss < 0.08 and current_pdr >= 92.0 and active_latency < 500.0)
 
         if active_loss >= 0.15 and self._degradation_onset_tick is None:
             self._degradation_onset_tick = tick
@@ -237,7 +239,7 @@ class UnifiedController:
         if corrupted_cells > 0:
             status_notes.append(f"AICOP_GRAPHSAGE_VETOED_{corrupted_cells}_CELLS")
         if not status_notes:
-            status_notes.append("NOMINAL_OPERATIONS")
+            status_notes.append("NOMINAL_OPERATIONS" if service_verified else "AWAITING_DATA_PLANE_RECOVERY")
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 

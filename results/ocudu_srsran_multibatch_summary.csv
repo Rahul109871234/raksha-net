@@ -1,0 +1,6 @@
+seed,failover_ms,ml_kem_rekey_ms,pqc_key_rotated,pqc_aead_all_ok,baseline_pdr_pct,attack_min_pdr_pct,recovered_pdr_pct,e2e_recovery_tick,e2e_recovery_s,n3_gtp_in_delta,n3_gtp_out_delta,final_status
+42,164.705,0.7458,True,True,100.0,33.33,100.0,9,5.005,195,177,NOMINAL_OPERATIONS
+107,136.418,0.8266,True,True,100.0,0.0,100.0,11,8.001,208,191,NOMINAL_OPERATIONS
+211,158.993,0.7094,True,True,100.0,33.33,100.0,8,4.005,215,197,NOMINAL_OPERATIONS
+389,144.263,0.7785,True,True,100.0,33.33,100.0,7,3.003,208,192,NOMINAL_OPERATIONS
+523,145.013,0.6826,True,True,100.0,66.67,100.0,5,1.002,203,202,NOMINAL_OPERATIONS

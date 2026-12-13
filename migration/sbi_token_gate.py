@@ -87,8 +87,13 @@ def client_ctx(pki: Path, name: str) -> ssl.SSLContext:
 
 
 class H2Server:
-    def __init__(self, addr, ctx, handler):
+    """Small HTTP/2-over-mTLS server. Bounded: at most `max_conns` connections, a handshake timeout, an idle timeout,
+    a per-request body cap; a handler exception returns 500 instead of killing the connection."""
+
+    def __init__(self, addr, ctx, handler, max_conns=64, handshake_timeout=5.0, idle_timeout=30.0, max_body=1 << 20):
         self.ctx, self.handler = ctx, handler
+        self.slots = threading.BoundedSemaphore(max_conns)
+        self.hs_to, self.idle_to, self.max_body = handshake_timeout, idle_timeout, max_body
         self.ls = socket.socket(); self.ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.ls.bind(addr); self.ls.listen(32)
         threading.Thread(target=self._accept, daemon=True).start()
@@ -99,18 +104,27 @@ class H2Server:
                 raw, _ = self.ls.accept()
             except OSError:
                 return
+            if not self.slots.acquire(blocking=False):   # full: refuse instead of queuing a thread
+                raw.close(); continue
             threading.Thread(target=self._conn, args=(raw,), daemon=True).start()
 
+    def _reply(self, conn, sid, status, hdrs, body):
+        conn.send_headers(sid, [(":status", str(status)), *hdrs, ("content-length", str(len(body)))])
+        conn.send_data(sid, body, end_stream=True)
+
     def _conn(self, raw):
+        s = None
         try:
-            s = self.ctx.wrap_socket(raw, server_side=True)
-        except (ssl.SSLError, OSError):
-            raw.close(); return
-        peer = s.getpeercert(binary_form=True) or b""
-        conn = h2.connection.H2Connection(h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
-        conn.initiate_connection(); s.sendall(conn.data_to_send())
-        streams = {}
-        try:
+            raw.settimeout(self.hs_to)                    # slowloris / idle pre-auth sockets cannot pin a slot
+            try:
+                s = self.ctx.wrap_socket(raw, server_side=True)
+            except (ssl.SSLError, OSError):
+                raw.close(); return
+            s.settimeout(self.idle_to)
+            peer = s.getpeercert(binary_form=True) or b""
+            conn = h2.connection.H2Connection(h2.config.H2Configuration(client_side=False, header_encoding="utf-8"))
+            conn.initiate_connection(); s.sendall(conn.data_to_send())
+            streams = {}
             while True:
                 data = s.recv(65535)
                 if not data:
@@ -119,19 +133,31 @@ class H2Server:
                     if isinstance(ev, h2.events.RequestReceived):
                         streams[ev.stream_id] = {"h": dict(ev.headers), "b": b""}
                     elif isinstance(ev, h2.events.DataReceived):
-                        streams[ev.stream_id]["b"] += ev.data
+                        st = streams.get(ev.stream_id)
                         conn.acknowledge_received_data(len(ev.data), ev.stream_id)
+                        if st is not None:
+                            st["b"] += ev.data
+                            if len(st["b"]) > self.max_body:
+                                streams.pop(ev.stream_id)
+                                self._reply(conn, ev.stream_id, 413, [], b"")
                     elif isinstance(ev, h2.events.StreamEnded):
-                        req = streams.pop(ev.stream_id)
-                        status, hdrs, body = self.handler(req["h"], req["b"], peer)
-                        conn.send_headers(ev.stream_id, [(":status", str(status)), *hdrs,
-                                                         ("content-length", str(len(body)))])
-                        conn.send_data(ev.stream_id, body, end_stream=True)
+                        req = streams.pop(ev.stream_id, None)
+                        if req is None:
+                            continue
+                        try:
+                            status, hdrs, body = self.handler(req["h"], req["b"], peer)
+                        except Exception:  # noqa: BLE001  a bad request must not kill the connection
+                            status, hdrs, body = 500, [], b""
+                        self._reply(conn, ev.stream_id, status, hdrs, body)
                 s.sendall(conn.data_to_send())
         except (OSError, ssl.SSLError, h2.exceptions.ProtocolError):
             pass
         finally:
-            s.close()
+            try:
+                (s or raw).close()
+            except OSError:
+                pass
+            self.slots.release()
 
     def stop(self):
         self.ls.close()

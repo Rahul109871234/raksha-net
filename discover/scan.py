@@ -28,37 +28,80 @@ from cryptography import x509
 from discover.cbom import TLS_GROUP_NAMES, Cbom, sign_ml_dsa
 from discover.risk import finding, summarize
 
-PROBE_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "X25519", "secp256r1"]
+
+
+PROBE_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "X25519", "secp256r1", "secp384r1",
+                "X448", "ffdhe2048"]
+NO_SHARE = ("NO_SUITABLE_KEY_SHARE", "HANDSHAKE_FAILURE", "NO_SHARED_GROUP", "NO_SUITABLE_GROUP")
 
 
 def _ctx(pki: Path, groups: str, max_v=ssl.TLSVersion.TLSv1_3, min_v=ssl.TLSVersion.TLSv1_2,
-         client=("controller.chain.pem", "controller.key")):
+         client=("controller.chain.pem", "controller.key"), verify=True):
     c = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     c.minimum_version, c.maximum_version = min_v, max_v
     c.set_groups(groups)
     c.set_alpn_protocols(["h2"])
-    c.load_verify_locations(cafile=str(pki / "ca-bundle.pem"))
+    if verify:
+        c.load_verify_locations(cafile=str(pki / "ca-bundle.pem"))
+        crl = pki / "issuing.crl"
+        if crl.exists():                       # revocation is enforced like everywhere else in RAKSHA-NET
+            c.load_verify_locations(cafile=str(crl))
+            c.verify_flags |= ssl.VERIFY_CRL_CHECK_LEAF
+    else:                                       # group-acceptance probe: must not depend on the certificate
+        c.check_hostname = False
+        c.verify_mode = ssl.CERT_NONE
     c.load_cert_chain(str(pki / client[0]), str(pki / client[1]))
     return c
 
 
-def probe_sbi(ip: str, sni: str, pki: Path, port: int = 7777, client=("controller.chain.pem", "controller.key")) -> dict:
-    out = {"endpoint": f"{ip}:{port}", "sni": sni, "accepted_groups": [], "rejected_groups": []}
-    for g in PROBE_GROUPS:
+def _try(ip, port, ctx, sni, timeout=2.0, attempts=2):
+    """Returns ("ok", sslsock-info) | ("rejected", reason) | ("indeterminate", reason). Never raises."""
+    last = None
+    for _ in range(attempts):
         try:
-            with socket.create_connection((ip, port), timeout=2) as raw:
-                with _ctx(pki, g, client=client).wrap_socket(raw, server_hostname=sni) as s:
-                    out["accepted_groups"].append(TLS_GROUP_NAMES.get((s.group() or g).lower(), s.group()))
-                    out["tls_version"], out["cipher"] = s.version(), s.cipher()[0]
-                    out["chain_der"] = [c if isinstance(c, bytes) else c.public_bytes(ssl._ssl.ENCODING_DER)
-                                        for c in (s.get_verified_chain() or [])]  # 3.15 returns DER bytes
+            with socket.create_connection((ip, port), timeout=timeout) as raw:
+                with ctx.wrap_socket(raw, server_hostname=sni) as s:
+                    return "ok", {"group": s.group(), "version": s.version(), "cipher": s.cipher()[0],
+                                  "chain": [c if isinstance(c, bytes) else c.public_bytes(ssl._ssl.ENCODING_DER)
+                                            for c in (s.get_verified_chain() or [])]}
+        except ssl.SSLCertVerificationError as e:
+            return "cert_error", e.verify_message
         except ssl.SSLError as e:
+            r = (e.reason or str(e)).upper()
+            if any(k in r for k in NO_SHARE) or "VERSION" in r or "PROTOCOL" in r:
+                return "rejected", e.reason
+            last = e.reason or str(e)
+        except OSError as e:                    # timeout / reset: retry, then indeterminate (never "rejected")
+            last = str(e)
+    return "indeterminate", last
+
+
+def probe_sbi(ip: str, sni: str, pki: Path, port: int = 7777, client=("controller.chain.pem", "controller.key")) -> dict:
+    """Group acceptance is probed WITHOUT certificate verification (so a bad cert cannot hide an accepted classical
+    group), then identity is checked once WITH verification + CRL. Timeouts are 'indeterminate', never 'rejected'."""
+    out = {"endpoint": f"{ip}:{port}", "sni": sni, "accepted_groups": [], "rejected_groups": [],
+           "indeterminate_groups": []}
+    for g in PROBE_GROUPS:
+        st, info = _try(ip, port, _ctx(pki, g, client=client, verify=False), sni)
+        if st == "ok":
+            out["accepted_groups"].append(TLS_GROUP_NAMES.get((info["group"] or g).lower(), info["group"] or g))
+        elif st == "rejected":
             out["rejected_groups"].append(g)
-            out.setdefault("errors", {})[g] = e.reason
-        except OSError as e:
-            out["unreachable"] = str(e)
-            break
-    if not out["accepted_groups"] and "unreachable" not in out:
+            out.setdefault("errors", {})[g] = info
+        else:
+            out["indeterminate_groups"].append(g)
+            out.setdefault("errors", {})[g] = info
+    if out["accepted_groups"]:
+        st, info = _try(ip, port, _ctx(pki, ":".join(PROBE_GROUPS[:3] + PROBE_GROUPS[3:5]), client=client), sni)
+        if st == "ok":
+            out["tls_version"], out["cipher"], out["chain_der"] = info["version"], info["cipher"], info["chain"]
+            out["identity_verified"] = True
+        else:
+            out["identity_verified"] = False
+            out["identity_error"] = info
+    elif len(out["indeterminate_groups"]) == len(PROBE_GROUPS):
+        out["unreachable"] = (out.get("errors") or {}).get(PROBE_GROUPS[0])
+    if not out["accepted_groups"]:
         try:  # cleartext HTTP/2 prior knowledge?
             with socket.create_connection((ip, port), timeout=2) as s:
                 s.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + b"\x00\x00\x00\x04\x00\x00\x00\x00\x00")
@@ -66,12 +109,9 @@ def probe_sbi(ip: str, sni: str, pki: Path, port: int = 7777, client=("controlle
                     out["cleartext_http2"] = True
         except OSError:
             pass
-    try:
-        with socket.create_connection((ip, port), timeout=2) as raw:
-            with _ctx(pki, "X25519:secp256r1", max_v=ssl.TLSVersion.TLSv1_2, client=client).wrap_socket(raw, server_hostname=sni):
-                out["tls12_accepted"] = True
-    except (ssl.SSLError, OSError):
-        out["tls12_accepted"] = False
+    st, _ = _try(ip, port, _ctx(pki, "X25519:secp256r1", max_v=ssl.TLSVersion.TLSv1_2, client=client, verify=False), sni)
+    out["tls12_accepted"] = {"ok": True, "rejected": False}.get(st)      # None = could not determine
+    out["complete"] = not out["indeterminate_groups"] and out["tls12_accepted"] is not None
     return out
 
 
@@ -94,12 +134,19 @@ def run(topology: Path, profile: str, run_dir: Path, pki: Path, out: Path, ue_su
             continue
         if not p["accepted_groups"]:
             unknowns.append(f"SBI {nf}: not reachable or refused all probes ({p.get('unreachable') or p.get('errors')})")
+            F.append(finding("sbi", ref, "unobservable", f"{nf}: no successful probe"))
             continue
+        if not p.get("complete"):
+            F.append(finding("sbi", ref, "unobservable", f"{nf}: indeterminate {p['indeterminate_groups']}"
+                             f"{'' if p['tls12_accepted'] is not None else ' + TLS1.2'}"))
+        if p.get("identity_verified") is False:
+            F.append(finding("sbi", ref, "identity_failure", f"{nf}: {p.get('identity_error')}"))
         certs = [x509.load_der_x509_certificate(d) for d in p.get("chain_der", [])]
         sig = certs[0].signature_algorithm_oid._name if certs else "?"
         sig = {"ecdsa-with-SHA256": "ECDSA-P256", "ecdsa-with-SHA384": "ECDSA-P384"}.get(sig, sig)
         cb.protocol(ref, f"SBI {nf} TLS", "tls", p.get("tls_version", "?").replace("TLSv", ""), [p.get("cipher", "?")],
-                    p["accepted_groups"] + ["AES-256-GCM" if "AES_256" in p.get("cipher", "") else "AES-128-GCM", sig],
+                    p["accepted_groups"] + [{"AES_256": "AES-256-GCM", "AES_128": "AES-128-GCM", "CHACHA20": "ChaCha20-Poly1305"}.get(
+                        next((k for k in ("AES_256", "AES_128", "CHACHA20") if k in p.get("cipher", "")), ""), "unknown"), sig],
                     {"interface": "sbi", "nf": nf, "accepted-groups": " ".join(p["accepted_groups"]),
                      "tls12-accepted": p["tls12_accepted"]})
         for c in certs:

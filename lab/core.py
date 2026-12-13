@@ -67,6 +67,8 @@ class CoreLab:
         self.pki = (ROOT / self.prof["pki"]) if self.prof.get("pki") else P["PKI"]   # e.g. pki/out-ecdsa baseline
         self.db_ns = self.t.get("db_ns", "core")
         self.wan_delay_ms = self.t.get("wan", {}).get("delay_ms", 0)
+        # --core-only: no AMF and no RAN (e.g. host without kernel SCTP). Exercises SBI, CAF, tokens, Discover, N4.
+        self.core_only = False
         self.out = out / profile
         self.run = work / profile
         if self.run.exists():
@@ -240,7 +242,7 @@ class CoreLab:
         cfg.write_text(configs.dump(configs.open5gs_config(self.t, "upf", self.prof, self.pki, self.run, etc)))
         self._start("upf", "upf", [self._nf_bin("upf"), "-c", cfg], env)
         time.sleep(0.5)
-        for nf in self.t["start_order"]:
+        for nf in [n for n in self.t["start_order"] if not (self.core_only and n == "amf")]:
             cfg = self.run / "cfg" / f"{nf}.yaml"
             cfg.write_text(configs.dump(configs.open5gs_config(self.t, nf, self.prof, self.pki, self.run, etc)))
             self._start(nf_ns(self.t, nf), nf, [self._nf_bin(nf), "-c", cfg], env)
@@ -248,9 +250,10 @@ class CoreLab:
             if nf == "nrf" and self.prof["sbi_tls"] and "raksha_nf" in self.t:
                 self._start_caf()
         self.mark("core_started")
-        ok = self._wait_log("smf", "PFCP associated", 15) and self._wait_log("amf", "NF registered", 15)
+        ok = self._wait_log("smf", "PFCP associated", 15) and (self.core_only or self._wait_log("amf", "NF registered", 15))
         self.mark("core_ready")
-        regs = {nf: "NF registered" in self._log(nf) for nf in self.t["start_order"] if nf != "nrf"}
+        regs = {nf: "NF registered" in self._log(nf) for nf in self.t["start_order"]
+                if nf != "nrf" and not (self.core_only and nf == "amf")}
         self.R["nf_registered_with_nrf"] = regs
         self.R["pfcp_associated"] = "PFCP associated" in self._log("smf")
         nrf_pid = next(p.pid for n, p in self.procs if n == "nrf")
@@ -296,7 +299,45 @@ class CoreLab:
                          "nfs_assessed": len(st["nfs"]), "compliant": st["compliant"], "violations": st["violations"],
                          "verdicts": {x["nfType"]: x["verdict"] for x in st["nfs"]},
                          "assessed_via_notification": sum(1 for x in st["nfs"] if x["source"].startswith("notify")),
+                         "indeterminate": st.get("indeterminate"),
                          "audit_chain_valid": ev["chain_valid"]}
+
+    def caf_authz_test(self):
+        """Negative tests on the CAF's own API: a non-NRF NF certificate may not post notifications (SSRF / state
+        forgery) and may not read the crypto state; the revoked NRF certificate is refused at TLS."""
+        if not (self.prof["sbi_tls"] and "raksha_nf" in self.t):
+            return
+        d, ns = self.t["domain"], self.t["raksha_nf"].get("ns", "core")
+        env = dict(os.environ, LD_LIBRARY_PATH=f"{P['OSSL_LIB']}:{P['CURL_BIN'].parent.parent}/lib")
+        url = f"https://raksha.{d}:7777/nraksha-cas/v1"
+        evil = json.dumps({"event": "NF_REGISTERED", "nfInstanceUri": "https://x/nnrf-nfm/v1/nf-instances/"
+                           "11111111-2222-3333-4444-555555555555",
+                           "nfProfile": {"nfInstanceId": "11111111-2222-3333-4444-555555555555", "nfType": "AMF",
+                                         "ipv4Addresses": ["10.100.0.1"]}})
+
+        def call(cert, method, path, data=None):
+            a = [P["CURL_BIN"], "-s", "--http2", "-o", "/dev/null", "-w", "%{http_code}", "--cacert",
+                 self.pki / "ca-bundle.pem", "--cert", self.pki / f"{cert}.chain.pem", "--key", self.pki / f"{cert}.key",
+                 "-X", method, f"{url}{path}"]
+            if data:
+                a += ["-H", "content-type: application/json", "-d", data]
+            return nsx(ns, *a, check=False, env=env).stdout.strip()
+        before = json.loads(nsx(ns, P["CURL_BIN"], "-s", "--http2", "--cacert", self.pki / "ca-bundle.pem", "--cert",
+                                self.pki / "controller.chain.pem", "--key", self.pki / "controller.key",
+                                f"{url}/events", check=False, env=env).stdout or "{}").get("events", [])
+        r = {"gnb_notify": call("gnb", "POST", "/nf-status-notify", evil),
+             "amf_read_state": call("amf", "GET", "/crypto-state"),
+             "revoked_nrf_notify": call("nrf-revoked", "POST", "/nf-status-notify", evil),
+             "controller_read_state": call("controller", "GET", "/crypto-state")}
+        time.sleep(1.0)
+        after = json.loads(nsx(ns, P["CURL_BIN"], "-s", "--http2", "--cacert", self.pki / "ca-bundle.pem", "--cert",
+                               self.pki / "controller.chain.pem", "--key", self.pki / "controller.key",
+                               f"{url}/events", check=False, env=env).stdout or "{}").get("events", [])
+        new = after[len(before):] if len(after) >= len(before) else after
+        r["probes_triggered_by_forged_notify"] = sum(1 for e in new if e["kind"] in ("nf_crypto_assessed",
+                                                                                     "nf_profile_unavailable")
+                                                     and e.get("nfInstanceId", "").startswith("11111111"))
+        self.R["caf_authz"] = r
 
     def _log(self, name):
         f = self.run / "logs" / f"{name}.log"
@@ -400,7 +441,7 @@ class CoreLab:
             so_hex = sh(sys.executable, "-W", "ignore", "-m", "migration.pq_suci", "conceal", "--dir", hn,
                         "--msin", self.t["subscriber"]["imsi"][5:], check=False, cwd=ROOT).stdout.strip().splitlines()[-1]
             suci = f"suci-0-{self.t['plmn']['mcc']}-{self.t['plmn']['mnc']}-0000-12-{self.t['suci']['hn_key_id']}-{so_hex}"
-            body = json.dumps({"servingNetworkName": f"5G:mnc0{self.t['plmn']['mnc']}.mcc{self.t['plmn']['mcc']}.3gppnetwork.org",
+            body = json.dumps({"servingNetworkName": f"5G:mnc{str(self.t['plmn']['mnc']).zfill(3)}.mcc{self.t['plmn']['mcc']}.3gppnetwork.org",
                                "ausfInstanceId": "00000000-0000-4000-8000-000000000001"})
             curl = P["CURL_BIN"]
             r3 = nsx(nf_ns(self.t, "udm"), curl, "-s", "--http2-prior-knowledge" if not self.prof["sbi_tls"] else "--http2",
@@ -580,6 +621,13 @@ class CoreLab:
         if self.prof.get("token_gate"):
             checks["pq_token_gate_all_cases"] = self.R.get("token_gate", {}).get("all_passed", False)
         checks["discover_cbom_generated"] = "quantum_readiness_score" in self.R.get("discover", {})
+        checks["no_step_errors"] = not self.R.get("step_errors")
+        if "caf_authz" in self.R:
+            a = self.R["caf_authz"]
+            checks["caf_rejects_unauthorised_callers"] = (a["gnb_notify"] == "403" and a["amf_read_state"] == "403"
+                                                          and a["revoked_nrf_notify"] in ("000", "403")
+                                                          and a["controller_read_state"] == "200"
+                                                          and a["probes_triggered_by_forged_notify"] == 0)
         if "caf" in self.R:
             c = self.R["caf"]
             checks["raksha_caf_registered_and_notified"] = (c.get("nrf_register_status") in (200, 201)
@@ -587,10 +635,17 @@ class CoreLab:
             expect = set(self.prof.get("expect_caf_violations", []))
             if self.prof.get("open5gs") == "patched" and expect:   # negative control: exactly the injected NFs
                 flagged = {k for k, v in c.get("verdicts", {}).items() if v.startswith("violation")}
-                checks["raksha_caf_flags_exactly_injected_violations"] = c.get("nfs_assessed", 0) >= 8 and flagged == expect
+                others_ok = all(v == "compliant" for k, v in c.get("verdicts", {}).items() if k not in expect)
+                checks["raksha_caf_flags_exactly_injected_violations"] = (c.get("nfs_assessed", 0) >= (7 if self.core_only else 8) and flagged == expect
+                                                                         and others_ok)
             elif self.prof.get("open5gs") == "patched":   # packaged Open5GS cannot allow-list the CAF (see raksha_nf/caf.py)
-                checks["raksha_caf_all_nfs_compliant"] = (c.get("nfs_assessed", 0) >= 8 and c.get("violations") == 0
+                checks["raksha_caf_all_nfs_compliant"] = (c.get("nfs_assessed", 0) >= (7 if self.core_only else 8) and c.get("violations") == 0
                                                           and c.get("compliant") == c.get("nfs_assessed"))
+        if self.core_only:   # no AMF/RAN/UE: user-plane, N2/N3 traffic and RAN checks are not applicable
+            for k in [k for k in checks if k in ("ue_registered", "pdu_session", "user_plane_ping",
+                      "n2_esp_only", "n3_esp_only", "fail_closed_no_delivery_no_leak",
+                      "ran_survives_sa_loss_and_recovers") or k.startswith("suci_")]:
+                checks.pop(k)
         self.R["checks"] = checks
         self.R["pass"] = all(checks.values())
         # copy artefacts
@@ -614,18 +669,38 @@ class CoreLab:
         return self.R
 
     def run_all(self):
+        """Every step is isolated: an exception is recorded as a failed step (and fails the run), never skips the
+        evidence of the steps that did run, and never aborts later profiles."""
+        import traceback
+        self.R["step_errors"] = {}
+
+        def step(name, fn):
+            try:
+                return fn()
+            except Exception:  # noqa: BLE001
+                self.R["step_errors"][name] = traceback.format_exc()[-1500:]
+                return False
         try:
-            self.net_up(); self.capture_start(); self.ipsec_up()
-            if self.core_up() and self.ran_up():
-                self.user_plane()
-                self.suci_evidence()
-                self.token_gate_test()
-                self.caf_evidence()
-                self.discover_scan()
-                self.fail_closed_test()
+            for name, fn in (("net_up", self.net_up), ("capture_start", self.capture_start), ("ipsec_up", self.ipsec_up)):
+                step(name, fn)
+            if self.core_only:
+                self.R["mode"] = "core-only (no AMF, no RAN, no UE)"
+                if step("core_up", self.core_up):
+                    for name in ("token_gate_test", "caf_evidence", "caf_authz_test", "discover_scan"):
+                        step(name, getattr(self, name))
+            elif step("core_up", self.core_up) and step("ran_up", self.ran_up):
+                for name in ("user_plane", "suci_evidence", "token_gate_test", "caf_evidence", "caf_authz_test",
+                             "discover_scan", "fail_closed_test"):
+                    step(name, getattr(self, name))
         finally:
-            self.down()
-        return self.evidence()
+            step("down", self.down)
+        try:
+            return self.evidence()
+        except Exception:  # noqa: BLE001
+            self.R.setdefault("step_errors", {})["evidence"] = traceback.format_exc()[-1500:]
+            self.R["checks"] = {"evidence_collected": False}; self.R["pass"] = False
+            (self.out / "summary.json").write_text(json.dumps(self.R, indent=2, default=str))
+            return self.R
 
 
 def _median(xs):
@@ -641,6 +716,7 @@ def main():
     ap.add_argument("--topology", default=str(ROOT / "lab/topology.yaml"))
     ap.add_argument("--out", default=str(ROOT / "results/e2e"))
     ap.add_argument("--wan-delay-ms", type=float, help="override topology wan.delay_ms (one-way, each direction)")
+    ap.add_argument("--core-only", action="store_true", help="no AMF / RAN / UE (host without kernel SCTP)")
     a = ap.parse_args()
     profiles = ["plain", "classical", "pq", "pq-native", "pq-suci"] if a.profile == "all" else [a.profile]
     if a.profiles:
@@ -652,6 +728,7 @@ def main():
         lab = CoreLab(Path(a.topology), p, Path(a.out))
         if a.wan_delay_ms is not None:
             lab.wan_delay_ms = a.wan_delay_ms
+        lab.core_only = a.core_only
         R = lab.run_all()  # artefacts of the last run are kept
         R["wan_delay_ms"] = lab.wan_delay_ms
         by[p].append(R)

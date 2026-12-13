@@ -39,3 +39,29 @@ def test_summary_orders_by_priority_and_scores():
     s = summarize([finding("n4", "a", "pq_hybrid", ""), finding("suci", "b", "null_suci", "")])
     assert s["findings"][0]["interface"] == "suci" and s["quantum_readiness_score"] == 0.0
     assert summarize([finding("n4", "a", "pq_hybrid", "")])["quantum_readiness_score"] == 97.0
+
+
+def test_probe_timeout_is_indeterminate_not_rejected(monkeypatch):
+    """bug-hunt #2: a timeout on one group used to stop probing and the untried groups read as 'not accepted'."""
+    import ssl
+    if not hasattr(ssl.SSLContext, "set_groups"):
+        pytest.skip("needs Python >= 3.15 on OpenSSL >= 3.5")
+    from pathlib import Path
+    import discover.scan as sc
+    pki = Path(__file__).resolve().parents[1] / "pki" / "out"
+    if not (pki / "controller.key").exists():
+        pytest.skip("needs pki/out")
+    calls = []
+
+    def fake_try(ip, port, ctx, sni, timeout=2.0, attempts=2):
+        calls.append(1)
+        n = len(calls)                                   # probes follow PROBE_GROUPS order
+        if n == 1:
+            return "indeterminate", "timed out"
+        if n <= len(sc.PROBE_GROUPS) and sc.PROBE_GROUPS[n - 1] == "X25519":
+            return "ok", {"group": "x25519", "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "chain": []}
+        return "rejected", "NO_SUITABLE_KEY_SHARE"
+    monkeypatch.setattr(sc, "_try", fake_try)
+    p = sc.probe_sbi("127.0.0.1", "x", pki)
+    assert len(calls) >= len(sc.PROBE_GROUPS)          # kept probing after the timeout
+    assert "X25519" in p["accepted_groups"] and p["complete"] is False and p["indeterminate_groups"]

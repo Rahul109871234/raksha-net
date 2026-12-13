@@ -27,6 +27,7 @@ ALGS = {
     "ES256":             ("signature", 0, 128, "1.2.840.10045.4.3.2", True, ["sign", "verify"]),
     "AES-256-GCM":       ("ae", 5, 256, "2.16.840.1.101.3.4.1.46", False, ["encrypt", "decrypt"]),
     "AES-128-GCM":       ("ae", 1, 128, "2.16.840.1.101.3.4.1.6", False, ["encrypt", "decrypt"]),
+    "ChaCha20-Poly1305": ("ae", 1, 256, None, False, ["encrypt", "decrypt"]),
     "AES-128-CTR":       ("block-cipher", 1, 128, None, False, ["encrypt", "decrypt"]),
     "HMAC-SHA256":       ("mac", 1, 128, "1.2.840.113549.2.9", False, ["tag"]),
     "SHA-384":           ("hash", 2, 192, "2.16.840.1.101.3.4.2.2", False, ["digest"]),

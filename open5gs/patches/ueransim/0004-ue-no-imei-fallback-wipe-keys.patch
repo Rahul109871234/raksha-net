@@ -1,0 +1,59 @@
+From 794055048cd568004373f20cab7737813952e7fd Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 12:25:05 +0530
+Subject: [PATCH] ue: fail closed instead of falling back to IMEI when SUCI
+ concealment fails; wipe key material
+
+If a protection scheme is configured but SUCI generation fails, getOrGeneratePreferredId() used to fall back to the
+IMEI, sending a permanent identifier in clear. Return NO_IDENTITY instead. Also wipe the Profile A seed with
+OQS_MEM_cleanse (a dead memset can be elided) and wipe RAKSHA-H1 secrets on the low-order-key early return.
+---
+ src/ue/nas/mm/identity.cpp | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/src/ue/nas/mm/identity.cpp b/src/ue/nas/mm/identity.cpp
+index a9d5b774..f8082d96 100644
+--- a/src/ue/nas/mm/identity.cpp
++++ b/src/ue/nas/mm/identity.cpp
+@@ -176,7 +176,7 @@ std::string NasMm::generateSUCIProfileA(const std::string &imsi, const OctetStri
+         return {};
+     }
+     OctetString randomSeed = OctetString::FromArray(seedBytes, sizeof(seedBytes));
+-    memset(seedBytes, 0, sizeof(seedBytes));
++    OQS_MEM_cleanse(seedBytes, sizeof(seedBytes));   // not memset: the compiler may elide a dead store
+     uint8_t privateKey[X25519_KEY_SIZE];
+     uint8_t publicKey[X25519_KEY_SIZE];
+     compact_x25519_keygen(privateKey, publicKey, randomSeed.data());
+@@ -274,6 +274,17 @@ nas::IE5gsMobileIdentity NasMm::getOrGeneratePreferredId()
+     {
+         return suci;
+     }
++    else if (m_base->config->supi.has_value() && m_base->config->protectionScheme != 0)
++    {
++        // A SUPI is configured with a protection scheme, but concealment failed (no CSPRNG, bad home-network key).
++        // Falling back to IMEI would send a permanent identifier in clear and silently defeat the configured
++        // protection: fail closed instead.
++        m_logger->err("SUCI generation failed and protection scheme %d is configured: not registering with IMEI",
++                      m_base->config->protectionScheme);
++        nas::IE5gsMobileIdentity res{};
++        res.type = nas::EIdentityType::NO_IDENTITY;
++        return res;
++    }
+     else if (m_base->config->imei.has_value())
+     {
+         nas::IE5gsMobileIdentity res{};
+@@ -324,7 +335,11 @@ std::string NasMm::generateSUCIRakshaH1(const std::string &imsiPart, const Octet
+     compact_x25519_shared(z, ePriv, hnPublicKey.data());
+     static const uint8_t zero[X25519_KEY_SIZE] = {0};
+     if (memcmp(z, zero, X) == 0)  // low-order home-network key: refuse
++    {
++        OQS_MEM_cleanse(z, sizeof(z));
++        OQS_MEM_cleanse(ePriv, sizeof(ePriv));
+         return {};
++    }
+     // SharedInfo = label || E || C || pk_x ; the scheme output is E || C (bytes L .. L+X+C of info)
+     std::vector<uint8_t> info(L + X + C + X);
+     memcpy(info.data(), label, L);
+-- 
+2.34.1
+

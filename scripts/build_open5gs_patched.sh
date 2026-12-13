@@ -5,6 +5,7 @@
 #   PREFIX=~/o5pq SRC=~/src DEVROOT=~/devroot bash scripts/build_open5gs_patched.sh
 # Needs (from scripts/setup_lab_env.sh): ~/ossl35, ~/_oqs, ~/curl35 (built below if missing), meson+ninja (pip).
 set -euo pipefail
+trap 'echo "build_open5gs_patched.sh: FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 PREFIX=${PREFIX:-$HOME/o5pq}; SRC=${SRC:-$HOME/src}; DEVROOT=${DEVROOT:-$HOME/devroot}
 OSSL=${OSSL:-$HOME/ossl35}; OQS=${OQS:-$HOME/_oqs}; CURL35=${CURL35:-$HOME/curl35}
@@ -78,4 +79,5 @@ cd "$O5"
    -Dc_link_args="-L$DEVROOT/usr/lib/x86_64-linux-gnu -Wl,-rpath,$RP" >/dev/null
 ninja -C build -j"$(nproc)" >/dev/null
 ninja -C build install >/dev/null
-echo "patched Open5GS: $(LD_LIBRARY_PATH= "$PREFIX/bin/open5gs-nrfd" -v | head -1) -> $PREFIX"
+V=$(LD_LIBRARY_PATH= "$PREFIX/bin/open5gs-nrfd" -v | sed -n 1p)
+echo "patched Open5GS: $V -> $PREFIX"

@@ -4,6 +4,7 @@
 #
 #   OUT=~/ueransim-pq SRC=~/src bash scripts/build_ueransim_pq.sh
 set -euo pipefail
+trap 'echo "build_ueransim_pq.sh: FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$HOME/ueransim-pq}; SRC=${SRC:-$HOME/src}; OQS=${OQS:-$HOME/_oqs}; SCTP=${SCTP:-$HOME/o5gs/usr}
 BASE=${UERANSIM_BASE:-e22e057}

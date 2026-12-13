@@ -3,6 +3,7 @@
 #   bash scripts/fetch_open5gs.sh ~/o5gs
 # On a normal machine you can instead: sudo add-apt-repository ppa:open5gs/latest && sudo apt install open5gs
 set -euo pipefail
+trap 'echo "fetch_open5gs.sh: FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 DEST=${1:-$HOME/o5gs}
 W=$(mktemp -d); cd "$W"
 U=http://archive.ubuntu.com/ubuntu/dists

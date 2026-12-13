@@ -14,6 +14,7 @@
 #   ~/mongo       MongoDB 7.0 server (UDR / PCF subscriber store)
 #   ~/ueransim    UERANSIM gNB + UE simulator
 set -euo pipefail
+trap 'echo "setup_lab_env.sh: FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 J=$(nproc); SRC=${SRC:-$HOME/src}; mkdir -p "$SRC"
 pip install --user --break-system-packages cmake ninja >/dev/null; export PATH=$HOME/.local/bin:$PATH
 
@@ -78,7 +79,10 @@ fi
 # 7. MongoDB 7.0 server (official apt repo package, extracted)
 if [ ! -x "$HOME/mongo/usr/bin/mongod" ]; then
   M=https://repo.mongodb.org/apt/ubuntu/dists/jammy/mongodb-org/7.0/multiverse/binary-amd64
-  F=$(curl -fsSL "$M/Packages.gz" | gunzip | awk '/^Package: mongodb-org-server$/{f=1} f&&/^Filename:/{print $2; exit}')
+  # no early-exit in the pipeline: with pipefail, awk's 'exit' SIGPIPEs gunzip and aborts the script silently
+  curl -fsSL -o "$SRC/mongo-Packages.gz" "$M/Packages.gz"
+  F=$(gunzip -c "$SRC/mongo-Packages.gz" | awk '/^Package: mongodb-org-server$/{f=1} f&&/^Filename:/{print $2; f=0}' | sort -V | sed -n '$p')   # newest version
+  [ -n "$F" ] || { echo "setup: mongodb-org-server not found in $M" >&2; exit 1; }
   curl -fsSL -o "$SRC/mongo.deb" "https://repo.mongodb.org/apt/ubuntu/$F"; mkdir -p "$HOME/mongo"; dpkg -x "$SRC/mongo.deb" "$HOME/mongo"
 fi
 

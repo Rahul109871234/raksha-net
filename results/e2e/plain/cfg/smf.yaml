@@ -1,0 +1,30 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/plain/logs/smf.log
+  level: info
+global:
+  max:
+    ue: 64
+smf:
+  sbi:
+    server:
+    - address: 127.0.0.4
+      port: 7777
+    client:
+      nrf:
+      - uri: http://127.0.0.10:7777
+  pfcp:
+    server:
+    - address: 10.10.4.4
+    client:
+      upf:
+      - address: 10.10.4.2
+  gtpu:
+    server:
+    - address: 10.10.4.4
+  session:
+  - subnet: 10.45.0.0/16
+    gateway: 10.45.0.1
+  dns:
+  - 8.8.8.8
+  mtu: 1400

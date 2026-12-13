@@ -1,0 +1,12 @@
+{"t": 1797101623.6267605, "nf": "ausf", "event": "tls_established", "group": "x25519", "profile": "CLASSICAL_X25519", "sigalg": "mldsa65", "alpn": "h2", "chain_depth": 3, "handshake_ms": 19.641}
+{"t": 1797101623.7074516, "nf": "udm", "event": "tls_established", "group": "x25519", "profile": "CLASSICAL_X25519", "sigalg": "mldsa65", "alpn": "h2", "chain_depth": 3, "handshake_ms": 22.371}
+{"t": 1797101623.7129607, "nf": "nssf", "event": "tls_established", "group": "x25519", "profile": "CLASSICAL_X25519", "sigalg": "mldsa65", "alpn": "h2", "chain_depth": 3, "handshake_ms": 3.177}
+{"t": 1797101623.7588134, "nf": "bsf", "event": "tls_established", "group": "x25519", "profile": "CLASSICAL_X25519", "sigalg": "mldsa65", "alpn": "h2", "chain_depth": 3, "handshake_ms": 2.871}
+{"t": 1797101634.1910193, "nf": "ausf", "event": "first_exchange", "first_response_ms": 0.308}
+{"t": 1797101634.1916327, "nf": "nssf", "event": "first_exchange", "first_response_ms": 0.313}
+{"t": 1797101634.192426, "nf": "bsf", "event": "first_exchange", "first_response_ms": 34.227}
+{"t": 1797101634.1913414, "nf": "udm", "event": "first_exchange", "first_response_ms": 0.381}
+{"t": 1797101634.2127357, "nf": "bsf", "event": "tls_rejected", "code": "HANDSHAKE_FAILED", "detail": "[Errno 111] Connection refused"}
+{"t": 1797101634.2197328, "nf": "udm", "event": "tls_rejected", "code": "HANDSHAKE_FAILED", "detail": "[Errno 111] Connection refused"}
+{"t": 1797101634.2140472, "nf": "ausf", "event": "tls_rejected", "code": "HANDSHAKE_FAILED", "detail": "[Errno 111] Connection refused"}
+{"t": 1797101634.2180421, "nf": "nssf", "event": "tls_rejected", "code": "HANDSHAKE_FAILED", "detail": "[Errno 111] Connection refused"}

@@ -24,3 +24,8 @@ results/ci_smoke.csv
 # System files
 .DS_Store
 Thumbs.db
+pki/out/
+pki/out-ecdsa/
+__pycache__/
+*.pyc
+.pytest_cache/

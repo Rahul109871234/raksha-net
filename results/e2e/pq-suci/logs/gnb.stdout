@@ -1,0 +1,13 @@
+UERANSIM v3.4.0
+[2026-12-13 03:32:29.922] [sctp] [info] Trying to establish SCTP connection... (10.10.1.5:38412)
+[2026-12-13 03:32:29.925] [sctp] [info] SCTP connection established (10.10.1.5:38412)
+[2026-12-13 03:32:29.925] [sctp] [debug] SCTP association setup ascId[247]
+[2026-12-13 03:32:29.925] [ngap] [debug] Sending NG Setup Request
+[2026-12-13 03:32:29.933] [ngap] [debug] NG Setup Response received
+[2026-12-13 03:32:29.933] [ngap] [info] NG Setup procedure is successful
+[2026-12-13 03:32:30.038] [rrc] [debug] UE[1] new signal detected
+[2026-12-13 03:32:30.049] [rrc] [info] RRC Setup for UE[1]
+[2026-12-13 03:32:30.050] [ngap] [debug] Initial NAS message received from UE[1]
+[2026-12-13 03:32:30.254] [ngap] [debug] Initial Context Setup Request received
+[2026-12-13 03:32:30.702] [ngap] [info] PDU session resource(s) setup for UE[1] count[1]
+[udp] datagram dropped by kernel (Operation not permitted), total 1

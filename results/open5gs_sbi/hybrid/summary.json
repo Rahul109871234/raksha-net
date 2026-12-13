@@ -1,0 +1,52 @@
+{
+  "mode": "hybrid",
+  "policy_groups": "X25519MLKEM768",
+  "open5gs": "Open5GS v2.8.0",
+  "nrf_loaded_libraries": [
+    "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+    "/sessions/awesome-confident-allen1f9221/raksha_groups_shim.so"
+  ],
+  "shim_log": [
+    "[raksha-shim] SBI groups requested by application: \"P-256\" -> policy: \"X25519MLKEM768\""
+  ],
+  "nf_registered_via_sidecar": {
+    "ausf": true,
+    "udm": true,
+    "nssf": true,
+    "bsf": true
+  },
+  "sidecar_tls_sessions": 4,
+  "sidecar_groups_seen": [
+    "X25519MLKEM768"
+  ],
+  "sidecar_sigalgs_seen": [
+    "mldsa65"
+  ],
+  "nf_startup_handshake_ms_median": 30.051,
+  "bench_handshakes": 200,
+  "bench_handshake_ms": {
+    "median": 6.847,
+    "p95": 10.731
+  },
+  "first_response_ms_median": 0.375,
+  "pcap_packets": 3913,
+  "pcap_tls_flows": 207,
+  "pcap_selected_groups": [
+    "X25519MLKEM768"
+  ],
+  "pcap_keyshare_bytes": [
+    [
+      1216,
+      1120
+    ]
+  ],
+  "negative_tests": {
+    "off_policy_group_refused": true,
+    "off_policy_detail": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+    "client_without_cert_refused": true,
+    "no_cert_detail": "TLSV13_ALERT_CERTIFICATE_REQUIRED",
+    "revoked_nrf_cert_refused": true,
+    "revoked_detail": "certificate revoked"
+  },
+  "pass": true
+}

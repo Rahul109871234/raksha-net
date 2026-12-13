@@ -1,0 +1,15 @@
+Open5GS daemon v2.8.0
+
+[32m12/13 00:23:43.707[0m: [[33mapp[0m] [1;32mINFO[0m: Configuration: '/sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/classical/bsf.yaml' (../lib/app/ogs-init.c:144)
+[32m12/13 00:23:43.719[0m: [[33mapp[0m] [1;32mINFO[0m: File Logging: '/sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/classical/bsf.log' (../lib/app/ogs-init.c:147)
+[32m12/13 00:23:43.733[0m: [[33msbi[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [127.0.0.1:17703] (../lib/sbi/context.c:451)
+[32m12/13 00:23:43.744[0m: [[33msbi[0m] [1;32mINFO[0m: NF Service [nbsf-management] (../lib/sbi/context.c:2012)
+[32m12/13 00:23:43.751[0m: [[33msbi[0m] [1;32mINFO[0m: nghttp2_server() [http://127.0.0.15]:7777 (../lib/sbi/nghttp2-server.c:454)
+[32m12/13 00:23:43.755[0m: [[33mapp[0m] [1;32mINFO[0m: BSF initialize...done (../src/bsf/app.c:31)
+[32m12/13 00:23:43.836[0m: [[33msbi[0m] [1;32mINFO[0m: [5a958778-f65d-41f1-b101-134ff98f4fd0] NF registered [Heartbeat:10s] (../lib/sbi/nf-sm.c:368)
+[32m12/13 00:23:43.887[0m: [[33msbi[0m] [1;32mINFO[0m: Setup NF EndPoint(addr) [127.0.0.10:7777] (../lib/sbi/nnrf-handler.c:1113)
+[32m12/13 00:23:43.896[0m: [[33msbi[0m] [1;32mINFO[0m: [5aaae186-f65d-41f1-b15d-49aeb28b7dc1] Subscription created until 2026-12-14T00:23:43.875797+05:30 [duration:86400000000,validity:86400.000000,patch:43200.000000] (../lib/sbi/nnrf-handler.c:1032)
+[32m12/13 00:23:54.138[0m: [[33mapp[0m] [1;32mINFO[0m: SIGTERM received (../src/main.c:54)
+[32m12/13 00:23:54.161[0m: [[33mapp[0m] [1;32mINFO[0m: Open5GS daemon terminating... (../src/main.c:231)
+[32m12/13 00:23:54.186[0m: [[33msbi[0m] [1;32mINFO[0m: [5a958778-f65d-41f1-b101-134ff98f4fd0] NF de-registered (../lib/sbi/nf-sm.c:406)
+[32m12/13 00:23:54.213[0m: [[33mapp[0m] [1;32mINFO[0m: BSF terminate...done (../src/bsf/app.c:39)

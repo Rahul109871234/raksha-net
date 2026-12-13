@@ -1,0 +1,151 @@
+{
+  "profile": "plain",
+  "security": {
+    "sbi_tls": false,
+    "ipsec": false
+  },
+  "timeline_ms": {
+    "core_started": 6420.0,
+    "core_ready": 6421.0,
+    "ng_setup": 6541.6,
+    "pdu_session": 6949.5,
+    "ping_done": 10777.0
+  },
+  "subscriber_provisioned": true,
+  "nf_registered_with_nrf": {
+    "udr": true,
+    "udm": true,
+    "ausf": true,
+    "pcf": true,
+    "nssf": true,
+    "bsf": true,
+    "smf": true,
+    "amf": true
+  },
+  "pfcp_associated": true,
+  "nrf_loaded": [
+    "libcurl-gnutls.so.4.7.0",
+    "libssl.so.3"
+  ],
+  "ue": {
+    "registered": true,
+    "pdu_session": true,
+    "tun": "uesimtun0",
+    "ue_ip": "10.45.0.2",
+    "registration_ms": 44.0,
+    "pdu_session_ms": 229.0
+  },
+  "user_plane_ping": {
+    "target": "10.45.0.1",
+    "sent": 20,
+    "received": 20,
+    "rtt_avg_ms": 2.432
+  },
+  "suci": {
+    "seen_in_amf_log": true,
+    "scheme": 0,
+    "scheme_output_bytes": 5,
+    "imsi_msin_visible_in_suci": true
+  },
+  "discover": {
+    "profile": "plain",
+    "quantum_readiness_score": 0.0,
+    "pq_coverage_pct": 0.0,
+    "counts": {
+      "present-day": 13,
+      "HNDL": 0,
+      "downgrade": 0,
+      "future-forgery": 0,
+      "residual": 0
+    },
+    "assets": {
+      "algorithm": 5,
+      "certificate": 0,
+      "protocol": 13,
+      "related-crypto-material": 2
+    },
+    "libraries": 6
+  },
+  "wire": {
+    "sbi": {
+      "tcp_flows": 75,
+      "tls_flows": 0,
+      "selected_groups": {},
+      "cleartext_http2_flows": 30,
+      "client_server_pairs": [
+        [
+          "127.0.0.1",
+          "127.0.0.10",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.11",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.12",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.13",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.14",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.15",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.20",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.4",
+          "h2c"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.5",
+          "h2c"
+        ]
+      ]
+    },
+    "n2": {
+      "esp_packets": 0,
+      "cleartext_protocol_packets": 27,
+      "ike_packets": 0,
+      "other_packets": 0
+    },
+    "n3": {
+      "esp_packets": 0,
+      "cleartext_protocol_packets": 40,
+      "ike_packets": 0,
+      "other_packets": 0
+    },
+    "n4": {
+      "esp_packets": 0,
+      "cleartext_protocol_packets": 12,
+      "ike_packets": 0,
+      "other_packets": 0
+    }
+  },
+  "checks": {
+    "all_nfs_registered": true,
+    "pfcp_associated": true,
+    "ue_registered": true,
+    "pdu_session": true,
+    "user_plane_ping": true,
+    "discover_cbom_generated": true
+  },
+  "pass": true
+}

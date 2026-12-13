@@ -1,0 +1,13 @@
+Open5GS daemon v2.8.0
+
+[32m12/13 00:23:41.892[0m: [[33mapp[0m] [1;32mINFO[0m: Configuration: '/sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/classical/nrf_revoked.yaml' (../lib/app/ogs-init.c:144)
+[32m12/13 00:23:41.899[0m: [[33mapp[0m] [1;32mINFO[0m: File Logging: '/sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/classical/nrf_revoked.log' (../lib/app/ogs-init.c:147)
+[32m12/13 00:23:41.904[0m: [[33msbi[0m] [1;32mINFO[0m: NF Service [nnrf-nfm] (../lib/sbi/context.c:2012)
+[32m12/13 00:23:41.909[0m: [[33msbi[0m] [1;32mINFO[0m: NF Service [nnrf-disc] (../lib/sbi/context.c:2012)
+[raksha-shim] SBI groups requested by application: "P-256" -> policy: "X25519"
+[32m12/13 00:23:41.965[0m: [[33msbi[0m] [1;32mINFO[0m: nghttp2_server() [https://127.0.0.20]:7777 (../lib/sbi/nghttp2-server.c:454)
+[32m12/13 00:23:41.975[0m: [[33mapp[0m] [1;32mINFO[0m: NRF initialize...done (../src/nrf/app.c:31)
+[32m12/13 00:23:51.730[0m: [[33msbi[0m] [1;33mERROR[0m: SSL_accept failed [error:0A000414:SSL routines::ssl/tls alert certificate revoked] (../lib/sbi/nghttp2-server.c:1059)
+[32m12/13 00:23:54.138[0m: [[33mapp[0m] [1;32mINFO[0m: SIGTERM received (../src/main.c:54)
+[32m12/13 00:23:54.166[0m: [[33mapp[0m] [1;32mINFO[0m: Open5GS daemon terminating... (../src/main.c:231)
+[32m12/13 00:23:54.193[0m: [[33mapp[0m] [1;32mINFO[0m: NRF terminate...done (../src/nrf/app.c:39)

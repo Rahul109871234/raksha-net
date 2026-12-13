@@ -1,0 +1,3 @@
+df74546 udm/amf: RAKSHA-H1 hybrid post-quantum SUCI (HPLMN scheme 0xC)
+05867f4 sbi: make TLS key-exchange groups configurable (enables hybrid PQC)
+157f611 packaging: finalize v2.8.0 release

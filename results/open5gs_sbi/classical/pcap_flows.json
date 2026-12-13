@@ -1,0 +1,2486 @@
+[
+ {
+  "client": "127.0.0.1:36564",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36578",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36590",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36598",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36614",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": null,
+  "server_keyshare_bytes": null,
+  "s2c_first_bytes": "15030300020228"
+ },
+ {
+  "client": "127.0.0.1:36624",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:57744",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36626",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36640",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36654",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36666",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36668",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36672",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36676",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36678",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36684",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36690",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36696",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36702",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36704",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36720",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36724",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36732",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36746",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36752",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36758",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36766",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36772",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36776",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36784",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36800",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36802",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36804",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36820",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36824",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36834",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36840",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36856",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36866",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36868",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36876",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36890",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36892",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36898",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36914",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36928",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36944",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36960",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36976",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:36992",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37000",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37016",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37026",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37028",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37042",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37054",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37070",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37080",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37094",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37110",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37118",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37120",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37128",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37138",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37140",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37144",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37150",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37154",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37166",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37176",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37182",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37192",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37194",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37210",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37216",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37218",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37230",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37246",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37258",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37268",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37276",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37288",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37298",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37300",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37312",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37314",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37316",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37330",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37342",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:37358",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52430",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52436",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52438",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52442",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52456",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52460",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52470",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52484",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52494",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52510",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52514",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52518",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52520",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52536",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52548",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52562",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52564",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52566",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52572",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52582",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52592",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52604",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52606",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52618",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52628",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52640",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52646",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52656",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52666",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52672",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52678",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52688",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52696",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52698",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52714",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52722",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52724",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52732",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52736",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52750",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52766",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52770",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52776",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52792",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52798",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52810",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52814",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52824",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52836",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52852",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52860",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52868",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52870",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52874",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52886",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52890",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52898",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52906",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52916",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52932",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52944",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52958",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52964",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52974",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52980",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52990",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:52996",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53012",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53024",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53032",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53042",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53048",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53054",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53060",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53076",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53082",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53090",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53102",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53112",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53114",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53118",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53122",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53126",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53128",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53142",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53154",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53170",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53180",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53190",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53196",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53212",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53218",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53226",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53236",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53244",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53260",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53272",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53286",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53292",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53300",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53306",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53318",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53332",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53340",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53352",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53366",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53378",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53394",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53408",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53420",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53434",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53442",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53448",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53464",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53478",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53484",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ },
+ {
+  "client": "127.0.0.1:53490",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "s2c_first_bytes": "160303007a0200"
+ }
+]

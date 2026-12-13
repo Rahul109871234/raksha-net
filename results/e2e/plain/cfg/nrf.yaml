@@ -1,0 +1,16 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/plain/logs/nrf.log
+  level: info
+global:
+  max:
+    ue: 64
+nrf:
+  sbi:
+    server:
+    - address: 127.0.0.10
+      port: 7777
+  serving:
+  - plmn_id:
+      mcc: '001'
+      mnc: '01'

@@ -1,0 +1,199 @@
+From f1f5ada308c9d00939d84925492bcd20fa0922cb Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 01:39:08 +0530
+Subject: [PATCH] ue: RAKSHA-H1 hybrid X25519+ML-KEM-768 SUCI protection scheme
+ (0xC)
+
+---
+ src/ue.cpp                 | 13 ++++++
+ src/ue/CMakeLists.txt      |  5 +++
+ src/ue/nas/mm/identity.cpp | 83 ++++++++++++++++++++++++++++++++++++++
+ src/ue/nas/mm/mm.hpp       |  2 +
+ src/ue/types.hpp           |  1 +
+ 5 files changed, 104 insertions(+)
+
+diff --git a/src/ue.cpp b/src/ue.cpp
+index d48e72d..3eeafb8 100644
+--- a/src/ue.cpp
++++ b/src/ue.cpp
+@@ -8,6 +8,8 @@
+ 
+ #include <chrono>
+ #include <iostream>
++#include <fstream>
++#include <iterator>
+ #include <stdexcept>
+ #include <thread>
+ 
+@@ -177,6 +179,16 @@ static nr::ue::UeConfig *ReadConfigYaml()
+                 OctetString::FromHex(yaml::GetString(config, "homeNetworkPublicKey", 64, 64));
+         }
+     }
++    if (yaml::HasField(config, "homeNetworkKemPublicKeyFile"))
++    {
++        // RAKSHA-H1 hybrid PQ SUCI (scheme 12): raw ML-KEM-768 encapsulation key file
++        std::string path = yaml::GetString(config, "homeNetworkKemPublicKeyFile");
++        std::ifstream f{path, std::ios::binary};
++        std::vector<uint8_t> buf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
++        if (buf.size() != 1184)
++            throw std::runtime_error("homeNetworkKemPublicKeyFile must contain a 1184 byte ML-KEM-768 key: " + path);
++        result->homeNetworkKemPublicKey = OctetString::FromArray(buf.data(), buf.size());
++    }
+     if (yaml::HasField(config, "imei"))
+         result->imei = yaml::GetString(config, "imei", 15, 15);
+     if (yaml::HasField(config, "imeiSv"))
+@@ -384,6 +396,7 @@ static nr::ue::UeConfig *GetConfigByUe(int ueIndex)
+     c->supi = g_refConfig->supi;
+     c->protectionScheme = g_refConfig->protectionScheme;
+     c->homeNetworkPublicKey = g_refConfig->homeNetworkPublicKey.copy();
++    c->homeNetworkKemPublicKey = g_refConfig->homeNetworkKemPublicKey.copy();
+     c->homeNetworkPublicKeyId = g_refConfig->homeNetworkPublicKeyId;
+     c->routingIndicator = g_refConfig->routingIndicator;
+     c->tunName = g_refConfig->tunName;
+diff --git a/src/ue/CMakeLists.txt b/src/ue/CMakeLists.txt
+index 8375939..b3e03c9 100644
+--- a/src/ue/CMakeLists.txt
++++ b/src/ue/CMakeLists.txt
+@@ -5,3 +5,8 @@ add_library(ue ${HDR_FILES} ${SRC_FILES})
+ 
+ target_compile_options(ue PRIVATE -Wall -Wextra -pedantic -Wno-unused-parameter)
+ target_link_libraries(ue common-lib)
++
++# RAKSHA-H1 hybrid PQ SUCI needs liboqs (ML-KEM-768). Pass -DOQS_ROOT=<prefix>.
++set(OQS_ROOT "$ENV{HOME}/_oqs" CACHE PATH "liboqs install prefix")
++target_include_directories(ue PRIVATE ${OQS_ROOT}/include)
++target_link_libraries(ue ${OQS_ROOT}/lib/liboqs.so)
+diff --git a/src/ue/nas/mm/identity.cpp b/src/ue/nas/mm/identity.cpp
+index 6edb9a0..e84ec5d 100644
+--- a/src/ue/nas/mm/identity.cpp
++++ b/src/ue/nas/mm/identity.cpp
+@@ -8,7 +8,13 @@
+ 
+ #include "ecies_profile_b.hpp"
+ #include "mm.hpp"
++#include <cstring>
+ #include <fstream>
++#include <oqs/oqs.h>
++#include <ext/compact25519/compact_x25519.h>
++#include <ext/crypt-ext/aes.h>
++#include <ext/crypt-ext/hmac-sha256.h>
++#include <ext/crypt-ext/x963kdf.h>
+ #include <lib/nas/base.hpp>
+ #include <utils/common.hpp>
+ 
+@@ -130,6 +136,20 @@ nas::IE5gsMobileIdentity NasMm::generateSuci()
+         }
+         return ret;
+     }
++    else if (protectionScheme == 12)
++    {
++        // RAKSHA-H1: hybrid X25519 + ML-KEM-768 (HPLMN-proprietary scheme 0xC, TS 33.501 Annex C.1)
++        ret.imsi.protectionSchemaId = 12;
++        ret.imsi.homeNetworkPublicKeyIdentifier = homeNetworkPublicKeyId;
++        ret.imsi.schemeOutput = generateSUCIRakshaH1(imsi.substr(plmn.isLongMnc ? 6 : 5), homeNetworkPublicKey,
++                                                     m_base->config->homeNetworkKemPublicKey);
++        if (ret.imsi.schemeOutput.empty())
++        {
++            m_logger->err("SUCI RAKSHA-H1 generation failed");
++            return {};
++        }
++        return ret;
++    }
+     else
+     {
+         m_logger->err("Protection Scheme %d not implemented", protectionScheme);
+@@ -270,3 +290,66 @@ nas::IE5gsMobileIdentity NasMm::getOrGeneratePreferredId()
+ }
+ 
+ } // namespace nr::ue
++
++namespace nr::ue
++{
++
++// RAKSHA-H1 hybrid post-quantum SUCI (scheme 12). Reference: RAKSHA-NET migration/pq_suci.py
++//   scheme output = E(32) || C(1088) || CT(|MSIN|) || MAC(8)
++//   Z = X25519(e, hnX) || ML-KEM-768.Encaps(hnKem).ss ; K = X9.63-KDF-SHA256(Z, "RAKSHA-H1" || E || C || hnX, 64)
++std::string NasMm::generateSUCIRakshaH1(const std::string &imsiPart, const OctetString &hnPublicKey,
++                                        const OctetString &hnKemPublicKey)
++{
++    if (hnPublicKey.length() != X25519_KEY_SIZE || hnKemPublicKey.length() != OQS_KEM_ml_kem_768_length_public_key)
++    {
++        m_logger->err("RAKSHA-H1: home network keys missing or wrong size");
++        return {};
++    }
++    uint8_t seed[X25519_KEY_SIZE], ePriv[X25519_KEY_SIZE], ePub[X25519_KEY_SIZE];
++    if (!SecureRandomBytes(seed, sizeof(seed)))  // fail closed: no CSPRNG, no SUCI
++        return {};
++    compact_x25519_keygen(ePriv, ePub, seed);
++    OQS_MEM_cleanse(seed, sizeof(seed));
++
++    static const uint8_t label[9] = {'R', 'A', 'K', 'S', 'H', 'A', '-', 'H', '1'};
++    const size_t L = sizeof(label), X = X25519_KEY_SIZE, C = OQS_KEM_ml_kem_768_length_ciphertext;
++    uint8_t z[X25519_KEY_SIZE + OQS_KEM_ml_kem_768_length_shared_secret];
++    compact_x25519_shared(z, ePriv, hnPublicKey.data());
++    static const uint8_t zero[X25519_KEY_SIZE] = {0};
++    if (memcmp(z, zero, X) == 0)  // low-order home-network key: refuse
++        return {};
++    // SharedInfo = label || E || C || pk_x ; the scheme output is E || C (bytes L .. L+X+C of info)
++    std::vector<uint8_t> info(L + X + C + X);
++    memcpy(info.data(), label, L);
++    memcpy(info.data() + L, ePub, X);
++    if (OQS_KEM_ml_kem_768_encaps(info.data() + L + X, z + X, hnKemPublicKey.data()) != OQS_SUCCESS)
++    {
++        OQS_MEM_cleanse(z, sizeof(z));
++        OQS_MEM_cleanse(ePriv, sizeof(ePriv));
++        return {};
++    }
++    memcpy(info.data() + L + X + C, hnPublicKey.data(), X);
++
++    uint8_t k[64];
++    x963kdf_ex(k, z, sizeof(z), info.data(), info.size(), sizeof(k));
++
++    OctetString msin;
++    nas::EncodeBcdString(msin, imsiPart, ~0, false, 0);
++    struct AES_ctx ctx;
++    AES_init_ctx(&ctx, k);
++    AES_ctx_set_iv(&ctx, k + 16);
++    AES_CTR_xcrypt_buffer(&ctx, msin.data(), msin.length());
++
++    uint8_t mac[HMAC_SHA256_DIGEST_SIZE];
++    hmac_sha256(mac, msin.data(), msin.length(), k + 32, 32);
++
++    OctetString out = OctetString::FromArray(info.data() + L, X + C);
++    out.append(msin);
++    out.append(OctetString::FromArray(mac, 8));
++    OQS_MEM_cleanse(z, sizeof(z));
++    OQS_MEM_cleanse(k, sizeof(k));
++    OQS_MEM_cleanse(ePriv, sizeof(ePriv));
++    return out.toHexString();
++}
++
++} // namespace nr::ue
+diff --git a/src/ue/nas/mm/mm.hpp b/src/ue/nas/mm/mm.hpp
+index 6f16369..efb38ec 100644
+--- a/src/ue/nas/mm/mm.hpp
++++ b/src/ue/nas/mm/mm.hpp
+@@ -158,6 +158,8 @@ class NasMm
+     nas::IE5gsMobileIdentity generateSuci();
+     std::string generateSUCIProfileA(const std::string &imsi, const OctetString &hnPublicKey);
+     std::string generateSUCIProfileB(const std::string &imsiPart, const OctetString &hnPublicKey);
++    std::string generateSUCIRakshaH1(const std::string &imsiPart, const OctetString &hnPublicKey,
++                                     const OctetString &hnKemPublicKey);
+     nas::IE5gsMobileIdentity getOrGeneratePreferredId();
+ 
+   private: /* Service */
+diff --git a/src/ue/types.hpp b/src/ue/types.hpp
+index bae2d84..8fcbe24 100644
+--- a/src/ue/types.hpp
++++ b/src/ue/types.hpp
+@@ -96,6 +96,7 @@ struct UeConfig
+     int protectionScheme;
+     int homeNetworkPublicKeyId;
+     OctetString homeNetworkPublicKey{};
++    OctetString homeNetworkKemPublicKey{}; // RAKSHA-H1 (scheme 12): ML-KEM-768 encapsulation key, 1184 B
+     std::optional<std::string> routingIndicator{};
+     Plmn hplmn{};
+     OctetString key{};
+-- 
+2.34.1
+

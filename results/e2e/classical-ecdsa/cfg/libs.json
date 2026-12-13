@@ -1,0 +1,78 @@
+{
+ "upf": [
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "nrf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "udr": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "udm": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "ausf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "pcf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "nssf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "bsf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "smf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "amf": [
+  "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0",
+  "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3",
+  "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ]
+}

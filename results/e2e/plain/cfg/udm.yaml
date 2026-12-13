@@ -1,0 +1,22 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/plain/logs/udm.log
+  level: info
+global:
+  max:
+    ue: 64
+udm:
+  sbi:
+    server:
+    - address: 127.0.0.12
+      port: 7777
+    client:
+      nrf:
+      - uri: http://127.0.0.10:7777
+  hnet:
+  - id: 1
+    scheme: 1
+    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/curve25519-1.key
+  - id: 2
+    scheme: 2
+    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/secp256r1-2.key

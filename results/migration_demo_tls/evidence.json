@@ -1,0 +1,137 @@
+{
+  "transport": "tls",
+  "kem_backend": "openssl-native-ML-KEM (OpenSSL 3.5.10 1 Dec 2026)",
+  "pqc_real": true,
+  "auth": "ML-DSA X.509 chain (mTLS)",
+  "scenarios": {
+    "S0_baseline_classical": {
+      "passed": true,
+      "summary": "classical link up, handshake 32.761 ms / 0 B",
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true
+        },
+        "profile": "CLASSICAL_X25519",
+        "kex": "X25519",
+        "aead": "TLS_AES_256_GCM_SHA384",
+        "peer_fp": "6ea278d8d9cc1cf0",
+        "transcript": "5197d2cdd7fd629d",
+        "handshake_ms": 32.761,
+        "handshake_bytes": 0,
+        "kem_backend": "openssl-native-ML-KEM (OpenSSL 3.5.10 1 Dec 2026)",
+        "auth": "X.509 mldsa65 chain depth 3",
+        "connect_ms": 83.37
+      }
+    },
+    "S1_migrate_to_hybrid": {
+      "passed": true,
+      "summary": "hybrid verified (wire=True), PDR during migration=1.0, longest outage=0.0 ms",
+      "pdr": 1.0,
+      "outage_ms": 0.0,
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true,
+          "kex_has_classical_and_pq": true,
+          "kem_backend_is_real_mlkem": true,
+          "wire_shows_mlkem768_shares": true,
+          "server_auth_is_pq": true
+        },
+        "profile": "HYBRID_X25519_MLKEM768",
+        "kex": "X25519+ML-KEM-768",
+        "aead": "TLS_AES_256_GCM_SHA384",
+        "peer_fp": "6ea278d8d9cc1cf0",
+        "transcript": "1d8ad7eba6d335bf",
+        "handshake_ms": 3.267,
+        "handshake_bytes": 0,
+        "kem_backend": "openssl-native-ML-KEM (OpenSSL 3.5.10 1 Dec 2026)",
+        "auth": "X.509 mldsa65 chain depth 3",
+        "connect_ms": 56.58
+      },
+      "wire": {
+        "offered_groups": [
+          "X25519MLKEM768"
+        ],
+        "keyshares": {
+          "X25519MLKEM768": 1216
+        },
+        "selected_group": "X25519MLKEM768",
+        "server_keyshare_bytes": 1120,
+        "hybrid_on_wire": true,
+        "handshake_bytes": 37025
+      }
+    },
+    "S2a_downgrade_rejected_by_server": {
+      "passed": true,
+      "summary": "attacker stripped hybrid from offer -> rejected (PEER_REJECTED); live link PDR=1.0",
+      "rejected_with": "PEER_REJECTED",
+      "pdr": 1.0
+    },
+    "S2b_downgrade_detected_by_client": {
+      "passed": true,
+      "summary": "server would have agreed to classical; client detected tampered offer via transcript integrity (TRANSCRIPT_MISMATCH)",
+      "rejected_with": "TRANSCRIPT_MISMATCH"
+    },
+    "S3_failed_migration_no_outage": {
+      "passed": true,
+      "summary": "link cut mid-handshake -> migration aborted, old hybrid session kept (PDR=1.0); retry succeeded in 90.9 ms",
+      "pdr_during_failure": 1.0
+    },
+    "S4a_unauthorised_rollback_denied": {
+      "passed": true,
+      "summary": "hybrid heal refused by policy; rollback without token denied (no authorization token); forged token denied (bad signature); replayed token denied (token replayed)"
+    },
+    "S4b_authorised_rollback_restores_service": {
+      "passed": true,
+      "summary": "signed, time-limited token accepted; DEGRADED classical link up. detect=31.0 ms, service restored=190.4 ms after fault",
+      "detect_ms": 31.0,
+      "restore_ms": 190.4
+    },
+    "S4c_remigrate_to_hybrid": {
+      "passed": true,
+      "summary": "peer recovered -> back to verified hybrid, degraded flag cleared, PDR=1.0",
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true,
+          "kex_has_classical_and_pq": true,
+          "kem_backend_is_real_mlkem": true,
+          "wire_shows_mlkem768_shares": true,
+          "server_auth_is_pq": true
+        },
+        "profile": "HYBRID_X25519_MLKEM768",
+        "kex": "X25519+ML-KEM-768",
+        "aead": "TLS_AES_256_GCM_SHA384",
+        "peer_fp": "6ea278d8d9cc1cf0",
+        "transcript": "c2f6a775442d5288",
+        "handshake_ms": 3.866,
+        "handshake_bytes": 0,
+        "kem_backend": "openssl-native-ML-KEM (OpenSSL 3.5.10 1 Dec 2026)",
+        "auth": "X.509 mldsa65 chain depth 3",
+        "connect_ms": 50.67
+      }
+    }
+  },
+  "overhead": {
+    "classical": {
+      "median_ms": 2.803,
+      "p95_ms": 4.35,
+      "bytes": 33019
+    },
+    "hybrid": {
+      "median_ms": 2.795,
+      "p95_ms": 3.751,
+      "bytes": 35019
+    }
+  },
+  "audit_chain_valid": true,
+  "audit_events": 32,
+  "all_passed": true
+}

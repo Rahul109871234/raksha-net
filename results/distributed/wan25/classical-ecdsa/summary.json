@@ -1,0 +1,226 @@
+{
+  "profile": "classical-ecdsa",
+  "security": {
+    "sbi_tls": true,
+    "tls_groups": "X25519",
+    "ipsec": true,
+    "ike_proposal": "aes256gcm16-prfsha384-x25519",
+    "open5gs": "patched",
+    "pki": "pki/out-ecdsa"
+  },
+  "timeline_ms": {
+    "ipsec_up": 1011.2,
+    "core_started": 6464.1,
+    "core_ready": 8268.2,
+    "ng_setup": 8375.5,
+    "pdu_session": 10183.5,
+    "ping_done": 14004.3
+  },
+  "ipsec": {
+    "n2": {
+      "established": true,
+      "setup_ms": 28.0,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    },
+    "n3": {
+      "established": true,
+      "setup_ms": 26.0,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    },
+    "n4": {
+      "established": true,
+      "setup_ms": 23.9,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    }
+  },
+  "subscriber_provisioned": true,
+  "nf_registered_with_nrf": {
+    "udr": true,
+    "udm": true,
+    "ausf": true,
+    "pcf": true,
+    "nssf": true,
+    "bsf": true,
+    "smf": true,
+    "amf": true
+  },
+  "pfcp_associated": true,
+  "nrf_loaded": [
+    "libcurl.so.4.8.0",
+    "libssl.so.3"
+  ],
+  "ue": {
+    "registered": true,
+    "pdu_session": true,
+    "tun": "uesimtun0",
+    "ue_ip": "10.45.0.2",
+    "registration_ms": 1006.0,
+    "pdu_session_ms": 743.0
+  },
+  "user_plane_ping": {
+    "target": "10.45.0.1",
+    "sent": 20,
+    "received": 20,
+    "rtt_avg_ms": 1.686
+  },
+  "suci": {
+    "seen_in_amf_log": true,
+    "scheme": 0,
+    "scheme_output_bytes": 5,
+    "imsi_msin_visible_in_suci": true
+  },
+  "discover": {
+    "profile": "classical-ecdsa",
+    "quantum_readiness_score": 0.0,
+    "counts": {
+      "present-day": 1,
+      "HNDL": 12,
+      "downgrade": 0,
+      "future-forgery": 9,
+      "residual": 0
+    },
+    "assets": {
+      "algorithm": 9,
+      "certificate": 11,
+      "protocol": 13,
+      "related-crypto-material": 2
+    },
+    "libraries": 6
+  },
+  "fail_closed": {
+    "trigger": "swanctl --terminate --ike n3 (gNB side)",
+    "strongswan_n3_policies_left": 2,
+    "block_policies_present": 4,
+    "ping_sent": 10,
+    "ping_received": 0,
+    "new_cleartext_gtpu_on_n3": 0
+  },
+  "wire": {
+    "sbi": {
+      "tcp_flows": 46,
+      "tls_flows": 18,
+      "selected_groups": {
+        "X25519": 18
+      },
+      "cleartext_http2_flows": 0,
+      "client_server_pairs": [
+        [
+          "10.20.0.10",
+          "10.20.0.10",
+          "X25519"
+        ],
+        [
+          "10.20.0.11",
+          "10.20.0.11",
+          "X25519"
+        ],
+        [
+          "10.20.0.12",
+          "10.20.0.12",
+          "X25519"
+        ],
+        [
+          "10.20.0.13",
+          "10.20.0.13",
+          "X25519"
+        ],
+        [
+          "10.20.0.14",
+          "10.20.0.14",
+          "X25519"
+        ],
+        [
+          "10.20.0.15",
+          "10.20.0.15",
+          "X25519"
+        ],
+        [
+          "10.20.0.20",
+          "10.20.0.20",
+          "X25519"
+        ]
+      ]
+    },
+    "sbi_wan": {
+      "tcp_flows": 18,
+      "tls_flows": 10,
+      "selected_groups": {
+        "X25519": 10
+      },
+      "cleartext_http2_flows": 0,
+      "client_server_pairs": [
+        [
+          "10.30.0.1",
+          "10.20.0.10",
+          "X25519"
+        ],
+        [
+          "10.30.0.1",
+          "10.20.0.11",
+          "X25519"
+        ],
+        [
+          "10.30.0.1",
+          "10.20.0.12",
+          "X25519"
+        ],
+        [
+          "10.30.0.1",
+          "10.20.0.13",
+          "X25519"
+        ],
+        [
+          "10.30.0.2",
+          "10.21.0.4",
+          "X25519"
+        ],
+        [
+          "10.30.0.2",
+          "10.21.0.5",
+          "X25519"
+        ]
+      ]
+    },
+    "n2": {
+      "esp_packets": 31,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 18,
+      "other_packets": 0
+    },
+    "n3": {
+      "esp_packets": 40,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 18,
+      "other_packets": 0
+    },
+    "n4": {
+      "esp_packets": 17,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 16,
+      "other_packets": 1
+    }
+  },
+  "checks": {
+    "all_nfs_registered": true,
+    "pfcp_associated": true,
+    "ue_registered": true,
+    "pdu_session": true,
+    "user_plane_ping": true,
+    "sbi_no_cleartext_http2": true,
+    "sbi_wan_no_cleartext_http2": true,
+    "sbi_wan_only_policy_group": true,
+    "sbi_only_policy_group": true,
+    "n2_esp_only": true,
+    "n2_sa_established": true,
+    "n3_esp_only": true,
+    "n3_sa_established": true,
+    "n4_esp_only": true,
+    "n4_sa_established": true,
+    "fail_closed_no_delivery_no_leak": true,
+    "discover_cbom_generated": true
+  },
+  "pass": true
+}

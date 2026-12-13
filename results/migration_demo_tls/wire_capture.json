@@ -1,0 +1,965 @@
+[
+ {
+  "conn": 1,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 17906,
+  "s2c_bytes": 17629
+ },
+ {
+  "conn": 2,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 20698,
+  "s2c_bytes": 20577
+ },
+ {
+  "conn": 3,
+  "mode": "downgrade",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {},
+  "selected_group": null,
+  "server_keyshare_bytes": null,
+  "c2s_bytes": 227,
+  "s2c_bytes": 7
+ },
+ {
+  "conn": 4,
+  "mode": "downgrade",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {},
+  "selected_group": null,
+  "server_keyshare_bytes": null,
+  "c2s_bytes": 757,
+  "s2c_bytes": 13051
+ },
+ {
+  "conn": 5,
+  "mode": "cut_mid_handshake",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 1439,
+  "s2c_bytes": 4096
+ },
+ {
+  "conn": 6,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17604,
+  "s2c_bytes": 17483
+ },
+ {
+  "conn": 7,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768",
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": null,
+  "server_keyshare_bytes": null,
+  "c2s_bytes": 1449,
+  "s2c_bytes": 0
+ },
+ {
+  "conn": 8,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 17464,
+  "s2c_bytes": 17177
+ },
+ {
+  "conn": 9,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 18284,
+  "s2c_bytes": 18163
+ },
+ {
+  "conn": 10,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 11,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 12,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 13,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 14,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 15,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 16,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 17,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 18,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 19,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 20,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 21,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 22,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 23,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 24,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 25,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 26,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 27,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 28,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 29,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 30,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 31,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 32,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 33,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 34,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 35,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 36,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 37,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 38,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 39,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519"
+  ],
+  "keyshares": {
+   "X25519": 32
+  },
+  "selected_group": "X25519",
+  "server_keyshare_bytes": 32,
+  "c2s_bytes": 16648,
+  "s2c_bytes": 16371
+ },
+ {
+  "conn": 40,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 41,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 42,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 43,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 44,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 45,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 46,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 47,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 48,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 49,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 50,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 51,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 52,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 53,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 54,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 55,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 56,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 57,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 58,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 59,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 60,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 61,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 62,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 63,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 64,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 65,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 66,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 67,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 68,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ },
+ {
+  "conn": 69,
+  "mode": "pass",
+  "offered_groups": [
+   "X25519MLKEM768"
+  ],
+  "keyshares": {
+   "X25519MLKEM768": 1216
+  },
+  "selected_group": "X25519MLKEM768",
+  "server_keyshare_bytes": 1120,
+  "c2s_bytes": 17570,
+  "s2c_bytes": 17449
+ }
+]

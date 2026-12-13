@@ -1,0 +1,200 @@
+{
+  "profile": "classical",
+  "security": {
+    "sbi_tls": true,
+    "tls_groups": "X25519",
+    "ipsec": true,
+    "ike_proposal": "aes256gcm16-prfsha384-x25519"
+  },
+  "timeline_ms": {
+    "ipsec_up": 856.6,
+    "core_started": 6829.1,
+    "core_ready": 6829.8,
+    "ng_setup": 6941.0,
+    "pdu_session": 7649.2,
+    "ping_done": 11480.2
+  },
+  "ipsec": {
+    "n2": {
+      "established": true,
+      "setup_ms": 38.8,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    },
+    "n3": {
+      "established": true,
+      "setup_ms": 36.5,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    },
+    "n4": {
+      "established": true,
+      "setup_ms": 31.1,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+      "esp": "AES_GCM_16-256"
+    }
+  },
+  "subscriber_provisioned": true,
+  "nf_registered_with_nrf": {
+    "udr": true,
+    "udm": true,
+    "ausf": true,
+    "pcf": true,
+    "nssf": true,
+    "bsf": true,
+    "smf": true,
+    "amf": true
+  },
+  "pfcp_associated": true,
+  "nrf_loaded": [
+    "libcurl-gnutls.so.4",
+    "libssl.so.3",
+    "raksha_groups_shim.so"
+  ],
+  "ue": {
+    "registered": true,
+    "pdu_session": true,
+    "tun": "uesimtun0",
+    "ue_ip": "10.45.0.2",
+    "registration_ms": 256.0,
+    "pdu_session_ms": 382.0
+  },
+  "user_plane_ping": {
+    "target": "10.45.0.1",
+    "sent": 20,
+    "received": 20,
+    "rtt_avg_ms": 2.86
+  },
+  "suci": {
+    "seen_in_amf_log": true,
+    "scheme": 0,
+    "scheme_output_bytes": 5,
+    "imsi_msin_visible_in_suci": true
+  },
+  "discover": {
+    "profile": "classical",
+    "quantum_readiness_score": 0.0,
+    "pq_coverage_pct": 0.0,
+    "counts": {
+      "present-day": 1,
+      "HNDL": 12,
+      "downgrade": 0,
+      "future-forgery": 0,
+      "residual": 0
+    },
+    "assets": {
+      "algorithm": 9,
+      "certificate": 11,
+      "protocol": 13,
+      "related-crypto-material": 2
+    },
+    "libraries": 6
+  },
+  "fail_closed": {
+    "trigger": "swanctl --terminate --ike n3 (gNB side)",
+    "n3_sa_left": 0,
+    "ping_sent": 10,
+    "ping_received": 0,
+    "gnb_alive_after_block": false,
+    "gnb_aborted_on_eperm": true,
+    "probe_sa_down_eperm": 10,
+    "xfrm_out_policy_blocks_delta": 10,
+    "probe_sa_restored_eperm": 0,
+    "probe_sa_restored_esp_on_wire": 20,
+    "sa_reinitiated": true,
+    "cleartext_gtpu_during_test": 0
+  },
+  "wire": {
+    "sbi": {
+      "tcp_flows": 66,
+      "tls_flows": 30,
+      "selected_groups": {
+        "X25519": 30
+      },
+      "cleartext_http2_flows": 0,
+      "client_server_pairs": [
+        [
+          "127.0.0.1",
+          "127.0.0.10",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.11",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.12",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.13",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.14",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.15",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.20",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.4",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.5",
+          "X25519"
+        ]
+      ]
+    },
+    "n2": {
+      "esp_packets": 27,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 32,
+      "other_packets": 0
+    },
+    "n3": {
+      "esp_packets": 60,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 54,
+      "other_packets": 0
+    },
+    "n4": {
+      "esp_packets": 16,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 30,
+      "other_packets": 0
+    }
+  },
+  "checks": {
+    "all_nfs_registered": true,
+    "pfcp_associated": true,
+    "ue_registered": true,
+    "pdu_session": true,
+    "user_plane_ping": true,
+    "sbi_no_cleartext_http2": true,
+    "sbi_only_policy_group": true,
+    "n2_esp_only": true,
+    "n2_sa_established": true,
+    "n3_esp_only": true,
+    "n3_sa_established": true,
+    "n4_esp_only": true,
+    "n4_sa_established": true,
+    "fail_closed_no_delivery_no_leak": true,
+    "discover_cbom_generated": true
+  },
+  "pass": true
+}

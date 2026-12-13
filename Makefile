@@ -21,6 +21,19 @@ test:
 scenario:
 	$(PYTHON) -m scripts.run_scenario --verbose
 
+# Full 5G SA lab (Open5GS + UERANSIM + strongSwan) in user namespaces; see lab/README.md
+PY315 ?= $(HOME)/py315/python/bin/python3
+lab-pq:
+	unshare -rnm --propagation private $(PY315) -m lab.core --profile pq
+lab-all:
+	unshare -rnm --propagation private $(PY315) -m lab.core --profile all --repeats 3
+lab-env:
+	bash scripts/setup_lab_env.sh
+
+# Quantum-safe migration demonstrator (needs liboqs; see scripts/install_liboqs.sh)
+migrate-demo:
+	$(PYTHON) -m migration.demo --out $(RESULTS_DIR)/migration_demo
+
 experiment:
 	@mkdir -p $(RESULTS_DIR)
 	$(PYTHON) -m scripts.run_scenario \

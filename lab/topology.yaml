@@ -1,0 +1,115 @@
+# RAKSHA-NET 5G SA lab topology: single source of truth for lab/core.py
+#
+#   ran ns  (UERANSIM gNB + UE)  --N2 10.10.1.0/24-- core ns (control plane NFs + MongoDB)
+#      \                                                  |
+#       --N3 10.100.0.0/24-- upf ns (UPF, ogstun) --N4 10.10.4.0/24
+#
+# Every interface that leaves a namespace is protected per the selected security profile.
+
+plmn: {mcc: "001", mnc: "01"}
+tac: 1
+slice: {sst: 1}
+domain: 5gc.mnc001.mcc001.3gppnetwork.org
+
+namespaces:
+  ran:  {links: {n2: 10.10.1.1, n3: 10.100.0.1}, host_cert: gnb}
+  core: {links: {n2: 10.10.1.5, n4: 10.10.4.4},  host_cert: core}
+  upf:  {links: {n3: 10.100.0.2, n4: 10.10.4.2}, host_cert: upf}
+
+links:   # veth pairs: name -> [ns_a, ns_b, prefix]
+  n2: [ran, core, 24]
+  n3: [ran, upf, 24]
+  n4: [core, upf, 24]
+
+# Control-plane NFs in the core namespace (SBI on loopback, Open5GS sample addressing)
+nfs:
+  nrf:  {sbi: 127.0.0.10}
+  ausf: {sbi: 127.0.0.11}
+  udm:  {sbi: 127.0.0.12}
+  pcf:  {sbi: 127.0.0.13, db: true}
+  nssf: {sbi: 127.0.0.14}
+  bsf:  {sbi: 127.0.0.15}
+  udr:  {sbi: 127.0.0.20, db: true}
+  amf:  {sbi: 127.0.0.5}
+  smf:  {sbi: 127.0.0.4}
+start_order: [nrf, udr, udm, ausf, pcf, nssf, bsf, smf, amf]
+
+# RAKSHA Crypto-Assurance Function: native SBI NF (raksha_nf/caf.py), started right after the NRF in TLS profiles
+raksha_nf: {sbi: 127.0.0.30, ns: core}
+
+upf:
+  session: {subnet: 10.45.0.0/16, gateway: 10.45.0.1, tun: ogstun}
+
+subscriber:   # UERANSIM default test credentials
+  imsi: "001010000000001"
+  k:   465B5CE8B199B49FAA5F0A2EE238A6BC
+  opc: E8ED289DEBA952E4283B54E88E6183CA
+  amf: "8000"
+  dnn: internet
+
+# Security profiles (select with --profile)
+profiles:
+  plain:              # baseline: no TLS on SBI, no IPsec
+    sbi_tls: false
+    ipsec: false
+  classical:          # TLS 1.3 X25519 + ML-DSA mTLS on SBI; IKEv2 x25519 on N2/N3/N4
+    sbi_tls: true
+    tls_groups: X25519
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519
+  pq:                 # TLS 1.3 X25519MLKEM768 + ML-DSA mTLS; IKEv2 x25519 + ML-KEM-768 (RFC 9370)
+    sbi_tls: true
+    tls_groups: X25519MLKEM768
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
+
+  pq-native:          # same policy, but on Open5GS built with the RAKSHA upstream patch (open5gs/patches/):
+    sbi_tls: true     # groups set in Open5GS YAML (tls.server/client.groups); no shim, no libcurl swap,
+    tls_groups: X25519MLKEM768   # no LD_PRELOAD, no OPENSSL_CONF
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
+    open5gs: patched
+
+  pq-suci:            # pq-native + RAKSHA-H1 hybrid PQ SUCI (scheme 12) in patched UERANSIM UE and Open5GS UDM
+    sbi_tls: true
+    tls_groups: X25519MLKEM768
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
+    open5gs: patched
+    suci_scheme: 12
+    token_gate: true   # ML-DSA-signed Nnrf_AccessToken + enforcing gate in front of the live UDM
+
+  pq-suci-a:          # pq-native + classical ECIES Profile A SUCI (what COTS SIMs do today), UE with CSPRNG fix
+    sbi_tls: true
+    tls_groups: X25519MLKEM768
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
+    open5gs: patched
+    suci_scheme: 1
+
+  pq-misconfig:       # negative control for the RAKSHA CAF: BSF also accepts classical X25519 (downgrade risk)
+    sbi_tls: true
+    tls_groups: X25519MLKEM768
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
+    open5gs: patched
+    nf_groups_override: {bsf: "X25519MLKEM768:X25519"}
+    expect_caf_violations: [BSF]
+
+  classical-ecdsa:    # truly classical baseline: X25519 + ECDSA P-256 certificates (pki/out-ecdsa), IKEv2 x25519
+    sbi_tls: true
+    tls_groups: X25519
+    ipsec: true
+    ike_proposal: aes256gcm16-prfsha384-x25519
+    open5gs: patched
+    pki: pki/out-ecdsa
+
+suci:
+  hn_key_id: 3                       # home network public key identifier used for RAKSHA-H1
+  keys_dir: pki/out/hnet             # python -m migration.pq_suci keygen --dir pki/out/hnet
+
+# IPsec selectors per interface (transport mode, both directions)
+ipsec_interfaces:
+  n2: {initiator: ran,  responder: core, proto: sctp, port: 38412}
+  n3: {initiator: ran,  responder: upf,  proto: udp,  port: 2152, both_ports: true}
+  n4: {initiator: core, responder: upf,  proto: udp,  port: 8805, both_ports: true}

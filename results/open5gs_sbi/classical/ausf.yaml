@@ -1,0 +1,14 @@
+logger:
+  file:
+    path: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/classical/ausf.log
+global:
+  max:
+    ue: 64
+ausf:
+  sbi:
+    server:
+      - address: 127.0.0.11
+        port: 7777
+    client:
+      nrf:
+        - uri: http://127.0.0.1:17700

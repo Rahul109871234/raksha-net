@@ -1,3 +1,17 @@
+> **Audit notice (13 Dec 2026).** An independent reproduction of the AICOP results is in
+> [`docs/AICOP_AUDIT.md`](docs/AICOP_AUDIT.md). All numbers reproduce from the code, but several are artefacts of how
+> the experiments are built:
+> - the "+67 pp PDR" is the difference of two drawn loss parameters, not a controller outcome;
+> - failover timing and PDR are identical with a detector that always outputs zero;
+> - the energy-saving and PACIFISTA claims have no implementation behind them (sleep is always vetoed);
+> - the BFD baseline is a 1.5 s loss-hold rule, not RFC 5880 BFD;
+> - "8.4 ms deadline" has no source (the O-RAN near-RT loop is 10 ms–1 s);
+> - removing GraphSAGE does not lower F1.
+>
+> Treat this whitepaper's AICOP results as **emulation results under revision**. The re-evaluation plan (real E2SM-KPM telemetry, a
+> fair BFD baseline, ramped and colluding attacks) is in the audit and in `docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx`.
+> The post-quantum core work in Section 8 is unaffected.
+
 # AICOP-RAKSHA: A Unified Cross-Layer Architecture for Autonomous Telemetry Trust, Near-RT O-RAN Policy Coordination, and Post-Quantum 5G Non-Terrestrial Network Resilience
 
 **Technical Whitepaper & Architectural Reference Specification (TRL-4)**  

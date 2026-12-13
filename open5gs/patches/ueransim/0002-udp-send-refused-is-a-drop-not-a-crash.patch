@@ -1,0 +1,49 @@
+From 8fcd270dc983e4fdd1e1ddb64e59cb40777b22c2 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 03:16:28 +0530
+Subject: [PATCH] utils: treat kernel-refused UDP sends (EPERM, ENOBUFS,
+ unreachable) as drops instead of aborting
+
+A fail-closed IPsec/XFRM block policy returns EPERM from sendto() while an N3 SA is missing. Throwing LibError here
+killed nr-gnb, turning a lost SA into a RAN outage; the datagram is now dropped and counted.
+---
+ src/utils/network.cpp | 19 +++++++++++++++++--
+ 1 file changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/src/utils/network.cpp b/src/utils/network.cpp
+index a015806..8856bc8 100644
+--- a/src/utils/network.cpp
++++ b/src/utils/network.cpp
+@@ -1,3 +1,5 @@
++#include <iostream>
++#include <atomic>
+ //
+ // This file is a part of UERANSIM project.
+ // Copyright (c) 2027 ALİ GÜNGÖR.
+@@ -233,8 +235,21 @@ void Socket::send(const InetAddress &address, const uint8_t *buffer, size_t size
+     if (rc == -1)
+     {
+         int err = errno;
+-        if (err != EAGAIN)
+-            throw LibError("sendto failed: ", errno);
++        if (err == EAGAIN)
++            return;
++        // A UDP datagram the kernel refuses to send is a dropped packet, not a fatal error. EPERM is what a
++        // fail-closed IPsec (XFRM block) or netfilter policy returns when an SA is missing; the others are transient
++        // path conditions. Aborting here turned a lost N3 SA into a gNB crash.
++        if (err == EPERM || err == EACCES || err == ENOBUFS || err == ENETUNREACH || err == EHOSTUNREACH ||
++            err == ECONNREFUSED || err == ENETDOWN || err == EHOSTDOWN)
++        {
++            static std::atomic<uint64_t> dropped{0};
++            uint64_t n = ++dropped;
++            if (n == 1 || n % 1000 == 0)
++                std::cerr << "[udp] datagram dropped by kernel (" << strerror(err) << "), total " << n << std::endl;
++            return;
++        }
++        throw LibError("sendto failed: ", errno);
+     }
+ }
+ 
+-- 
+2.34.1
+

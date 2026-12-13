@@ -1,0 +1,99 @@
+From 9c0e9eba11b3498344011e58d522a68e2b892dc1 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 03:25:36 +0530
+Subject: [PATCH] sbi: operator-configurable extra allowedNfTypes
+ (default.allowed_nf_types)
+
+TS 29.510 allowedNfTypes is operator policy, but every Open5GS NF hard-codes its list. An assurance or analytics
+function (e.g. an NWDAF-style crypto-assurance function) therefore cannot discover or be notified about the
+AMF/SMF/UDM/UDR/AUSF/NSSF. 'default: allowed_nf_types: [NWDAF]' appends the listed types to the NF instance and
+service allowed lists. Unset = unchanged behaviour.
+---
+ lib/sbi/context.c    | 25 +++++++++++++++++++++++++
+ lib/sbi/context.h    |  6 ++++++
+ lib/sbi/nnrf-build.c |  9 +++++++++
+ 3 files changed, 40 insertions(+)
+
+diff --git a/lib/sbi/context.c b/lib/sbi/context.c
+index e7ee33e..72ac78d 100644
+--- a/lib/sbi/context.c
++++ b/lib/sbi/context.c
+@@ -250,6 +250,31 @@ int ogs_sbi_context_parse_config(
+                         ogs_assert(default_key);
+                         if (!strcmp(default_key, "interface")) {
+                            self.local_if = ogs_yaml_iter_value(&default_iter);
++                        } else if (!strcmp(default_key, "allowed_nf_types")) {
++                            ogs_yaml_iter_t t_iter;
++                            ogs_yaml_iter_recurse(&default_iter, &t_iter);
++                            ogs_assert(ogs_yaml_iter_type(&t_iter) !=
++                                YAML_MAPPING_NODE);
++                            do {
++                                const char *v = NULL;
++                                OpenAPI_nf_type_e t;
++                                if (ogs_yaml_iter_type(&t_iter) ==
++                                        YAML_SEQUENCE_NODE) {
++                                    if (!ogs_yaml_iter_next(&t_iter))
++                                        break;
++                                }
++                                v = ogs_yaml_iter_value(&t_iter);
++                                t = v ? OpenAPI_nf_type_FromString((char *)v) :
++                                        OpenAPI_nf_type_NULL;
++                                if (t == OpenAPI_nf_type_NULL)
++                                    ogs_warn("Unknown allowed_nf_types [%s]",
++                                            v ? v : "");
++                                else if (self.num_of_extra_allowed_nf_type <
++                                        OGS_SBI_MAX_EXTRA_ALLOWED_NF_TYPE)
++                                    self.extra_allowed_nf_type[
++                                        self.num_of_extra_allowed_nf_type++] = t;
++                            } while (ogs_yaml_iter_type(&t_iter) ==
++                                    YAML_SEQUENCE_NODE);
+                         } else if (!strcmp(default_key, "tls")) {
+                             ogs_yaml_iter_t tls_iter;
+                             ogs_yaml_iter_recurse(&default_iter, &tls_iter);
+diff --git a/lib/sbi/context.h b/lib/sbi/context.h
+index 5b5794e..14fd67c 100644
+--- a/lib/sbi/context.h
++++ b/lib/sbi/context.h
+@@ -100,6 +100,12 @@ typedef struct ogs_sbi_context_s {
+ 
+     const char *local_if;
+ 
++    /* Operator policy (TS 29.510 allowedNfTypes): extra NF types appended to the allowed list of this NF's
++     * profile and services, e.g. an assurance/analytics function that must discover every NF. */
++    int num_of_extra_allowed_nf_type;
++#define OGS_SBI_MAX_EXTRA_ALLOWED_NF_TYPE 8
++    OpenAPI_nf_type_e extra_allowed_nf_type[OGS_SBI_MAX_EXTRA_ALLOWED_NF_TYPE];
++
+     ogs_list_t server_list;
+     ogs_list_t client_list;
+ 
+diff --git a/lib/sbi/nnrf-build.c b/lib/sbi/nnrf-build.c
+index de3b8e8..531b212 100644
+--- a/lib/sbi/nnrf-build.c
++++ b/lib/sbi/nnrf-build.c
+@@ -250,6 +250,11 @@ OpenAPI_nf_profile_t *ogs_nnrf_nfm_build_nf_profile(
+         OpenAPI_list_add(AllowedNfTypeList,
+                 (void *)(uintptr_t)nf_instance->allowed_nf_type[i]);
+     }
++    /* operator-configured extra allowed NF types (default.allowed_nf_types) */
++    if (nf_instance->num_of_allowed_nf_type)
++        for (i = 0; i < ogs_sbi_self()->num_of_extra_allowed_nf_type; i++)
++            OpenAPI_list_add(AllowedNfTypeList, (void *)(uintptr_t)
++                    ogs_sbi_self()->extra_allowed_nf_type[i]);
+ 
+     if (AllowedNfTypeList->count)
+         NFProfile->allowed_nf_types = AllowedNfTypeList;
+@@ -722,6 +727,10 @@ static OpenAPI_nf_service_t *build_nf_service(
+         OpenAPI_list_add(AllowedNfTypeList,
+                 (void *)(uintptr_t)nf_service->allowed_nf_type[i]);
+     }
++    if (nf_service->num_of_allowed_nf_type)
++        for (i = 0; i < ogs_sbi_self()->num_of_extra_allowed_nf_type; i++)
++            OpenAPI_list_add(AllowedNfTypeList, (void *)(uintptr_t)
++                    ogs_sbi_self()->extra_allowed_nf_type[i]);
+ 
+     if (AllowedNfTypeList->count)
+         NFService->allowed_nf_types = AllowedNfTypeList;
+-- 
+2.34.1
+

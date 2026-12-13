@@ -23,6 +23,20 @@
 
 ---
 
+> **Audit notice (13 Dec 2026).** An independent reproduction of the AICOP results is in
+> [`docs/AICOP_AUDIT.md`](docs/AICOP_AUDIT.md). All numbers reproduce from the code, but several are artefacts of how
+> the experiments are built:
+> - the "+67 pp PDR" is the difference of two drawn loss parameters, not a controller outcome;
+> - failover timing and PDR are identical with a detector that always outputs zero;
+> - the energy-saving and PACIFISTA claims have no implementation behind them (sleep is always vetoed);
+> - the BFD baseline is a 1.5 s loss-hold rule, not RFC 5880 BFD;
+> - "8.4 ms deadline" has no source (the O-RAN near-RT loop is 10 ms–1 s);
+> - removing GraphSAGE does not lower F1.
+>
+> Treat Sections 2 and 4 as **emulation results under revision**. The re-evaluation plan (real E2SM-KPM telemetry, a
+> fair BFD baseline, ramped and colluding attacks) is in the audit and in `docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx`.
+> The post-quantum core work in Section 8 is unaffected.
+
 ## 2. Core Architecture: The Multi-Baseline Comparison
 
 Traditional networks either lack automated failover (naive static) or rely on reactive **Bidirectional Forwarding Detection (BFD) / Hold-Timer Timeouts** (RFC 5880 / 3GPP TS 38.300), which suffer severe transient packet loss while waiting for loss counters to expire.
@@ -167,4 +181,57 @@ If you cite or build upon this architecture in your academic work, please use:
   publisher = {GitHub},
   howpublished = {\url{https://github.com/Rahul109871234/raksha-net}}
 }
+```
+
+---
+
+## 8. Quantum-Safe 5G Core: Evidence (December 2026)
+
+Every number below traces to `results/RESULTS.md`, which `scripts/summarize_results.py` generates from the JSON evidence.
+
+| Layer | What runs | Result | Evidence |
+|---|---|---|---|
+| Full 5G SA call flow | Open5GS 2.8.0 (10 NFs; packaged, or built with `open5gs/patches`), UERANSIM, strongSwan 6.2 (`lab/`) | UE registration, PDU session and ping pass in every profile; 12/12 final runs | `results/e2e/` |
+| SBI | TLS 1.3 X25519MLKEM768 + ML-DSA-65 mTLS on all NF pairs | All TLS flows hybrid (33 in the last pq-suci run), 0 cleartext HTTP/2 | `results/e2e/pq-suci/pcap/sbi.pcap` |
+| N2 / N3 / N4 | IKEv2 x25519 + ML-KEM-768, ESP AES-256-GCM, fail-closed block policies | Strict ESP-only on all three links; SA loss: 10/10 probes refused, 0 cleartext, positive control recovers | `results/e2e/pq-suci/summary.json` |
+| SUCI | RAKSHA-H1 hybrid X25519 + ML-KEM-768 (HPLMN scheme 0xC) in UERANSIM and the Open5GS UDM | UE↔UDM registration; C↔Python interop both ways; 1133 B scheme output | `docs/PQ_SUCI_RAKSHA_H1.md` |
+| SBI tokens | Nnrf_AccessToken JWS ML-DSA-65, cert-bound (RFC 8705), gate in front of the UDM | 14/14 cases; 4.8 KB vs 0.4 KB (ES256) | `migration/sbi_token_gate.py` |
+| Native NF (CAF) | RAKSHA Crypto-Assurance Function registers with the NRF (NWDAF role; patch 0003 allowedNfTypes), is notified of every NF, probes it (`raksha_nf/`) | 8/8 NFs assessed compliant; negative control flags exactly the misconfigured BSF | `results/RESULTS.md` |
+| RAN robustness | UERANSIM gNB patch: kernel-refused UDP sends are drops, not crashes (`open5gs/patches/ueransim/0002`) | SA lost: 0 delivered, gNB alive; SA restored: UE 5/5 pings | `results/e2e/pq-suci/summary.json` |
+| Discover | Live inventory → signed CycloneDX 1.6 CBOM (CERT-In §8.3 elements) + quantum-risk report | plain 0% PQ coverage → pq-suci 100%; only remaining item is legacy SUCI keys | `results/e2e/*/discover/` |
+| Distributed core | Edge (AMF, SMF) ↔ central site over WAN netem | PQ cost is dominated by ML-DSA certificate size, not ML-KEM | `docs/DISTRIBUTED_AND_REAL_RAN.md` |
+| N3 under NTN delay | strongSwan + netem (`scripts/n3_pq_ipsec.py`) | Hybrid IKE adds one RTT (GEO 1,151 → 1,714 ms) | `results/n3_ipsec/` |
+| Controller | Migrate / verify / downgrade-reject / signed rollback on real TLS (`migration/`) | 20/20 runs | `results/migration_batch_tls.csv` |
+| Policy | DST roadmap and TEC 910028 read from the primary PDFs | Clause mapping with page numbers | `docs/POLICY_SOURCES_AND_TEC_MAPPING.md` |
+| Validation | Clean-room build plus an independent review | pq-suci 19/19 checks on clean-room binaries; review findings fixed | `docs/VALIDATION_PACKAGE.md` |
+
+Not protected or not tested:
+- the Uu radio interface (simulated RAN);
+- N32 / SEPP;
+- HSM/KMS custody of private keys;
+- NF-side token enforcement (Open5GS has no OAuth2 support);
+- multi-host and real-radio deployments.
+
+Lab-only: the `LD_PRELOAD` shim and the libcurl swap, used in the packaged-binary profiles.
+
+Upstream: `open5gs/patches/UPSTREAM_SUBMISSION.md` has the issue and PR text, ready to send (not yet submitted).
+
+## 9. Repository Structure
+
+```
+raksha-net/
+├── lab/          5G SA lab manager: topology(.yaml|_distributed.yaml) -> configs -> namespaces, NFs, RAN, IPsec, evidence
+├── migration/    Crypto-agility controller, TLS transport, policy/rollback, verifier, audit chain, SBI sidecar,
+│                 crypto-state trust/routing, PQ SUCI reference (pq_suci.py), PQ tokens (pq_oauth.py, sbi_token_gate.py)
+├── raksha_nf/    Native 5GC NF: RAKSHA Crypto-Assurance Function (NRF-registered, NF-status-notified verifier)
+├── discover/     Live crypto inventory -> signed CycloneDX CBOM + quantum-risk scoring (scan.py, cbom.py, risk.py)
+├── open5gs/      patches/ (0001 TLS groups, 0002 PQ SUCI, ueransim/0001), agility shim, UPSTREAM_SUBMISSION.md
+├── pki/          ML-DSA (default) or ECDSA (--sig ecdsa) PKI generator; pki/out*/ generated, not committed
+├── controller/ emulator/ common/ models/ dashboard/   AICOP resilience engine and emulators
+├── scripts/      setup_lab_env.sh, build_open5gs_patched.sh, build_ueransim_pq.sh, run_all_evidence.sh,
+│                 summarize_results.py, focused experiments
+├── tests/        51 RAKSHA tests (migration, TLS, lab configs, PQ SUCI, PQ tokens, Discover) + legacy suites
+├── results/      RESULTS.md (generated), e2e/, distributed/, validation/, n3_ipsec/, open5gs_sbi/, migration_*
+└── docs/         ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx (testbed architecture), AICOP_AUDIT, PQ_SUCI_RAKSHA_H1, DISTRIBUTED_AND_REAL_RAN, VALIDATION_PACKAGE, POLICY_SOURCES_AND_TEC_MAPPING,
+                  architecture, threat model, sources/ (DST and TEC PDFs)
 ```

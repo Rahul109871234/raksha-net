@@ -1,0 +1,15 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/plain/logs/ausf.log
+  level: info
+global:
+  max:
+    ue: 64
+ausf:
+  sbi:
+    server:
+    - address: 127.0.0.11
+      port: 7777
+    client:
+      nrf:
+      - uri: http://127.0.0.10:7777

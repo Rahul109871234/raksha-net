@@ -1,0 +1,131 @@
+{
+  "transport": "lab",
+  "kem_backend": "liboqs-ML-KEM-768",
+  "pqc_real": true,
+  "auth": "Ed25519+ML-DSA-65",
+  "scenarios": {
+    "S0_baseline_classical": {
+      "passed": true,
+      "summary": "classical link up, handshake 6.812 ms / 5043 B",
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true
+        },
+        "profile": "CLASSICAL_X25519",
+        "kex": "X25519",
+        "aead": "ChaCha20-Poly1305",
+        "peer_fp": "23297f19acf44ebf",
+        "transcript": "79926cc26f472c54",
+        "handshake_ms": 6.812,
+        "handshake_bytes": 5043,
+        "kem_backend": "liboqs-ML-KEM-768",
+        "auth": "Ed25519+ML-DSA-65",
+        "connect_ms": 27.17
+      }
+    },
+    "S1_migrate_to_hybrid": {
+      "passed": true,
+      "summary": "hybrid verified (wire=True), PDR during migration=1.0, longest outage=0.0 ms",
+      "pdr": 1.0,
+      "outage_ms": 0.0,
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true,
+          "kex_has_classical_and_pq": true,
+          "kem_backend_is_real_mlkem": true,
+          "wire_shows_mlkem768_shares": true,
+          "server_auth_is_pq": true
+        },
+        "profile": "HYBRID_X25519_MLKEM768",
+        "kex": "X25519+ML-KEM-768",
+        "aead": "ChaCha20-Poly1305",
+        "peer_fp": "23297f19acf44ebf",
+        "transcript": "c80cac460b3e875b",
+        "handshake_ms": 2.911,
+        "handshake_bytes": 8101,
+        "kem_backend": "liboqs-ML-KEM-768",
+        "auth": "Ed25519+ML-DSA-65",
+        "connect_ms": 23.25
+      },
+      "wire": {
+        "frames": 62,
+        "mlkem_pk_bytes": 1184,
+        "mlkem_ct_bytes": 1088,
+        "hybrid_on_wire": true
+      }
+    },
+    "S2a_downgrade_rejected_by_server": {
+      "passed": true,
+      "summary": "attacker stripped hybrid from offer -> rejected (PEER_REJECTED); live link PDR=1.0",
+      "rejected_with": "PEER_REJECTED",
+      "pdr": 1.0
+    },
+    "S2b_downgrade_detected_by_client": {
+      "passed": true,
+      "summary": "server would have agreed to classical; client detected tampered offer via transcript integrity (DOWNGRADE_DETECTED)",
+      "rejected_with": "DOWNGRADE_DETECTED"
+    },
+    "S3_failed_migration_no_outage": {
+      "passed": true,
+      "summary": "link cut mid-handshake -> migration aborted, old hybrid session kept (PDR=1.0); retry succeeded in 53.2 ms",
+      "pdr_during_failure": 1.0
+    },
+    "S4a_unauthorised_rollback_denied": {
+      "passed": true,
+      "summary": "hybrid heal refused by policy; rollback without token denied (no authorization token); forged token denied (bad signature); replayed token denied (token replayed)"
+    },
+    "S4b_authorised_rollback_restores_service": {
+      "passed": true,
+      "summary": "signed, time-limited token accepted; DEGRADED classical link up. detect=31.7 ms, service restored=108.2 ms after fault",
+      "detect_ms": 31.7,
+      "restore_ms": 108.2
+    },
+    "S4c_remigrate_to_hybrid": {
+      "passed": true,
+      "summary": "peer recovered -> back to verified hybrid, degraded flag cleared, PDR=1.0",
+      "verdict": {
+        "ok": true,
+        "checks": {
+          "profile_meets_policy": true,
+          "client_server_agree_on_profile": true,
+          "transcripts_match": true,
+          "kex_has_classical_and_pq": true,
+          "kem_backend_is_real_mlkem": true,
+          "wire_shows_mlkem768_shares": true,
+          "server_auth_is_pq": true
+        },
+        "profile": "HYBRID_X25519_MLKEM768",
+        "kex": "X25519+ML-KEM-768",
+        "aead": "ChaCha20-Poly1305",
+        "peer_fp": "23297f19acf44ebf",
+        "transcript": "fe1a79d07204fabd",
+        "handshake_ms": 4.644,
+        "handshake_bytes": 8101,
+        "kem_backend": "liboqs-ML-KEM-768",
+        "auth": "Ed25519+ML-DSA-65",
+        "connect_ms": 24.89
+      }
+    }
+  },
+  "overhead": {
+    "classical": {
+      "median_ms": 2.866,
+      "p95_ms": 3.918,
+      "bytes": 5043
+    },
+    "hybrid": {
+      "median_ms": 3.177,
+      "p95_ms": 3.842,
+      "bytes": 8101
+    }
+  },
+  "audit_chain_valid": true,
+  "audit_events": 32,
+  "all_passed": true
+}

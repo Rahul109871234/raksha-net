@@ -1,0 +1,92 @@
+{
+  "openssl": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+  "certificate": "self-signed ML-DSA-65 (FIPS 204), CN=nrf.5gc.lab",
+  "cases": {
+    "T1_hybrid_negotiated": {
+      "handshake_ok": true,
+      "client_reported_group": "X25519MLKEM768",
+      "client_reported_sigalg": "mldsa65",
+      "protocol": "TLSv1.3",
+      "cert_verification": "OK",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "wall_ms_incl_process_start": 11.3,
+      "wire": {
+        "client_offered_keyshares": [
+          "X25519MLKEM768"
+        ],
+        "client_supported_groups": [
+          "X25519MLKEM768",
+          "X25519"
+        ],
+        "server_selected_group": "X25519MLKEM768",
+        "server_keyshare_bytes": 1120,
+        "client_keyshare_bytes": {
+          "X25519MLKEM768": 1216
+        }
+      },
+      "c2s_bytes": 1527,
+      "s2c_bytes": 10719,
+      "client_error_tail": null
+    },
+    "T2_classical_only_client_refused": {
+      "handshake_ok": false,
+      "client_reported_group": null,
+      "client_reported_sigalg": null,
+      "protocol": null,
+      "cert_verification": null,
+      "cipher": null,
+      "wall_ms_incl_process_start": 12.1,
+      "wire": {
+        "client_offered_keyshares": [
+          "X25519"
+        ],
+        "client_supported_groups": [
+          "X25519"
+        ],
+        "server_selected_group": null,
+        "server_keyshare_bytes": null,
+        "client_keyshare_bytes": {
+          "X25519": 32
+        },
+        "server_alert": {
+          "level": 2,
+          "description": 40
+        }
+      },
+      "c2s_bytes": 237,
+      "s2c_bytes": 7,
+      "client_error_tail": "807B8BA18D7C0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:ssl/record/rec_layer_s3.c:916:SSL alert number 40"
+    },
+    "T3_keyshare_tampered": {
+      "handshake_ok": false,
+      "client_reported_group": null,
+      "client_reported_sigalg": null,
+      "protocol": null,
+      "cert_verification": null,
+      "cipher": null,
+      "wall_ms_incl_process_start": 8.9,
+      "wire": {
+        "client_offered_keyshares": [
+          "X25519MLKEM768"
+        ],
+        "client_supported_groups": [
+          "X25519MLKEM768"
+        ],
+        "server_selected_group": "X25519MLKEM768",
+        "server_keyshare_bytes": 1120,
+        "client_keyshare_bytes": {
+          "X25519MLKEM768": 1216
+        }
+      },
+      "c2s_bytes": 1420,
+      "s2c_bytes": 10185,
+      "client_error_tail": "80EBF085477E0000:error:0A000139:SSL routines::record layer failure:ssl/record/rec_layer_s3.c:696:"
+    }
+  },
+  "pass": {
+    "T1": true,
+    "T2": true,
+    "T3": true
+  },
+  "all_passed": true
+}

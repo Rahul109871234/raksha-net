@@ -1,0 +1,35 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/classical/logs/nssf.log
+  level: info
+global:
+  max:
+    ue: 64
+nssf:
+  sbi:
+    server:
+    - address: 10.20.0.14
+      port: 7777
+      advertise: nssf.5gc.mnc001.mcc001.3gppnetwork.org
+    client:
+      nrf:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+      nsi:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+        s_nssai:
+          sst: 1
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nssf.key
+        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nssf.chain.pem
+        verify_client: true
+        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        groups: X25519
+      client:
+        scheme: https
+        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nssf.key
+        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nssf.chain.pem
+        groups: X25519

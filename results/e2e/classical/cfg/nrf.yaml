@@ -1,0 +1,30 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/classical/logs/nrf.log
+  level: info
+global:
+  max:
+    ue: 64
+nrf:
+  sbi:
+    server:
+    - address: 127.0.0.10
+      port: 7777
+      advertise: nrf.5gc.mnc001.mcc001.3gppnetwork.org
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf.key
+        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf.chain.pem
+        verify_client: true
+        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+      client:
+        scheme: https
+        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf.key
+        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf.chain.pem
+  serving:
+  - plmn_id:
+      mcc: '001'
+      mnc: '01'

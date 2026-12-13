@@ -1,0 +1,117 @@
+From 1834613e132c319f0b3bb2dc2b495c840d7ca77b Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 02:32:13 +0530
+Subject: [PATCH 1/2] sbi: make TLS key-exchange groups configurable (enables
+ hybrid PQC)
+
+---
+ lib/sbi/client.c         | 10 ++++++++++
+ lib/sbi/context.c        | 10 ++++++++++
+ lib/sbi/context.h        |  8 ++++++++
+ lib/sbi/nghttp2-server.c | 15 ++++++++++++---
+ 4 files changed, 40 insertions(+), 3 deletions(-)
+
+diff --git a/lib/sbi/client.c b/lib/sbi/client.c
+index 30f630f..318ad7d 100644
+--- a/lib/sbi/client.c
++++ b/lib/sbi/client.c
+@@ -507,6 +507,16 @@ static connection_t *connection_add(
+             curl_easy_setopt(conn->easy, CURLOPT_SSLCERT, client->cert);
+         }
+ 
++        /* Key-exchange groups offered to the peer (crypto-agility policy),
++         * e.g. "X25519MLKEM768:X25519". Requires a libcurl built on a TLS
++         * library that supports the named groups (OpenSSL 3.5+ for ML-KEM). */
++        if (ogs_sbi_self()->tls.client.groups &&
++            curl_easy_setopt(conn->easy, CURLOPT_SSL_EC_CURVES,
++                    ogs_sbi_self()->tls.client.groups) != CURLE_OK)
++            ogs_warn("libcurl TLS backend does not support "
++                    "CURLOPT_SSL_EC_CURVES; client groups [%s] ignored",
++                    ogs_sbi_self()->tls.client.groups);
++
+         if (client->sslkeylog) {
+             /* Set SSL_CTX callback */
+             curl_easy_setopt(conn->easy, CURLOPT_SSL_CTX_FUNCTION,
+diff --git a/lib/sbi/context.c b/lib/sbi/context.c
+index 730a5e2..5b58fce 100644
+--- a/lib/sbi/context.c
++++ b/lib/sbi/context.c
+@@ -308,6 +308,11 @@ int ogs_sbi_context_parse_config(
+                                                 verify_client_cacert =
+                                                     ogs_yaml_iter_value(
+                                                         &server_iter);
++                                        } else if (!strcmp(server_key,
++                                                    "groups")) {
++                                            self.tls.server.groups =
++                                                ogs_yaml_iter_value(
++                                                        &server_iter);
+                                         }
+                                     }
+                                 } else if (!strcmp(tls_key, "client")) {
+@@ -361,6 +366,11 @@ int ogs_sbi_context_parse_config(
+                                             self.tls.client.sslkeylog =
+                                                 ogs_yaml_iter_value(
+                                                         &client_iter);
++                                        } else if (!strcmp(client_key,
++                                                    "groups")) {
++                                            self.tls.client.groups =
++                                                ogs_yaml_iter_value(
++                                                        &client_iter);
+                                         }
+                                     }
+                                 }
+diff --git a/lib/sbi/context.h b/lib/sbi/context.h
+index 5a96dbe..226fd01 100644
+--- a/lib/sbi/context.h
++++ b/lib/sbi/context.h
+@@ -75,6 +75,10 @@ typedef struct ogs_sbi_context_s {
+ 
+             bool verify_client;
+             const char *verify_client_cacert;
++
++            /* TLS key-exchange groups (OpenSSL list syntax), e.g.
++             * "X25519MLKEM768:X25519". NULL keeps the historical "P-256". */
++            const char *groups;
+         } server;
+         struct {
+             OpenAPI_uri_scheme_e scheme;
+@@ -85,6 +89,10 @@ typedef struct ogs_sbi_context_s {
+             const char *private_key;
+             const char *cert;
+             const char *sslkeylog;
++
++            /* TLS key-exchange groups offered by SBI clients (libcurl
++             * CURLOPT_SSL_EC_CURVES). NULL keeps the TLS library default. */
++            const char *groups;
+         } client;
+     } tls;
+ 
+diff --git a/lib/sbi/nghttp2-server.c b/lib/sbi/nghttp2-server.c
+index 768c598..588fe12 100644
+--- a/lib/sbi/nghttp2-server.c
++++ b/lib/sbi/nghttp2-server.c
+@@ -259,9 +259,18 @@ static SSL_CTX *create_ssl_ctx(
+     SSL_CTX_set_options(ssl_ctx, ssl_opts);
+ 
+ #if OPENSSL_VERSION_NUMBER >= 0x30000000L
+-    if (SSL_CTX_set1_curves_list(ssl_ctx, "P-256") != 1) {
+-        ogs_error("SSL_CTX_set1_curves_list failed: %s", ERR_error_string(ERR_get_error(), NULL));
+-        return NULL;
++    {
++        /* Key-exchange groups are operator policy (crypto-agility). The
++         * historical default stays "P-256"; set default.tls.server.groups,
++         * e.g. "X25519MLKEM768:X25519", for hybrid post-quantum (OpenSSL 3.5+). */
++        const char *groups = ogs_sbi_self()->tls.server.groups ?
++                ogs_sbi_self()->tls.server.groups : "P-256";
++        if (SSL_CTX_set1_groups_list(ssl_ctx, groups) != 1) {
++            ogs_error("SSL_CTX_set1_groups_list(%s) failed: %s", groups,
++                    ERR_error_string(ERR_get_error(), NULL));
++            return NULL;
++        }
++        ogs_info("SBI server TLS groups: %s", groups);
+     }
+ #endif /* !(OPENSSL_VERSION_NUMBER >= 0x30000000L) */
+ 
+-- 
+2.34.1
+

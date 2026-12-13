@@ -1,0 +1,361 @@
+{
+ "profile": "classical",
+ "quantum_readiness_score": 0.0,
+ "pq_coverage_pct": 0.0,
+ "counts": {
+  "present-day": 1,
+  "HNDL": 12,
+  "downgrade": 0,
+  "future-forgery": 0,
+  "residual": 0
+ },
+ "assets": {
+  "algorithm": 9,
+  "certificate": 11,
+  "protocol": 13,
+  "related-crypto-material": 2
+ },
+ "libraries": 6,
+ "findings": [
+  {
+   "interface": "suci",
+   "asset": "proto:suci",
+   "kind": "null_suci",
+   "threat": "present-day",
+   "why": "SUPI sent in clear (null scheme)",
+   "detail": "UE uses the null scheme",
+   "priority": 1.0,
+   "dst_milestone": "M1 now (inventory + immediate fix)",
+   "migration_target": "Enable SUCI protection (Profile A/B now, PQ scheme next)"
+  },
+  {
+   "interface": "n3",
+   "asset": "proto:ikev2:n3",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "n3: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+   "priority": 0.81,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:nrf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "nrf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:ausf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "ausf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:udm",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "udm: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:pcf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "pcf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:nssf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "nssf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:bsf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "bsf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:udr",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "udr: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:amf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "amf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:smf",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "smf: only ['X25519']",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "n2",
+   "asset": "proto:ikev2:n2",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "n2: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+   "priority": 0.72,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  },
+  {
+   "interface": "n4",
+   "asset": "proto:ikev2:n4",
+   "kind": "classical_kex",
+   "threat": "HNDL",
+   "why": "Recorded traffic decryptable once a CRQC exists",
+   "detail": "n4: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+   "priority": 0.54,
+   "dst_milestone": "M2 high-priority migration (31 Dec 2028 for CII)",
+   "migration_target": "X25519MLKEM768 (TLS) / ke1_mlkem768 (IKEv2)"
+  }
+ ],
+ "known_unknowns": [
+  "Uu / RRC radio interface (UERANSIM simulation, no real air interface)",
+  "USIM / SIM-card cryptography and SUCI computation location",
+  "HSM / KMS custody of private keys",
+  "N32 / SEPP (roaming) not deployed",
+  "NF-internal key storage at rest (files on disk in this lab)",
+  "SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)"
+ ],
+ "observations": {
+  "sbi": {
+   "nrf": {
+    "endpoint": "127.0.0.10:7777",
+    "sni": "nrf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "ausf": {
+    "endpoint": "127.0.0.11:7777",
+    "sni": "ausf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "udm": {
+    "endpoint": "127.0.0.12:7777",
+    "sni": "udm.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "pcf": {
+    "endpoint": "127.0.0.13:7777",
+    "sni": "pcf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "nssf": {
+    "endpoint": "127.0.0.14:7777",
+    "sni": "nssf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "bsf": {
+    "endpoint": "127.0.0.15:7777",
+    "sni": "bsf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "udr": {
+    "endpoint": "127.0.0.20:7777",
+    "sni": "udr.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "amf": {
+    "endpoint": "127.0.0.5:7777",
+    "sni": "amf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   },
+   "smf": {
+    "endpoint": "127.0.0.4:7777",
+    "sni": "smf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519"
+    ],
+    "rejected_groups": [
+     "X25519MLKEM768",
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "errors": {
+     "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "tls12_accepted": false
+   }
+  },
+  "ike": {
+   "n2": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+   "n3": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+   "n4": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519"
+  }
+ }
+}

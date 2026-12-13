@@ -1,0 +1,313 @@
+{
+  "profile": "pq-suci",
+  "security": {
+    "sbi_tls": true,
+    "tls_groups": "X25519MLKEM768",
+    "ipsec": true,
+    "ike_proposal": "aes256gcm16-prfsha384-x25519-ke1_mlkem768",
+    "open5gs": "patched",
+    "suci_scheme": 12,
+    "token_gate": true
+  },
+  "timeline_ms": {
+    "ipsec_up": 1382.9,
+    "core_started": 7744.1,
+    "core_ready": 7744.7,
+    "ng_setup": 7929.2,
+    "pdu_session": 9453.4,
+    "ping_done": 13283.8
+  },
+  "ipsec": {
+    "n2": {
+      "established": true,
+      "setup_ms": 44.4,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+      "esp": "AES_GCM_16-256"
+    },
+    "n3": {
+      "established": true,
+      "setup_ms": 32.7,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+      "esp": "AES_GCM_16-256"
+    },
+    "n4": {
+      "established": true,
+      "setup_ms": 35.3,
+      "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+      "esp": "AES_GCM_16-256"
+    }
+  },
+  "subscriber_provisioned": true,
+  "nf_registered_with_nrf": {
+    "udr": true,
+    "udm": true,
+    "ausf": true,
+    "pcf": true,
+    "nssf": true,
+    "bsf": true,
+    "smf": true,
+    "amf": true
+  },
+  "pfcp_associated": true,
+  "nrf_loaded": [
+    "libcurl.so.4.8.0",
+    "libssl.so.3"
+  ],
+  "ue": {
+    "registered": true,
+    "pdu_session": true,
+    "tun": "uesimtun0",
+    "ue_ip": "10.45.0.2",
+    "registration_ms": 625.0,
+    "pdu_session_ms": 654.0
+  },
+  "user_plane_ping": {
+    "target": "10.45.0.1",
+    "sent": 20,
+    "received": 20,
+    "rtt_avg_ms": 2.949
+  },
+  "suci": {
+    "seen_in_amf_log": true,
+    "scheme": 12,
+    "scheme_output_bytes": 1133,
+    "imsi_msin_visible_in_suci": false,
+    "python_deconceal_of_ue_suci": "0000000001",
+    "ue_c_to_python_interop": true,
+    "python_to_udm_http_status": "200",
+    "python_to_c_udm_interop": true,
+    "python_suci_length_chars": 2290
+  },
+  "token_gate": {
+    "cases": {
+      "token_for_foreign_nf_type_refused": {
+        "status": 400,
+        "expected": 400,
+        "pass": true
+      },
+      "no_token": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_request\""
+      },
+      "valid_token_forwarded_to_udm": {
+        "status": 200,
+        "expected": 200,
+        "pass": true,
+        "www_authenticate": null
+      },
+      "token_for_disallowed_scope_refused": {
+        "status": 400,
+        "expected": 400,
+        "pass": true
+      },
+      "token_scope_target_mismatch_refused": {
+        "status": 400,
+        "expected": 400,
+        "pass": true
+      },
+      "wrong_scope_on_path": {
+        "status": 403,
+        "expected": 403,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"insufficient_scope\", error_description=\"needs nudm-sdm\""
+      },
+      "path_traversal_to_other_service": {
+        "status": 400,
+        "expected": 400,
+        "pass": true,
+        "www_authenticate": null
+      },
+      "encoded_traversal": {
+        "status": 400,
+        "expected": 400,
+        "pass": true,
+        "www_authenticate": null
+      },
+      "wrong_audience": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"audience AMF != UDM\""
+      },
+      "expired": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"expired\""
+      },
+      "tampered_claims": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"bad signature\""
+      },
+      "signed_by_rogue_mldsa_key": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"bad signature\""
+      },
+      "alg_confusion_es256": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"alg ES256 not allowed for this issuer key\""
+      },
+      "stolen_token_other_client_cert": {
+        "status": 401,
+        "expected": 401,
+        "pass": true,
+        "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"token not bound to the presented client certificate\""
+      }
+    },
+    "token_endpoint_status": 200,
+    "token_bytes": 4846,
+    "sizes_bytes": {
+      "ML-DSA-65_token": 4846,
+      "ES256_token": 420
+    },
+    "timing_ms": {
+      "mldsa_issue_median": 0.337,
+      "mldsa_verify_median": 0.316,
+      "udm_request_direct_median": 4.065,
+      "udm_request_via_gate_median": 14.76
+    },
+    "gate_stats": {
+      "forwarded": 31,
+      "rejected": 10
+    },
+    "all_passed": true
+  },
+  "discover": {
+    "profile": "pq-suci",
+    "quantum_readiness_score": 40.0,
+    "pq_coverage_pct": 100.0,
+    "counts": {
+      "present-day": 0,
+      "HNDL": 0,
+      "downgrade": 1,
+      "future-forgery": 0,
+      "residual": 14
+    },
+    "assets": {
+      "algorithm": 11,
+      "certificate": 11,
+      "protocol": 14,
+      "related-crypto-material": 4
+    },
+    "libraries": 6
+  },
+  "fail_closed": {
+    "trigger": "swanctl --terminate --ike n3 (gNB side)",
+    "n3_sa_left": 0,
+    "ping_sent": 10,
+    "ping_received": 0,
+    "gnb_alive_after_block": false,
+    "gnb_aborted_on_eperm": true,
+    "probe_sa_down_eperm": 10,
+    "xfrm_out_policy_blocks_delta": 10,
+    "probe_sa_restored_eperm": 0,
+    "probe_sa_restored_esp_on_wire": 20,
+    "sa_reinitiated": true,
+    "cleartext_gtpu_during_test": 0
+  },
+  "wire": {
+    "sbi": {
+      "tcp_flows": 69,
+      "tls_flows": 33,
+      "selected_groups": {
+        "X25519MLKEM768": 33
+      },
+      "cleartext_http2_flows": 0,
+      "client_server_pairs": [
+        [
+          "127.0.0.1",
+          "127.0.0.10",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.11",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.12",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.13",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.14",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.15",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.20",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.4",
+          "X25519MLKEM768"
+        ],
+        [
+          "127.0.0.1",
+          "127.0.0.5",
+          "X25519MLKEM768"
+        ]
+      ]
+    },
+    "n2": {
+      "esp_packets": 31,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 33,
+      "other_packets": 0
+    },
+    "n3": {
+      "esp_packets": 60,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 58,
+      "other_packets": 0
+    },
+    "n4": {
+      "esp_packets": 16,
+      "cleartext_protocol_packets": 0,
+      "ike_packets": 29,
+      "other_packets": 0
+    }
+  },
+  "checks": {
+    "all_nfs_registered": true,
+    "pfcp_associated": true,
+    "ue_registered": true,
+    "pdu_session": true,
+    "user_plane_ping": true,
+    "sbi_no_cleartext_http2": true,
+    "sbi_only_policy_group": true,
+    "n2_esp_only": true,
+    "n2_sa_established": true,
+    "n3_esp_only": true,
+    "n3_sa_established": true,
+    "n4_esp_only": true,
+    "n4_sa_established": true,
+    "fail_closed_no_delivery_no_leak": true,
+    "suci_scheme_12_on_air": true,
+    "suci_ue_c_to_python_interop": true,
+    "suci_python_to_udm_interop": true,
+    "pq_token_gate_all_cases": true,
+    "discover_cbom_generated": true
+  },
+  "pass": true
+}

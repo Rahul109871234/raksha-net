@@ -1,0 +1,42 @@
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch
+NAVY, TEAL, GREY, AMB, GRN, RED = "#1F3A5F", "#1C7C7D", "#EEF1F5", "#FFF1D6", "#E3F2E7", "#B03A2E"
+fig, ax = plt.subplots(figsize=(13, 7.6)); ax.set_xlim(0, 130); ax.set_ylim(0, 76); ax.axis("off")
+def box(x, y, w, h, t, fc=GREY, ec=NAVY, fs=8.5, bold=False):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2", fc=fc, ec=ec, lw=1.2))
+    ax.text(x + w / 2, y + h / 2, t, ha="center", va="center", fontsize=fs, color="#111", weight="bold" if bold else "normal", wrap=True)
+def band(y, h, label, fc):
+    ax.add_patch(FancyBboxPatch((1, y), 128, h, boxstyle="round,pad=0.2,rounding_size=1.5", fc=fc, ec="#9AA5B1", lw=0.8, alpha=0.55))
+    ax.text(2.5, y + h - 2.2, label, fontsize=9.5, weight="bold", color=NAVY)
+def arrow(x1, y1, x2, y2, t="", c=TEAL, ls="-"):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="<->", color=c, lw=1.4, ls=ls))
+    if t: ax.text((x1 + x2) / 2 + 0.8, (y1 + y2) / 2, t, fontsize=7.3, color=c, weight="bold")
+band(56, 19, "MANAGEMENT / ASSURANCE PLANE (non-real-time)", "#E8EEF7")
+box(4, 58, 24, 11, "Discover\nlive inventory → signed\nCycloneDX CBOM + risk", GRN)
+box(31, 58, 24, 11, "Migrate controller\nmake-before-break, signed\ntime-limited rollback", GRN)
+box(58, 58, 22, 11, "PQ PKI\nML-DSA-87 root / ML-DSA-65\nNF + host certs, CRL", GRN)
+box(83, 58, 22, 11, "AICOP rApp (planned)\nnon-RT RIC: policy, trust\nA1 / R1", AMB)
+box(108, 58, 19, 11, "Evidence store\nhash-chained audit,\npcaps, RESULTS.md", GRN)
+band(29, 25, "5G CORE (SBA)  –  SBI: TLS 1.3 X25519MLKEM768 + mutual ML-DSA-65, ML-DSA-signed access tokens", "#EAF4F4")
+for i, nf in enumerate(["NRF", "AMF", "SMF", "AUSF", "UDM\n+RAKSHA-H1\nSUCI de-conceal", "UDR", "PCF", "NSSF", "BSF"]):
+    box(4 + i * 10.6, 39, 9.4, 9, nf, "#FFFFFF", fs=7.4)
+box(100, 31, 27, 8.5, "RAKSHA Crypto-Assurance Function\nnative NF (NWDAF role), NRF-notified,\nprobes every NF, nraksha-cas API", GRN, fs=7.6, bold=True)
+box(4, 31, 30, 6.5, "Token service + gate\nNnrf_AccessToken, JWS ML-DSA-65, RFC 8705", GRN, fs=7.4)
+box(37, 31, 30, 6.5, "Brownfield mode: SBI sidecar\n(boundary entity for vendor NFs)", AMB, fs=7.4)
+box(70, 31, 27, 6.5, "UPF  (N3/N4, GTP-U, ogstun)", "#FFFFFF", fs=7.6)
+band(1, 25, "RAN + UE  (IIITDM testbed: srsRAN / OAI gNB on USRP, COTS UE / srsUE, programmable SIM)", "#FBF3E4")
+box(4, 9, 22, 10, "UE / USIM\nSUCI: Profile A/B (COTS)\nRAKSHA-H1 (srsUE/UERANSIM)", "#FFFFFF", fs=7.6)
+box(34, 9, 26, 10, "gNB (CU/DU)\nsurvives fail-closed EPERM\n(UERANSIM patch 0002)", "#FFFFFF", fs=7.6)
+box(68, 9, 26, 10, "Near-RT RIC\nO-RAN SC / FlexRIC\nE2SM-KPM", AMB, fs=7.6)
+box(100, 9, 27, 10, "AICOP xApp (re-evaluation)\ntrust + anomaly on real KPMs,\nsteering via E2 control", AMB, fs=7.6)
+arrow(26, 14, 34, 14, "Uu")
+arrow(38, 19, 20, 39, "N2  IKEv2+ML-KEM-768 / ESP", c=RED)
+arrow(56, 19, 80, 31, "N3  IKEv2+ML-KEM / ESP, fail-closed", c=RED)
+arrow(70, 35, 34.5, 42, "N4  IKEv2+ML-KEM / ESP", c=RED)
+arrow(60, 14, 68, 14, "E2")
+arrow(94, 14, 100, 14, "")
+arrow(113, 39.5, 113, 58, "CBOM / events", c=NAVY, ls="--")
+arrow(99, 58, 99, 19, "A1 / O1", c=NAVY, ls="--")
+ax.text(1, -1.5, "Green = implemented and tested in the RAKSHA-NET lab   |   Amber = planned / under re-evaluation   |   Red = IPsec-protected transport", fontsize=8, color="#333")
+plt.tight_layout(); plt.savefig("architecture.png", dpi=170, bbox_inches="tight")

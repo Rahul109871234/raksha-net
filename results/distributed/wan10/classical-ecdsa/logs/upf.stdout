@@ -1,0 +1,18 @@
+Open5GS daemon v2.8.0-1-g5e8518e+
+
+[32m12/13 02:10:10.018[0m: [[33mapp[0m] [1;32mINFO[0m: Configuration: '/tmp/raksha_lab/classical-ecdsa/cfg/upf.yaml' (../lib/app/ogs-init.c:144)
+[32m12/13 02:10:10.018[0m: [[33mapp[0m] [1;32mINFO[0m: File Logging: '/tmp/raksha_lab/classical-ecdsa/logs/upf.log' (../lib/app/ogs-init.c:147)
+[32m12/13 02:10:10.018[0m: [[33mapp[0m] [1;32mINFO[0m: LOG-LEVEL: 'info' (../lib/app/ogs-init.c:150)
+[32m12/13 02:10:10.024[0m: [[33mpfcp[0m] [1;32mINFO[0m: pfcp_server() [10.10.4.2]:8805 (../lib/pfcp/path.c:30)
+[32m12/13 02:10:10.024[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_server() [10.100.0.2]:2152 (../lib/gtp/path.c:30)
+[32m12/13 02:10:10.024[0m: [[33mapp[0m] [1;32mINFO[0m: UPF initialize...done (../src/upf/app.c:31)
+[32m12/13 02:10:11.727[0m: [[33mupf[0m] [1;32mINFO[0m: PFCP associated [10.10.4.4]:8805 (../src/upf/pfcp-sm.c:168)
+[32m12/13 02:10:13.155[0m: [[33mupf[0m] [1;32mINFO[0m: [Added] Number of UPF-Sessions is now 1 (../src/upf/context.c:212)
+[32m12/13 02:10:13.155[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_connect() [10.10.4.4]:2152 (../lib/gtp/path.c:60)
+[32m12/13 02:10:13.155[0m: [[33mupf[0m] [1;32mINFO[0m: UE F-SEID[UP:0x8d CP:0xb0] APN[internet] PDN-Type[1] IPv4[10.45.0.2] IPv6[] (../src/upf/context.c:498)
+[32m12/13 02:10:13.213[0m: [[33mgtp[0m] [1;32mINFO[0m: gtp_connect() [10.100.0.1]:2152 (../lib/gtp/path.c:60)
+[32m12/13 02:10:23.889[0m: [[33mapp[0m] [1;32mINFO[0m: SIGTERM received (../src/main.c:54)
+[32m12/13 02:10:23.889[0m: [[33mapp[0m] [1;32mINFO[0m: Open5GS daemon terminating... (../src/main.c:231)
+[32m12/13 02:10:23.890[0m: [[33mupf[0m] [1;32mINFO[0m: PFCP de-associated [10.10.4.4]:8805 (../src/upf/pfcp-sm.c:184)
+[32m12/13 02:10:23.890[0m: [[33mupf[0m] [1;32mINFO[0m: [Removed] Number of UPF-sessions is now 0 (../src/upf/context.c:256)
+[32m12/13 02:10:23.891[0m: [[33mapp[0m] [1;32mINFO[0m: UPF terminate...done (../src/upf/app.c:39)

@@ -1,0 +1,32 @@
+db_uri: mongodb://127.0.0.1/open5gs
+logger:
+  file:
+    path: /tmp/raksha_lab/classical/logs/udr.log
+  level: info
+global:
+  max:
+    ue: 64
+udr:
+  sbi:
+    server:
+    - address: 10.20.0.20
+      port: 7777
+      advertise: udr.5gc.mnc001.mcc001.3gppnetwork.org
+    client:
+      nrf:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/udr.key
+        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/udr.chain.pem
+        verify_client: true
+        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        groups: X25519
+      client:
+        scheme: https
+        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/udr.key
+        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/udr.chain.pem
+        groups: X25519

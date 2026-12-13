@@ -1,0 +1,23 @@
+logger:
+  file:
+    path: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/results/open5gs_sbi/hybrid/nrf_revoked.log
+global:
+  max:
+    ue: 64
+nrf:
+  serving:
+    - plmn_id:
+        mcc: 001
+        mnc: 01
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf-revoked.key
+        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/nrf-revoked.chain.pem
+        verify_client: true
+        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+  sbi:
+    server:
+      - address: 127.0.0.20
+        port: 7777

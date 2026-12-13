@@ -1,0 +1,425 @@
+From ec8788a37c8c6da8fec79bdc3b1f2eb784585722 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 02:32:13 +0530
+Subject: [PATCH 2/2] udm/amf: RAKSHA-H1 hybrid post-quantum SUCI (HPLMN scheme
+ 0xC)
+
+---
+ lib/nas/5gs/conv.c    |   7 +-
+ lib/proto/types.h     |   8 +++
+ lib/sbi/context.c     |  19 ++++-
+ lib/sbi/context.h     |   2 +
+ lib/sbi/conv.c        |  22 +++++-
+ lib/sbi/conv.h        |   4 ++
+ lib/sbi/meson.build   |   5 +-
+ lib/sbi/raksha-suci.c | 163 ++++++++++++++++++++++++++++++++++++++++++
+ src/amf/context.c     |   7 +-
+ src/amf/gmm-handler.c |  14 +---
+ 10 files changed, 224 insertions(+), 27 deletions(-)
+ create mode 100644 lib/sbi/raksha-suci.c
+
+diff --git a/lib/nas/5gs/conv.c b/lib/nas/5gs/conv.c
+index 8208195..84a65c1 100644
+--- a/lib/nas/5gs/conv.c
++++ b/lib/nas/5gs/conv.c
+@@ -91,12 +91,7 @@ char *ogs_nas_5gs_suci_from_mobile_identity(
+             mobile_identity_suci->h.supi_format);
+         return NULL;
+     }
+-    if (mobile_identity_suci->protection_scheme_id !=
+-            OGS_PROTECTION_SCHEME_NULL &&
+-        mobile_identity_suci->protection_scheme_id !=
+-            OGS_PROTECTION_SCHEME_PROFILE_A &&
+-        mobile_identity_suci->protection_scheme_id !=
+-            OGS_PROTECTION_SCHEME_PROFILE_B) {
++    if (!OGS_PROTECTION_SCHEME_IS_SUPPORTED(mobile_identity_suci->protection_scheme_id)) {
+         ogs_error("Not supported Protection-Scheme-Id [%d]",
+             mobile_identity_suci->protection_scheme_id);
+         return NULL;
+diff --git a/lib/proto/types.h b/lib/proto/types.h
+index 6214d3e..6d8ca30 100644
+--- a/lib/proto/types.h
++++ b/lib/proto/types.h
+@@ -302,6 +302,14 @@ ogs_amf_id_t *ogs_amf_id_build(ogs_amf_id_t *amf_id,
+ #define OGS_PROTECTION_SCHEME_NULL 0
+ #define OGS_PROTECTION_SCHEME_PROFILE_A 1
+ #define OGS_PROTECTION_SCHEME_PROFILE_B 2
++/* TS 33.501 Annex C.1: 0xC-0xF are HPLMN-proprietary protection schemes.
++ * RAKSHA-H1 = hybrid X25519 + ML-KEM-768 KEM in a Profile-A-style construction. */
++#define OGS_PROTECTION_SCHEME_RAKSHA_H1 12
++#define OGS_PROTECTION_SCHEME_IS_SUPPORTED(id) \
++    ((id) == OGS_PROTECTION_SCHEME_NULL || \
++     (id) == OGS_PROTECTION_SCHEME_PROFILE_A || \
++     (id) == OGS_PROTECTION_SCHEME_PROFILE_B || \
++     (id) == OGS_PROTECTION_SCHEME_RAKSHA_H1)
+ 
+ /************************************
+  * SUPI/GPSI/GUTI                   */
+diff --git a/lib/sbi/context.c b/lib/sbi/context.c
+index 5b58fce..e7ee33e 100644
+--- a/lib/sbi/context.c
++++ b/lib/sbi/context.c
+@@ -675,6 +675,7 @@ int ogs_sbi_context_parse_hnet_config(ogs_yaml_iter_t *root_iter)
+     do {
+         uint8_t id = 0, scheme = 0;
+         const char *filename = NULL;
++        const char *kem_filename = NULL;
+ 
+         if (ogs_yaml_iter_type(&hnet_array) == YAML_MAPPING_NODE) {
+             memcpy(&hnet_iter, &hnet_array, sizeof(ogs_yaml_iter_t));
+@@ -699,11 +700,14 @@ int ogs_sbi_context_parse_hnet_config(ogs_yaml_iter_t *root_iter)
+             } else if (!strcmp(hnet_key, "scheme")) {
+                 const char *v = ogs_yaml_iter_value(&hnet_iter);
+                 if (v) {
+-                    if (atoi(v) == 1 || atoi(v) == 2)
++                    if (atoi(v) == 1 || atoi(v) == 2 ||
++                        atoi(v) == OGS_PROTECTION_SCHEME_RAKSHA_H1)
+                         scheme = atoi(v);
+                 }
+             } else if (!strcmp(hnet_key, "key")) {
+                 filename = ogs_yaml_iter_value(&hnet_iter);
++            } else if (!strcmp(hnet_key, "kem_key")) {
++                kem_filename = ogs_yaml_iter_value(&hnet_iter);
+             } else
+                 ogs_warn("unknown key `%s`", hnet_key);
+         }
+@@ -731,6 +735,19 @@ int ogs_sbi_context_parse_hnet_config(ogs_yaml_iter_t *root_iter)
+                     ogs_error("ogs_pem_decode_secp256r1_key[%s]"
+                             " failed", filename);
+                 }
++            } else if (scheme == OGS_PROTECTION_SCHEME_RAKSHA_H1) {
++                rv = ogs_pem_decode_curve25519_key(
++                        filename, self.hnet[id].key);
++                if (rv == OGS_OK && kem_filename &&
++                    ogs_raksha_h1_load_kem_key(kem_filename,
++                        &self.hnet[id].kem_key,
++                        &self.hnet[id].kem_key_len) == OGS_OK) {
++                    self.hnet[id].avail = true;
++                    self.hnet[id].scheme = scheme;
++                } else {
++                    ogs_error("RAKSHA-H1 hnet[%d] keys failed [%s, %s]",
++                            id, filename, kem_filename ? kem_filename : "-");
++                }
+             } else
+                 ogs_error("Invalid scheme [%d]", scheme);
+         } else
+diff --git a/lib/sbi/context.h b/lib/sbi/context.h
+index 226fd01..5b5794e 100644
+--- a/lib/sbi/context.h
++++ b/lib/sbi/context.h
+@@ -63,6 +63,8 @@ typedef struct ogs_sbi_context_s {
+         uint8_t avail;
+         uint8_t scheme;
+         uint8_t key[OGS_ECCKEY_LEN]; /* 32 bytes Private Key */
++        uint8_t *kem_key;            /* RAKSHA-H1: ML-KEM-768 decapsulation key */
++        size_t kem_key_len;
+     } hnet[OGS_HOME_NETWORK_PKI_VALUE_MAX+1]; /* PKI Value : 1 ~ 254 */
+ 
+     struct {
+diff --git a/lib/sbi/conv.c b/lib/sbi/conv.c
+index 4e7942b..e5057cf 100644
+--- a/lib/sbi/conv.c
++++ b/lib/sbi/conv.c
+@@ -25,7 +25,7 @@ static int parse_scheme_output(
+         ogs_datum_t *ecckey, ogs_datum_t *cipher_text, uint8_t *mactag)
+ {
+     uint8_t protection_scheme_id;
+-    uint8_t scheme_output_size;
++    size_t scheme_output_size;  /* was uint8_t: wrapped above 255 B (KEM-based SUCI) */
+     uint8_t *scheme_output = NULL;
+     uint8_t *p = NULL;
+ 
+@@ -118,6 +118,26 @@ char *ogs_supi_from_suci(char *suci)
+                 if (protection_scheme_id == OGS_PROTECTION_SCHEME_NULL) {
+                     supi = ogs_msprintf("imsi-%s%s%s",
+                             array[2], array[3], array[7]);
++                } else if (protection_scheme_id ==
++                            OGS_PROTECTION_SCHEME_RAKSHA_H1) {
++                    char *msin = NULL;
++                    if (home_network_pki_value <
++                            OGS_HOME_NETWORK_PKI_VALUE_MIN ||
++                        home_network_pki_value >
++                            OGS_HOME_NETWORK_PKI_VALUE_MAX ||
++                        !ogs_sbi_self()->hnet[home_network_pki_value].avail ||
++                        ogs_sbi_self()->hnet[home_network_pki_value].scheme
++                            != protection_scheme_id) {
++                        ogs_error("RAKSHA-H1: hnet[%s] not configured", array[6]);
++                        break;
++                    }
++                    msin = ogs_raksha_h1_deconceal(
++                            home_network_pki_value, array[7]);
++                    if (msin) {
++                        supi = ogs_msprintf("imsi-%s%s%s",
++                                array[2], array[3], msin);
++                        ogs_free(msin);
++                    }
+                 } else if (protection_scheme_id ==
+                             OGS_PROTECTION_SCHEME_PROFILE_A ||
+                         protection_scheme_id ==
+diff --git a/lib/sbi/conv.h b/lib/sbi/conv.h
+index 6a7d055..4554790 100644
+--- a/lib/sbi/conv.h
++++ b/lib/sbi/conv.h
+@@ -33,6 +33,10 @@ typedef struct ogs_sbi_client_s ogs_sbi_client_t;
+ typedef struct ogs_sbi_header_s ogs_sbi_header_t;
+ 
+ char *ogs_supi_from_suci(char *suci);
++
++/* RAKSHA-H1 hybrid post-quantum SUCI (lib/sbi/raksha-suci.c) */
++int ogs_raksha_h1_load_kem_key(const char *filename, uint8_t **key, size_t *len);
++char *ogs_raksha_h1_deconceal(uint8_t hnet_id, const char *scheme_output_hex);
+ char *ogs_supi_from_supi_or_suci(char *supi_or_suci);
+ 
+ char *ogs_uridup(
+diff --git a/lib/sbi/meson.build b/lib/sbi/meson.build
+index 67a1bad..7df9ec9 100644
+--- a/lib/sbi/meson.build
++++ b/lib/sbi/meson.build
+@@ -41,6 +41,7 @@ libsbi_sources = files('''
+     
+     path.c
+     nf-sm.c
++    raksha-suci.c
+ '''.split())
+ 
+ libsbi_inc = include_directories('.')
+@@ -53,6 +54,7 @@ libcrypto_dep = dependency('libcrypto', required : true)
+ libnghttp2_dep = dependency('libnghttp2', version: '>=1.18.1')
+ libmicrohttpd_dep = dependency('libmicrohttpd', version: '>=0.9.40')
+ libcurl_dep = dependency('libcurl', version: '>=7.52.1')
++liboqs_dep = dependency('liboqs')  # RAKSHA-H1 PQ SUCI (ML-KEM-768)
+ 
+ libsbi = library('ogssbi',
+     sources : libsbi_sources,
+@@ -67,7 +69,8 @@ libsbi = library('ogssbi',
+                     libcrypto_dep,
+                     libnghttp2_dep,
+                     libmicrohttpd_dep,
+-                    libcurl_dep],
++                    libcurl_dep,
++                    liboqs_dep],
+     install_rpath : libdir,
+     install : true)
+ 
+diff --git a/lib/sbi/raksha-suci.c b/lib/sbi/raksha-suci.c
+new file mode 100644
+index 0000000..6b89010
+--- /dev/null
++++ b/lib/sbi/raksha-suci.c
+@@ -0,0 +1,163 @@
++/*
++ * RAKSHA-H1 hybrid post-quantum SUCI de-concealment (HPLMN-proprietary scheme 0xC).
++ *
++ *   scheme output = E(32) || C(1088) || CT(|MSIN|) || MAC(8)
++ *   Z  = X25519(hn_x25519_priv, E) || ML-KEM-768.Decaps(hn_kem_key, C)
++ *   K  = ANSI-X9.63-KDF-SHA256(Z, SharedInfo = "RAKSHA-H1" || E || C || pk_x, 64)
++ *   EK = K[0:16], ICB = K[16:32], MK = K[32:64]
++ *   MAC == HMAC-SHA256(MK, CT)[0:8]   (constant-time)  ->  MSIN = AES-128-CTR(EK, ICB, CT)
++ *
++ * Reference implementation and cross-implementation tests: RAKSHA-NET migration/pq_suci.py.
++ * Not a 3GPP-standardised profile (see 3GPP TR 33.703 for the study of KEM-based SUCI).
++ */
++
++#include "ogs-sbi.h"
++
++#include <oqs/oqs.h>
++#include <openssl/crypto.h>
++
++#define RAKSHA_X_LEN 32
++#define RAKSHA_CT_LEN OQS_KEM_ml_kem_768_length_ciphertext
++#define RAKSHA_SS_LEN OQS_KEM_ml_kem_768_length_shared_secret
++#define RAKSHA_MAC_LEN OGS_MACTAG_LEN
++#define RAKSHA_MSIN_MAX 16
++#define RAKSHA_CT_MSIN 5            /* 9 or 10 MSIN digits -> 5 BCD bytes */
++static const uint8_t raksha_label[9] = { 'R','A','K','S','H','A','-','H','1' };
++static const uint8_t x25519_base[32] = { 9 };
++
++/* Strict BCD: digits only; 0xF only as the final high-nibble filler. */
++static int raksha_bcd_ok(const uint8_t *b, size_t n)
++{
++    size_t i;
++    for (i = 0; i < n; i++) {
++        uint8_t lo = b[i] & 0x0f, hi = b[i] >> 4;
++        if (lo > 9) return 0;
++        if (hi > 9 && !(hi == 0x0f && i == n - 1)) return 0;
++    }
++    return 1;
++}
++
++int ogs_raksha_h1_load_kem_key(const char *filename, uint8_t **key, size_t *len)
++{
++    FILE *f;
++    uint8_t *buf;
++    size_t n;
++
++    ogs_assert(filename && key && len);
++    f = fopen(filename, "rb");
++    if (!f) {
++        ogs_error("Cannot open ML-KEM key [%s]", filename);
++        return OGS_ERROR;
++    }
++    buf = ogs_calloc(1, OQS_KEM_ml_kem_768_length_secret_key + 1);
++    ogs_assert(buf);
++    n = fread(buf, 1, OQS_KEM_ml_kem_768_length_secret_key + 1, f);
++    fclose(f);
++    if (n != OQS_KEM_ml_kem_768_length_secret_key) {
++        ogs_error("ML-KEM-768 key [%s] has %d bytes, expected %d",
++                filename, (int)n, OQS_KEM_ml_kem_768_length_secret_key);
++        OPENSSL_cleanse(buf, n);
++        ogs_free(buf);
++        return OGS_ERROR;
++    }
++    *key = buf;
++    *len = n;
++    return OGS_OK;
++}
++
++static void x963kdf_sha256(const uint8_t *z, size_t z_len,
++        const uint8_t *info, size_t info_len, uint8_t *out, size_t out_len)
++{
++    size_t n = z_len + 4 + info_len, off = 0;
++    uint8_t *buf = ogs_malloc(n);
++    uint8_t h[OGS_SHA256_DIGEST_SIZE];
++    uint32_t counter;
++
++    ogs_assert(buf);
++    memcpy(buf, z, z_len);
++    memcpy(buf + z_len + 4, info, info_len);
++    for (counter = 1; off < out_len; counter++) {
++        uint32_t be = htobe32(counter);
++        size_t k = out_len - off < sizeof(h) ? out_len - off : sizeof(h);
++        memcpy(buf + z_len, &be, 4);
++        ogs_sha256(buf, n, h);
++        memcpy(out + off, h, k);
++        off += k;
++    }
++    OPENSSL_cleanse(buf, n);
++    OPENSSL_cleanse(h, sizeof(h));
++    ogs_free(buf);
++}
++
++char *ogs_raksha_h1_deconceal(uint8_t hnet_id, const char *scheme_output_hex)
++{
++    size_t hex_len, so_len, ct_len;
++    uint8_t *so = NULL, *E, *C, *ct, *mac;
++    uint8_t z[RAKSHA_X_LEN + RAKSHA_SS_LEN], k[64], mac2[RAKSHA_MAC_LEN];
++    uint8_t pt[RAKSHA_MSIN_MAX], pkx[RAKSHA_X_LEN], zero[RAKSHA_X_LEN] = { 0 };
++    uint8_t *info = NULL;
++    size_t info_len;
++    char *bcd = NULL;
++
++    ogs_assert(scheme_output_hex);
++    if (!ogs_sbi_self()->hnet[hnet_id].kem_key) {
++        ogs_error("RAKSHA-H1: no ML-KEM key for hnet[%d]", hnet_id);
++        return NULL;
++    }
++    hex_len = strlen(scheme_output_hex);
++    so_len = hex_len / 2;
++    if (hex_len % 2 ||
++        so_len != RAKSHA_X_LEN + RAKSHA_CT_LEN + RAKSHA_CT_MSIN + RAKSHA_MAC_LEN) {
++        ogs_error("RAKSHA-H1: bad scheme output length [%d]", (int)so_len);
++        return NULL;
++    }
++    so = ogs_calloc(1, so_len);
++    ogs_assert(so);
++    ogs_ascii_to_hex((char *)scheme_output_hex, hex_len, so, so_len);
++    E = so;
++    C = so + RAKSHA_X_LEN;
++    ct = C + RAKSHA_CT_LEN;
++    ct_len = so_len - RAKSHA_X_LEN - RAKSHA_CT_LEN - RAKSHA_MAC_LEN;
++    mac = ct + ct_len;
++
++    curve25519_donna(z, ogs_sbi_self()->hnet[hnet_id].key, E);
++    if (CRYPTO_memcmp(z, zero, RAKSHA_X_LEN) == 0) {   /* low-order point from the UE side */
++        ogs_error("RAKSHA-H1: all-zero X25519 shared secret");
++        goto out;
++    }
++    if (OQS_KEM_ml_kem_768_decaps(z + RAKSHA_X_LEN, C,
++                ogs_sbi_self()->hnet[hnet_id].kem_key) != OQS_SUCCESS) {
++        ogs_error("RAKSHA-H1: ML-KEM-768 decapsulation failed");
++        goto out;
++    }
++    /* SharedInfo = label || E || C || pk_x (domain separation; binds the HN X25519 key) */
++    curve25519_donna(pkx, ogs_sbi_self()->hnet[hnet_id].key, x25519_base);
++    info_len = sizeof(raksha_label) + RAKSHA_X_LEN + RAKSHA_CT_LEN + RAKSHA_X_LEN;
++    info = ogs_malloc(info_len);
++    ogs_assert(info);
++    memcpy(info, raksha_label, sizeof(raksha_label));
++    memcpy(info + sizeof(raksha_label), so, RAKSHA_X_LEN + RAKSHA_CT_LEN);
++    memcpy(info + sizeof(raksha_label) + RAKSHA_X_LEN + RAKSHA_CT_LEN, pkx, RAKSHA_X_LEN);
++    x963kdf_sha256(z, sizeof(z), info, info_len, k, sizeof(k));
++    ogs_hmac_sha256(k + 32, 32, ct, ct_len, mac2, RAKSHA_MAC_LEN);
++    if (CRYPTO_memcmp(mac, mac2, RAKSHA_MAC_LEN) != 0) {
++        ogs_error("RAKSHA-H1: MAC-tag not matched");
++        goto out;
++    }
++    ogs_aes_ctr128_encrypt(k, k + 16, ct, ct_len, pt);
++    if (!raksha_bcd_ok(pt, ct_len)) {   /* MAC proves key possession, not that the UE is honest */
++        ogs_error("RAKSHA-H1: decrypted MSIN is not valid BCD");
++        goto out;
++    }
++    bcd = ogs_calloc(1, ct_len * 2 + 1);
++    ogs_assert(bcd);
++    ogs_buffer_to_bcd(pt, ct_len, bcd);
++out:
++    if (info)
++        ogs_free(info);
++    OPENSSL_cleanse(z, sizeof(z));
++    OPENSSL_cleanse(k, sizeof(k));
++    OPENSSL_cleanse(pt, sizeof(pt));
++    ogs_free(so);
++    return bcd;
++}
+diff --git a/src/amf/context.c b/src/amf/context.c
+index 1035cf7..083df64 100644
+--- a/src/amf/context.c
++++ b/src/amf/context.c
+@@ -1908,12 +1908,7 @@ amf_ue_t *amf_ue_find_by_message(ogs_nas_5gs_message_t *message)
+                     mobile_identity_suci->h.supi_format);
+                 return NULL;
+             }
+-            if (mobile_identity_suci->protection_scheme_id !=
+-                    OGS_PROTECTION_SCHEME_NULL &&
+-                mobile_identity_suci->protection_scheme_id !=
+-                    OGS_PROTECTION_SCHEME_PROFILE_A &&
+-                mobile_identity_suci->protection_scheme_id !=
+-                    OGS_PROTECTION_SCHEME_PROFILE_B) {
++            if (!OGS_PROTECTION_SCHEME_IS_SUPPORTED(mobile_identity_suci->protection_scheme_id)) {
+                 ogs_error("Invalid ProtectionSchemeID(%d) in SUCI",
+                     mobile_identity_suci->protection_scheme_id);
+                 return NULL;
+diff --git a/src/amf/gmm-handler.c b/src/amf/gmm-handler.c
+index fa01e53..be6403e 100644
+--- a/src/amf/gmm-handler.c
++++ b/src/amf/gmm-handler.c
+@@ -155,12 +155,7 @@ ogs_nas_5gmm_cause_t gmm_handle_registration_request(amf_ue_t *amf_ue,
+                 mobile_identity_suci->h.supi_format);
+             return OGS_5GMM_CAUSE_SEMANTICALLY_INCORRECT_MESSAGE;
+         }
+-        if (mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_NULL &&
+-            mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_PROFILE_A &&
+-            mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_PROFILE_B) {
++        if (!OGS_PROTECTION_SCHEME_IS_SUPPORTED(mobile_identity_suci->protection_scheme_id)) {
+             ogs_error("Invalid ProtectionSchemeID(%d) in SUCI",
+                 mobile_identity_suci->protection_scheme_id);
+             return OGS_5GMM_CAUSE_SEMANTICALLY_INCORRECT_MESSAGE;
+@@ -1053,12 +1048,7 @@ ogs_nas_5gmm_cause_t gmm_handle_identity_response(amf_ue_t *amf_ue,
+                 mobile_identity_suci->h.supi_format);
+             return OGS_ERROR;
+         }
+-        if (mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_NULL &&
+-            mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_PROFILE_A &&
+-            mobile_identity_suci->protection_scheme_id !=
+-                OGS_PROTECTION_SCHEME_PROFILE_B) {
++        if (!OGS_PROTECTION_SCHEME_IS_SUPPORTED(mobile_identity_suci->protection_scheme_id)) {
+             ogs_error("Invalid ProtectionSchemeID(%d) in SUCI",
+                 mobile_identity_suci->protection_scheme_id);
+             return OGS_5GMM_CAUSE_SEMANTICALLY_INCORRECT_MESSAGE;
+-- 
+2.34.1
+

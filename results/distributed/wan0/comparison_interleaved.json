@@ -1,0 +1,89 @@
+[
+  {
+    "profile": "classical-ecdsa",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 216.0,
+    "pdu_session_ms": 408.0,
+    "ping_rtt_ms": 2.851,
+    "core_ready_ms": 8317.0,
+    "sbi_tls_flows": 18,
+    "sbi_groups": [
+      "X25519"
+    ],
+    "n2_ike_setup_ms": 29.0,
+    "n3_ike_setup_ms": 29.2,
+    "n4_ike_setup_ms": 25.6,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "strongswan_n3_policies_left": 2,
+      "block_policies_present": 4,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "new_cleartext_gtpu_on_n3": 0
+    },
+    "registration_ms_all": [
+      216.0,
+      212.0
+    ]
+  },
+  {
+    "profile": "classical",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 324.0,
+    "pdu_session_ms": 455.0,
+    "ping_rtt_ms": 2.651,
+    "core_ready_ms": 8500.7,
+    "sbi_tls_flows": 18,
+    "sbi_groups": [
+      "X25519"
+    ],
+    "n2_ike_setup_ms": 46.8,
+    "n3_ike_setup_ms": 43.5,
+    "n4_ike_setup_ms": 45.2,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "strongswan_n3_policies_left": 2,
+      "block_policies_present": 4,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "new_cleartext_gtpu_on_n3": 0
+    },
+    "registration_ms_all": [
+      224.0,
+      324.0
+    ]
+  },
+  {
+    "profile": "pq-native",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 307.0,
+    "pdu_session_ms": 476.0,
+    "ping_rtt_ms": 2.581,
+    "core_ready_ms": 8956.6,
+    "sbi_tls_flows": 18,
+    "sbi_groups": [
+      "X25519MLKEM768"
+    ],
+    "n2_ike_setup_ms": 52.6,
+    "n3_ike_setup_ms": 47.4,
+    "n4_ike_setup_ms": 46.0,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "strongswan_n3_policies_left": 2,
+      "block_policies_present": 4,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "new_cleartext_gtpu_on_n3": 0
+    },
+    "registration_ms_all": [
+      248.0,
+      307.0
+    ]
+  }
+]

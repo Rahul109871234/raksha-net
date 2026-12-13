@@ -1,0 +1,1554 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:1e856483-b397-4f15-b736-9d8cbf220e90",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-12T22:04:25Z",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "name": "raksha-net-discover",
+     "version": "0.1"
+    }
+   ]
+  },
+  "component": {
+   "type": "application",
+   "name": "RAKSHA-NET 5G SA lab (pq)",
+   "bom-ref": "system"
+  },
+  "properties": [
+   {
+    "name": "raksha:cert-in-guideline",
+    "value": "Technical Guidelines on SBOM, QBOM & CBOM v2.0 (09-07-2025) \u00a78.3"
+   },
+   {
+    "name": "raksha:sdlc-class",
+    "value": "Runtime (observed on a live core)"
+   },
+   {
+    "name": "raksha:known-unknowns",
+    "value": "Uu / RRC radio interface (UERANSIM simulation, no real air interface) | USIM / SIM-card cryptography and SUCI computation location | HSM / KMS custody of private keys | N32 / SEPP (roaming) not deployed | NF-internal key storage at rest (files on disk in this lab) | SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:X25519MLKEM768",
+   "name": "X25519MLKEM768",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "kem",
+     "cryptoFunctions": [
+      "keygen",
+      "encapsulate",
+      "decapsulate"
+     ],
+     "nistQuantumSecurityLevel": 3,
+     "classicalSecurityLevel": 128
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:AES-256-GCM",
+   "name": "AES-256-GCM",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "ae",
+     "cryptoFunctions": [
+      "encrypt",
+      "decrypt"
+     ],
+     "nistQuantumSecurityLevel": 5,
+     "classicalSecurityLevel": 256
+    },
+    "oid": "2.16.840.1.101.3.4.1.46"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ML-DSA-65",
+   "name": "ML-DSA-65",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "signature",
+     "cryptoFunctions": [
+      "sign",
+      "verify"
+     ],
+     "nistQuantumSecurityLevel": 3,
+     "classicalSecurityLevel": 192
+    },
+    "oid": "2.16.840.1.101.3.4.3.18"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:nrf",
+   "name": "SBI nrf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "nrf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:a75ae399696d0717",
+   "name": "CN=nrf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=nrf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:08Z",
+     "notValidAfter": "2027-12-12T21:48:08Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI nrf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "a75ae399696d0717a7d26a240fd2fa2acb6c604ec56fa003383534247f4a2495"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ML-DSA-87",
+   "name": "ML-DSA-87",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "signature",
+     "cryptoFunctions": [
+      "sign",
+      "verify"
+     ],
+     "nistQuantumSecurityLevel": 5,
+     "classicalSecurityLevel": 256
+    },
+    "oid": "2.16.840.1.101.3.4.3.19"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:65d0a6429253c592",
+   "name": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:08Z",
+     "notValidAfter": "2031-12-11T21:48:08Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-87",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,subjectKeyIdentifier,authorityKeyIdentifier"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI nrf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "65d0a6429253c59284e3b84ea3d80fa2f5b2e0ffd68bd512e79e385b2805f5ae"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:263a37e2115ebda0",
+   "name": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:08Z",
+     "notValidAfter": "2036-12-09T21:48:08Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-87",
+     "subjectPublicKeyRef": "alg:ML-DSA-87",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,subjectKeyIdentifier"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI nrf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "263a37e2115ebda0eb29f2ddb6427dc81be634a7bccef0f01aeecdc55066ed0e"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:ausf",
+   "name": "SBI ausf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "ausf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:23ad1c98fbbc70ca",
+   "name": "CN=ausf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=ausf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:09Z",
+     "notValidAfter": "2027-12-12T21:48:09Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI ausf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "23ad1c98fbbc70caeb491581f0a92847f9f24c683dbf4d29a575860a8bea0cd2"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:udm",
+   "name": "SBI udm TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "udm"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:5f2480abd34cf4a4",
+   "name": "CN=udm.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=udm.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:09Z",
+     "notValidAfter": "2027-12-12T21:48:09Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI udm"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "5f2480abd34cf4a41340908e676e8259303daf475fa0a8bc109fdee8a596f862"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:pcf",
+   "name": "SBI pcf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "pcf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:9aadf1b29cf9322b",
+   "name": "CN=pcf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=pcf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:09Z",
+     "notValidAfter": "2027-12-12T21:48:09Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI pcf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "9aadf1b29cf9322b8340e2873367da46cd0d1822512101e5b1fd5204c14615c4"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:nssf",
+   "name": "SBI nssf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "nssf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:10c62cf6ada52355",
+   "name": "CN=nssf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=nssf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:09Z",
+     "notValidAfter": "2027-12-12T21:48:09Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI nssf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "10c62cf6ada523558406c14fbe30f2b8c71afd336cc58f9f05623fb5b6173d8f"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:bsf",
+   "name": "SBI bsf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "bsf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:61793297b3de5682",
+   "name": "CN=bsf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=bsf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:09Z",
+     "notValidAfter": "2027-12-12T21:48:09Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI bsf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "61793297b3de5682c9f241307c1177786f0550da4b20ec19865348d16afd47fa"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:udr",
+   "name": "SBI udr TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "udr"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:99f2442f1d1535a0",
+   "name": "CN=udr.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=udr.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:10Z",
+     "notValidAfter": "2027-12-12T21:48:10Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI udr"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "99f2442f1d1535a0255ee87fd6c2f7ec66bf98229f476c2e489ce791e6aaaeaf"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:amf",
+   "name": "SBI amf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "amf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:a9f1bc1b761f68b9",
+   "name": "CN=amf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=amf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:10Z",
+     "notValidAfter": "2027-12-12T21:48:10Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI amf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "a9f1bc1b761f68b9dd7cd3334ea7e2ad4240824ba190b3760f16cc5d219eb068"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:sbi:smf",
+   "name": "SBI smf TLS",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "tls",
+     "version": "1.3",
+     "cipherSuites": [
+      {
+       "name": "TLS_AES_256_GCM_SHA384",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:AES-256-GCM",
+        "alg:ML-DSA-65"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "sbi"
+    },
+    {
+     "name": "raksha:nf",
+     "value": "smf"
+    },
+    {
+     "name": "raksha:accepted-groups",
+     "value": "X25519MLKEM768"
+    },
+    {
+     "name": "raksha:tls12-accepted",
+     "value": "False"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:ad4c11b11ddd3bcc",
+   "name": "CN=smf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+   "cryptoProperties": {
+    "assetType": "certificate",
+    "certificateProperties": {
+     "subjectName": "CN=smf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
+     "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
+     "notValidBefore": "2026-12-12T21:48:10Z",
+     "notValidAfter": "2027-12-12T21:48:10Z",
+     "signatureAlgorithmRef": "alg:ML-DSA-65",
+     "subjectPublicKeyRef": "alg:ML-DSA-65",
+     "certificateFormat": "X.509",
+     "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:observed-at",
+     "value": "SBI smf"
+    },
+    {
+     "name": "raksha:sha256",
+     "value": "ad4c11b11ddd3bcc9a0ce8877fd047559696e3b45497cb3692deec639b75f470"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:SHA-384",
+   "name": "SHA-384",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "hash",
+     "cryptoFunctions": [
+      "digest"
+     ],
+     "nistQuantumSecurityLevel": 2,
+     "classicalSecurityLevel": 192
+    },
+    "oid": "2.16.840.1.101.3.4.2.2"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:X25519",
+   "name": "X25519",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "key-agree",
+     "cryptoFunctions": [
+      "keygen",
+      "keyderive"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    },
+    "oid": "1.3.101.110"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ML-KEM-768",
+   "name": "ML-KEM-768",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "kem",
+     "cryptoFunctions": [
+      "keygen",
+      "encapsulate",
+      "decapsulate"
+     ],
+     "nistQuantumSecurityLevel": 3,
+     "classicalSecurityLevel": 192
+    },
+    "oid": "2.16.840.1.101.3.4.4.2"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:ikev2:n2",
+   "name": "N2 IKEv2/ESP",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "ike",
+     "version": "2",
+     "cipherSuites": [
+      {
+       "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+       "algorithms": [
+        "alg:AES-256-GCM",
+        "alg:SHA-384",
+        "alg:X25519",
+        "alg:ML-KEM-768"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "n2"
+    },
+    {
+     "name": "raksha:esp",
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:ikev2:n3",
+   "name": "N3 IKEv2/ESP",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "ike",
+     "version": "2",
+     "cipherSuites": [
+      {
+       "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+       "algorithms": [
+        "alg:AES-256-GCM",
+        "alg:SHA-384",
+        "alg:X25519",
+        "alg:ML-KEM-768"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "n3"
+    },
+    {
+     "name": "raksha:esp",
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:ikev2:n4",
+   "name": "N4 IKEv2/ESP",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "ike",
+     "version": "2",
+     "cipherSuites": [
+      {
+       "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+       "algorithms": [
+        "alg:AES-256-GCM",
+        "alg:SHA-384",
+        "alg:X25519",
+        "alg:ML-KEM-768"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "n4"
+    },
+    {
+     "name": "raksha:esp",
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ECIES-Profile-A",
+   "name": "ECIES-Profile-A",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "pke",
+     "cryptoFunctions": [
+      "encrypt",
+      "decrypt"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "key:hnet:1",
+   "name": "UDM home-network key 1 (ECIES-Profile-A)",
+   "cryptoProperties": {
+    "assetType": "related-crypto-material",
+    "relatedCryptoMaterialProperties": {
+     "type": "private-key",
+     "id": "key:hnet:1",
+     "state": "active",
+     "size": 256,
+     "algorithmRef": "alg:X25519"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:file",
+     "value": "curve25519-1.key"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ECIES-Profile-B",
+   "name": "ECIES-Profile-B",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "pke",
+     "cryptoFunctions": [
+      "encrypt",
+      "decrypt"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:secp256r1",
+   "name": "secp256r1",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "key-agree",
+     "cryptoFunctions": [
+      "keygen",
+      "keyderive"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    },
+    "oid": "1.2.840.10045.3.1.7"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "key:hnet:2",
+   "name": "UDM home-network key 2 (ECIES-Profile-B)",
+   "cryptoProperties": {
+    "assetType": "related-crypto-material",
+    "relatedCryptoMaterialProperties": {
+     "type": "private-key",
+     "id": "key:hnet:2",
+     "state": "active",
+     "size": 256,
+     "algorithmRef": "alg:secp256r1"
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:file",
+     "value": "secp256r1-2.key"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:NULL-SUCI",
+   "name": "NULL-SUCI",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "other",
+     "cryptoFunctions": [
+      "other"
+     ],
+     "nistQuantumSecurityLevel": 0
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:suci",
+   "name": "SUCI concealment (UE -> UDM)",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "other",
+     "version": "TS 33.501 Annex C",
+     "cipherSuites": [
+      {
+       "name": "NULL-SUCI",
+       "algorithms": [
+        "alg:NULL-SUCI"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "suci"
+    },
+    {
+     "name": "raksha:ue-scheme",
+     "value": "0"
+    },
+    {
+     "name": "raksha:hn-schemes",
+     "value": "[1, 2]"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:upf",
+   "name": "open5gs-upfd"
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libcrypto.so.3",
+   "name": "libcrypto.so.3",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libgcrypt.so.20.3.4",
+   "name": "libgcrypt.so.20.3.4",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libgnutls.so.30.31.0",
+   "name": "libgnutls.so.30.31.0",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libnettle.so.8.4",
+   "name": "libnettle.so.8.4",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:nrf",
+   "name": "open5gs-nrfd"
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libssl.so.3",
+   "name": "libssl.so.3",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libcurl-gnutls.so.4",
+   "name": "libcurl-gnutls.so.4",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/sessions/awesome-confident-allen1f9221/pqcurl/libcurl-gnutls.so.4"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:udr",
+   "name": "open5gs-udrd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:udm",
+   "name": "open5gs-udmd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:ausf",
+   "name": "open5gs-ausfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:pcf",
+   "name": "open5gs-pcfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:nssf",
+   "name": "open5gs-nssfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:bsf",
+   "name": "open5gs-bsfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:smf",
+   "name": "open5gs-smfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:amf",
+   "name": "open5gs-amfd"
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "cert:10c62cf6ada52355",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:23ad1c98fbbc70ca",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:263a37e2115ebda0",
+   "dependsOn": [
+    "alg:ML-DSA-87"
+   ]
+  },
+  {
+   "ref": "cert:5f2480abd34cf4a4",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:61793297b3de5682",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:65d0a6429253c592",
+   "dependsOn": [
+    "alg:ML-DSA-65",
+    "alg:ML-DSA-87"
+   ]
+  },
+  {
+   "ref": "cert:99f2442f1d1535a0",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:9aadf1b29cf9322b",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:a75ae399696d0717",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:a9f1bc1b761f68b9",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "cert:ad4c11b11ddd3bcc",
+   "dependsOn": [
+    "alg:ML-DSA-65"
+   ]
+  },
+  {
+   "ref": "key:hnet:1",
+   "dependsOn": [
+    "alg:X25519"
+   ]
+  },
+  {
+   "ref": "key:hnet:2",
+   "dependsOn": [
+    "alg:secp256r1"
+   ]
+  },
+  {
+   "ref": "nf:amf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:ausf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:bsf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:nrf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:nssf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:pcf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:smf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:udm",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:udr",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libcurl-gnutls.so.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4",
+    "lib:libssl.so.3"
+   ]
+  },
+  {
+   "ref": "nf:upf",
+   "dependsOn": [
+    "lib:libcrypto.so.3",
+    "lib:libgcrypt.so.20.3.4",
+    "lib:libgnutls.so.30.31.0",
+    "lib:libnettle.so.8.4"
+   ]
+  },
+  {
+   "ref": "proto:ikev2:n2",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-KEM-768",
+    "alg:SHA-384",
+    "alg:X25519"
+   ]
+  },
+  {
+   "ref": "proto:ikev2:n3",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-KEM-768",
+    "alg:SHA-384",
+    "alg:X25519"
+   ]
+  },
+  {
+   "ref": "proto:ikev2:n4",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-KEM-768",
+    "alg:SHA-384",
+    "alg:X25519"
+   ]
+  },
+  {
+   "ref": "proto:sbi:amf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:ausf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:bsf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:nrf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:nssf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:pcf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:smf",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:udm",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:sbi:udr",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
+  },
+  {
+   "ref": "proto:suci",
+   "dependsOn": [
+    "alg:NULL-SUCI"
+   ]
+  }
+ ]
+}

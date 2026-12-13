@@ -1,0 +1,40 @@
+UERANSIM v3.4.0
+[2026-12-13 02:11:00.872] [nas] [info] UE switches to state [MM-DEREGISTERED/PLMN-SEARCH]
+[2026-12-13 02:11:00.872] [rrc] [debug] New signal detected for cell[1], total [1] cells in coverage
+[2026-12-13 02:11:00.873] [nas] [info] Selected plmn[001/01]
+[2026-12-13 02:11:00.873] [rrc] [info] Selected cell plmn[001/01] tac[1] category[SUITABLE]
+[2026-12-13 02:11:00.873] [nas] [info] UE switches to state [MM-DEREGISTERED/PS]
+[2026-12-13 02:11:00.873] [nas] [info] UE switches to state [MM-DEREGISTERED/NORMAL-SERVICE]
+[2026-12-13 02:11:00.873] [nas] [debug] Initial registration required due to [MM-DEREG-NORMAL-SERVICE]
+[2026-12-13 02:11:00.873] [nas] [debug] UAC access attempt is allowed for identity[0], category[MO_sig]
+[2026-12-13 02:11:00.873] [nas] [debug] Sending Initial Registration
+[2026-12-13 02:11:00.873] [nas] [info] UE switches to state [MM-REGISTER-INITIATED]
+[2026-12-13 02:11:00.873] [rrc] [debug] Sending RRC Setup Request
+[2026-12-13 02:11:00.874] [rrc] [info] RRC connection established
+[2026-12-13 02:11:00.874] [rrc] [info] UE switches to state [RRC-CONNECTED]
+[2026-12-13 02:11:00.874] [nas] [info] UE switches to state [CM-CONNECTED]
+[2026-12-13 02:11:01.120] [nas] [debug] Authentication Request received
+[2026-12-13 02:11:01.120] [nas] [debug] Received SQN [000000000000]
+[2026-12-13 02:11:01.120] [nas] [debug] SQN-MS [000000000000]
+[2026-12-13 02:11:01.120] [nas] [debug] Sending Authentication Failure due to SQN out of range
+[2026-12-13 02:11:01.149] [nas] [debug] Authentication Request received
+[2026-12-13 02:11:01.149] [nas] [debug] Received SQN [000000000021]
+[2026-12-13 02:11:01.149] [nas] [debug] SQN-MS [000000000000]
+[2026-12-13 02:11:01.178] [nas] [debug] Security Mode Command received
+[2026-12-13 02:11:01.179] [nas] [debug] Selected integrity[2] ciphering[2]
+[2026-12-13 02:11:01.633] [nas] [debug] Registration accept received
+[2026-12-13 02:11:01.633] [nas] [info] UE switches to state [MM-REGISTERED/NORMAL-SERVICE]
+[2026-12-13 02:11:01.633] [nas] [debug] Sending Registration Complete
+[2026-12-13 02:11:01.634] [nas] [info] Initial Registration is successful
+[2026-12-13 02:11:01.634] [nas] [debug] Sending PDU Session Establishment Request
+[2026-12-13 02:11:01.634] [nas] [debug] UAC access attempt is allowed for identity[0], category[MO_sig]
+[2026-12-13 02:11:01.841] [nas] [debug] Configuration Update Command received
+[2026-12-13 02:11:02.400] [nas] [debug] PDU Session Establishment Accept received
+[2026-12-13 02:11:02.400] [nas] [info] PDU Session establishment is successful PSI[1]
+[2026-12-13 02:11:02.415] [app] [info] Connection setup for PDU session[1] is successful, TUN interface[uesimtun0, 10.45.0.2] is up.
+[2026-12-13 02:11:11.098] [rrc] [debug] Signal lost for cell[1], total [0] cells in coverage
+[2026-12-13 02:11:11.098] [nas] [error] Radio link failure detected
+[2026-12-13 02:11:11.098] [nas] [info] UE switches to state [CM-IDLE]
+[2026-12-13 02:11:11.098] [nas] [info] UE switches to state [MM-REGISTERED/PS]
+[2026-12-13 02:11:11.098] [nas] [info] UE switches to state [MM-REGISTERED/PLMN-SEARCH]
+[2026-12-13 02:11:11.098] [nas] [error] PLMN selection failure, no cells in coverage

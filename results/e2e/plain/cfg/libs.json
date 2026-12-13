@@ -1,0 +1,71 @@
+{
+ "upf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+ ],
+ "nrf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "udr": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "udm": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "ausf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "pcf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "nssf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "bsf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "smf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ],
+ "amf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4",
+  "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+ ]
+}

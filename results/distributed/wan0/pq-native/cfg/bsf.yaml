@@ -1,0 +1,31 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/pq-native/logs/bsf.log
+  level: info
+global:
+  max:
+    ue: 64
+bsf:
+  sbi:
+    server:
+    - address: 10.20.0.15
+      port: 7777
+      advertise: bsf.5gc.mnc001.mcc001.3gppnetwork.org
+    client:
+      nrf:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/bsf.key
+        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/bsf.chain.pem
+        verify_client: true
+        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        groups: X25519MLKEM768
+      client:
+        scheme: https
+        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/bsf.key
+        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/bsf.chain.pem
+        groups: X25519MLKEM768

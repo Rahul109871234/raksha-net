@@ -1,0 +1,360 @@
+{
+ "profile": "pq-misconfig",
+ "quantum_readiness_score": 0.0,
+ "pq_coverage_pct": 84.6,
+ "counts": {
+  "present-day": 1,
+  "HNDL": 0,
+  "downgrade": 1,
+  "future-forgery": 0,
+  "residual": 11
+ },
+ "assets": {
+  "algorithm": 11,
+  "certificate": 11,
+  "protocol": 13,
+  "related-crypto-material": 2
+ },
+ "libraries": 6,
+ "findings": [
+  {
+   "interface": "suci",
+   "asset": "proto:suci",
+   "kind": "null_suci",
+   "threat": "present-day",
+   "why": "SUPI sent in clear (null scheme)",
+   "detail": "UE uses the null scheme",
+   "priority": 1.0,
+   "dst_milestone": "M1 now (inventory + immediate fix)",
+   "migration_target": "Enable SUCI protection (Profile A/B now, PQ scheme next)"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:bsf",
+   "kind": "classical_fallback",
+   "threat": "downgrade",
+   "why": "Classical key exchange still accepted alongside hybrid",
+   "detail": "bsf: accepts ['X25519'] besides ['X25519MLKEM768']",
+   "priority": 0.48,
+   "dst_milestone": "M2 (remove fallback once peers migrate)",
+   "migration_target": "Hybrid-only policy with signed, time-limited rollback"
+  },
+  {
+   "interface": "n3",
+   "asset": "proto:ikev2:n3",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "n3: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+   "priority": 0.045,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:nrf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "nrf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:ausf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "ausf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:udm",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "udm: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:pcf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "pcf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:nssf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "nssf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:udr",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "udr: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:amf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "amf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "sbi",
+   "asset": "proto:sbi:smf",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "smf: ['X25519MLKEM768'] only",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "n2",
+   "asset": "proto:ikev2:n2",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "n2: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+   "priority": 0.04,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  },
+  {
+   "interface": "n4",
+   "asset": "proto:ikev2:n4",
+   "kind": "pq_hybrid",
+   "threat": "residual",
+   "why": "Hybrid PQ in place; residual implementation / side-channel risk",
+   "detail": "n4: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+   "priority": 0.03,
+   "dst_milestone": "M3 continuous monitoring (31 Dec 2029)",
+   "migration_target": "Keep; monitor algorithm and library advisories"
+  }
+ ],
+ "known_unknowns": [
+  "Uu / RRC radio interface (UERANSIM simulation, no real air interface)",
+  "USIM / SIM-card cryptography and SUCI computation location",
+  "HSM / KMS custody of private keys",
+  "N32 / SEPP (roaming) not deployed",
+  "NF-internal key storage at rest (files on disk in this lab)",
+  "SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)"
+ ],
+ "observations": {
+  "sbi": {
+   "nrf": {
+    "endpoint": "127.0.0.10:7777",
+    "sni": "nrf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "ausf": {
+    "endpoint": "127.0.0.11:7777",
+    "sni": "ausf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "udm": {
+    "endpoint": "127.0.0.12:7777",
+    "sni": "udm.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "pcf": {
+    "endpoint": "127.0.0.13:7777",
+    "sni": "pcf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "nssf": {
+    "endpoint": "127.0.0.14:7777",
+    "sni": "nssf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "bsf": {
+    "endpoint": "127.0.0.15:7777",
+    "sni": "bsf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768",
+     "X25519"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "udr": {
+    "endpoint": "127.0.0.20:7777",
+    "sni": "udr.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "amf": {
+    "endpoint": "127.0.0.5:7777",
+    "sni": "amf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   },
+   "smf": {
+    "endpoint": "127.0.0.4:7777",
+    "sni": "smf.5gc.mnc001.mcc001.3gppnetwork.org",
+    "accepted_groups": [
+     "X25519MLKEM768"
+    ],
+    "rejected_groups": [
+     "SecP256r1MLKEM768",
+     "X25519",
+     "secp256r1"
+    ],
+    "tls_version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "errors": {
+     "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X25519": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+    },
+    "tls12_accepted": false
+   }
+  },
+  "ike": {
+   "n2": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+   "n3": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+   "n4": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768"
+  }
+ }
+}

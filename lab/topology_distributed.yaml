@@ -1,0 +1,67 @@
+# RAKSHA-NET distributed 5G SA lab: control plane split across two sites joined by a WAN link.
+#
+#   ran ns (gNB+UE) --N2--> edge ns (AMF, SMF) ==WAN (netem delay)== central ns (NRF UDR UDM AUSF PCF NSSF BSF, MongoDB)
+#        \--N3--> upf ns <--N4-- edge ns
+#
+# Every NF-to-NF SBI call between the sites crosses the WAN on TLS 1.3 (+ hybrid ML-KEM in PQ profiles).
+# Select the one-way WAN delay with --wan-delay-ms. Profiles, subscriber, SUCI and IPsec are as in topology.yaml.
+
+plmn: {mcc: "001", mnc: "01"}
+tac: 1
+slice: {sst: 1}
+domain: 5gc.mnc001.mcc001.3gppnetwork.org
+db_ns: central
+
+namespaces:
+  ran:     {links: {n2: 10.10.1.1, n3: 10.100.0.1}, host_cert: gnb}
+  edge:    {links: {n2: 10.10.1.5, n4: 10.10.4.4, wan: 10.30.0.1}, host_cert: core}
+  central: {links: {wan: 10.30.0.2}, host_cert: core}
+  upf:     {links: {n3: 10.100.0.2, n4: 10.10.4.2}, host_cert: upf}
+
+links:
+  n2:  [ran, edge, 24]
+  n3:  [ran, upf, 24]
+  n4:  [edge, upf, 24]
+  wan: [edge, central, 24]
+
+wan: {link: wan, delay_ms: 0}
+
+nfs:   # routable SBI addresses (/32 on each site's loopback)
+  nrf:  {sbi: 10.20.0.10, ns: central}
+  ausf: {sbi: 10.20.0.11, ns: central}
+  udm:  {sbi: 10.20.0.12, ns: central}
+  pcf:  {sbi: 10.20.0.13, ns: central, db: true}
+  nssf: {sbi: 10.20.0.14, ns: central}
+  bsf:  {sbi: 10.20.0.15, ns: central}
+  udr:  {sbi: 10.20.0.20, ns: central, db: true}
+  amf:  {sbi: 10.21.0.5, ns: edge}
+  smf:  {sbi: 10.21.0.4, ns: edge}
+start_order: [nrf, udr, udm, ausf, pcf, nssf, bsf, smf, amf]
+
+routes:
+  - {ns: edge,    dst: 10.20.0.0/24, via: 10.30.0.2}
+  - {ns: central, dst: 10.21.0.0/24, via: 10.30.0.1}
+
+upf:
+  session: {subnet: 10.45.0.0/16, gateway: 10.45.0.1, tun: ogstun}
+
+subscriber:
+  imsi: "001010000000001"
+  k:   465B5CE8B199B49FAA5F0A2EE238A6BC
+  opc: E8ED289DEBA952E4283B54E88E6183CA
+  amf: "8000"
+  dnn: internet
+
+suci:
+  hn_key_id: 3
+  keys_dir: pki/out/hnet
+
+profiles:
+  classical-ecdsa: {sbi_tls: true, tls_groups: X25519, ipsec: true, ike_proposal: aes256gcm16-prfsha384-x25519, open5gs: patched, pki: pki/out-ecdsa}
+  classical:       {sbi_tls: true, tls_groups: X25519, ipsec: true, ike_proposal: aes256gcm16-prfsha384-x25519, open5gs: patched}
+  pq-native:       {sbi_tls: true, tls_groups: X25519MLKEM768, ipsec: true, ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768, open5gs: patched}
+
+ipsec_interfaces:
+  n2: {initiator: ran,  responder: edge, proto: sctp, port: 38412}
+  n3: {initiator: ran,  responder: upf,  proto: udp,  port: 2152, both_ports: true}
+  n4: {initiator: edge, responder: upf,  proto: udp,  port: 8805, both_ports: true}

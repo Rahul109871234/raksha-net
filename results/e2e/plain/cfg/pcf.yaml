@@ -1,0 +1,16 @@
+db_uri: mongodb://127.0.0.1/open5gs
+logger:
+  file:
+    path: /tmp/raksha_lab/plain/logs/pcf.log
+  level: info
+global:
+  max:
+    ue: 64
+pcf:
+  sbi:
+    server:
+    - address: 127.0.0.13
+      port: 7777
+    client:
+      nrf:
+      - uri: http://127.0.0.10:7777

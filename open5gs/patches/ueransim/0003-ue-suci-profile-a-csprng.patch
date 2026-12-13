@@ -1,0 +1,63 @@
+From 35782f89c482bb26388010e085cec6349d0176d5 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Sun, 13 Dec 2026 11:36:15 +0530
+Subject: [PATCH] ue: generate the SUCI Profile A ephemeral key from the CSPRNG
+
+generateSUCIProfileA() seeded the ephemeral X25519 key from Random::Mixed(), a 64-bit LCG seeded with the
+high-resolution clock. The ephemeral public key is sent in the SUCI, so an observer who roughly knows the registration
+time can search the seed space, recover the ephemeral private key and de-conceal the SUPI. Use SecureRandomBytes()
+(/dev/urandom, as Profile B already does) and fail closed if it is unavailable.
+---
+ src/ue/nas/mm/identity.cpp | 25 ++++++++++++++++---------
+ 1 file changed, 16 insertions(+), 9 deletions(-)
+
+diff --git a/src/ue/nas/mm/identity.cpp b/src/ue/nas/mm/identity.cpp
+index e84ec5d..a9d5b77 100644
+--- a/src/ue/nas/mm/identity.cpp
++++ b/src/ue/nas/mm/identity.cpp
+@@ -122,6 +122,11 @@ nas::IE5gsMobileIdentity NasMm::generateSuci()
+         ret.imsi.protectionSchemaId = 1;
+         ret.imsi.homeNetworkPublicKeyIdentifier = homeNetworkPublicKeyId;
+         ret.imsi.schemeOutput = generateSUCIProfileA(imsi.substr(plmn.isLongMnc ? 6 : 5), homeNetworkPublicKey);
++        if (ret.imsi.schemeOutput.empty())
++        {
++            m_logger->err("SUCI Profile A generation failed");
++            return {};
++        }
+         return ret;
+     }
+     else if (protectionScheme == 2)
+@@ -157,19 +162,21 @@ nas::IE5gsMobileIdentity NasMm::generateSuci()
+     }
+ }
+ 
++static bool SecureRandomBytes(uint8_t *out, size_t length);
++
+ std::string NasMm::generateSUCIProfileA(const std::string &imsi, const OctetString &hnPublicKey)
+ {
+-    std::string name("Seed for x25519 generation");
+-    std::string seed;
+-    Random rnd = Random::Mixed(name);
+-    int intLength = sizeof(int32_t);
+-
+-    for (int i = 0; i < (X25519_KEY_SIZE / intLength); i++)
++    // The ephemeral key must come from a CSPRNG. It used to be derived from Random::Mixed(), a 64-bit LCG seeded with
++    // the clock in nanoseconds: anyone who saw the SUCI and roughly knew the registration time could search the seed
++    // space, recover the ephemeral private key and de-conceal the SUPI. Fail closed if no CSPRNG is available.
++    uint8_t seedBytes[X25519_KEY_SIZE];
++    if (!SecureRandomBytes(seedBytes, sizeof(seedBytes)))
+     {
+-        seed = seed + utils::IntToHex(rnd.nextI());
++        m_logger->err("SUCI Profile A: no CSPRNG available, refusing to conceal");
++        return {};
+     }
+-
+-    OctetString randomSeed = OctetString::FromHex(seed);
++    OctetString randomSeed = OctetString::FromArray(seedBytes, sizeof(seedBytes));
++    memset(seedBytes, 0, sizeof(seedBytes));
+     uint8_t privateKey[X25519_KEY_SIZE];
+     uint8_t publicKey[X25519_KEY_SIZE];
+     compact_x25519_keygen(privateKey, publicKey, randomSeed.data());
+-- 
+2.34.1
+

@@ -19,6 +19,7 @@ pip install --user --break-system-packages cmake ninja >/dev/null; export PATH=$
 
 # 1. liboqs (no OpenSSL dependency, shared) + Python wrapper
 if [ ! -e "$HOME/_oqs/lib/liboqs.so" ]; then
+  rm -rf "$SRC/liboqs"   # never reuse a half-built tree (a crashed build leaves corrupt generated files)
   git clone --depth 1 --branch 0.15.0 https://github.com/open-quantum-safe/liboqs.git "$SRC/liboqs"
   cmake -GNinja -S "$SRC/liboqs" -B "$SRC/liboqs/build" -DBUILD_SHARED_LIBS=ON -DOQS_USE_OPENSSL=OFF \
         -DOQS_BUILD_ONLY_LIB=ON -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;SIG_ml_dsa_65" -DCMAKE_INSTALL_PREFIX="$HOME/_oqs"
@@ -30,7 +31,7 @@ echo "export LD_LIBRARY_PATH=\$HOME/_oqs/lib:\${LD_LIBRARY_PATH:-}   # liboqs"
 # 2. OpenSSL 3.5 (shared)
 if [ ! -x "$HOME/ossl35/bin/openssl" ]; then
   curl -fsSL -o "$SRC/openssl-3.5.4.tar.gz" https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz
-  tar xzf "$SRC/openssl-3.5.4.tar.gz" -C "$SRC"
+  rm -rf "$SRC/openssl-3.5.4" "$HOME/ossl35"; tar xzf "$SRC/openssl-3.5.4.tar.gz" -C "$SRC"
   (cd "$SRC/openssl-3.5.4" && ./Configure --prefix="$HOME/ossl35" --libdir=lib shared no-docs no-tests \
      && make -j"$J" && make install_sw) >/dev/null
 fi
@@ -39,7 +40,8 @@ fi
 if [ ! -x "$HOME/py315/python/bin/python3" ]; then
   T=20261211; V=3.15.3
   curl -fsSL -o "$SRC/py.tgz" "https://github.com/astral-sh/python-build-standalone/releases/download/$T/cpython-$V%2B$T-x86_64-unknown-linux-gnu-install_only.tar.gz"
-  mkdir -p "$HOME/py315" && tar xzf "$SRC/py.tgz" -C "$HOME/py315"
+  rm -rf "$HOME/py315.tmp" "$HOME/py315"; mkdir -p "$HOME/py315.tmp" && tar xzf "$SRC/py.tgz" -C "$HOME/py315.tmp" \
+    && mv "$HOME/py315.tmp" "$HOME/py315"   # atomic: a partial extract never looks installed
   "$HOME/py315/python/bin/python3" -m pip install -q cryptography pytest liboqs-python numpy pymongo pyyaml
 fi
 "$HOME/py315/python/bin/python3" -c "import ssl; assert hasattr(ssl.SSLContext,'set_groups'); print('python ssl:', ssl.OPENSSL_VERSION)"
@@ -47,7 +49,7 @@ fi
 # 4. strongSwan 6.2.0
 if [ ! -x "$HOME/ss/libexec/ipsec/charon" ]; then
   curl -fsSL -o "$SRC/strongswan-6.2.0.tar.bz2" https://download.strongswan.org/strongswan-6.2.0.tar.bz2
-  tar xjf "$SRC/strongswan-6.2.0.tar.bz2" -C "$SRC"
+  rm -rf "$SRC/strongswan-6.2.0"; tar xjf "$SRC/strongswan-6.2.0.tar.bz2" -C "$SRC"
   (cd "$SRC/strongswan-6.2.0" && CPPFLAGS=-I$HOME/ossl35/include LDFLAGS="-L$HOME/ossl35/lib -Wl,-rpath,$HOME/ossl35/lib" \
      ./configure --prefix="$HOME/ss" --sysconfdir="$HOME/ss/etc" --with-piddir="$HOME/ss/run" --disable-gmp \
        --enable-openssl --enable-ml --disable-stroke --enable-swanctl --enable-vici \
@@ -62,7 +64,7 @@ if [ ! -e "$HOME/pqcurl/libcurl-gnutls.so.4" ]; then
   D=$HOME/o5gs/usr; ln -sf /usr/lib/x86_64-linux-gnu/libnghttp2.so.14 "$D/lib/x86_64-linux-gnu/libnghttp2.so"
   rm -f "$D/lib/x86_64-linux-gnu/libnghttp2.a"
   curl -fsSL -o "$SRC/curl.tgz" https://github.com/curl/curl/releases/download/curl-8_11_1/curl-8.11.1.tar.gz
-  tar xzf "$SRC/curl.tgz" -C "$SRC"
+  rm -rf "$SRC/curl-8.11.1"; tar xzf "$SRC/curl.tgz" -C "$SRC"
   (cd "$SRC/curl-8.11.1" && CPPFLAGS="-I$D/include" LDFLAGS="-L$D/lib/x86_64-linux-gnu" ./configure --with-openssl="$HOME/ossl35" \
      --with-nghttp2="$D" --enable-shared --disable-static --without-libpsl --without-zlib --without-brotli --without-zstd \
      --without-libidn2 --disable-ldap --disable-manual --disable-docs --without-librtmp --without-libssh2 \
@@ -82,7 +84,7 @@ fi
 
 # 8. UERANSIM (gNB + UE)
 if [ ! -x "$HOME/ueransim/nr-ue" ]; then
-  git clone -q --depth 1 https://github.com/aligungr/UERANSIM.git "$SRC/UERANSIM"
+  rm -rf "$SRC/UERANSIM"; git clone -q --depth 1 https://github.com/aligungr/UERANSIM.git "$SRC/UERANSIM"
   I="-I$HOME/o5gs/usr/include"; L="-L$HOME/o5gs/usr/lib/x86_64-linux-gnu -Wl,-rpath,$HOME/o5gs/usr/lib/x86_64-linux-gnu"
   cmake -G Ninja -S "$SRC/UERANSIM" -B "$SRC/UERANSIM/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$I" \
         -DCMAKE_CXX_FLAGS="$I" -DCMAKE_EXE_LINKER_FLAGS="$L" >/dev/null

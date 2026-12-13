@@ -9,6 +9,7 @@ OUT=${OUT:-$HOME/ueransim-pq}; SRC=${SRC:-$HOME/src}; OQS=${OQS:-$HOME/_oqs}; SC
 BASE=${UERANSIM_BASE:-e22e057}
 export PATH=$HOME/.local/bin:$PATH
 U=$SRC/UERANSIM-raksha
+[ -x "$OUT/nr-ue" ] || rm -rf "$U"
 if [ ! -d "$U" ]; then
   git clone -q https://github.com/aligungr/UERANSIM.git "$U"
   (cd "$U" && git checkout -q "$BASE" && git -c user.email=lab@raksha -c user.name=raksha am -q "$HERE"/open5gs/patches/ueransim/0*.patch)

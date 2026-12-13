@@ -13,6 +13,7 @@ pip install --user --break-system-packages -q meson ninja
 
 # 1. Build dependencies (-dev packages + flex/bison) extracted without root
 if [ ! -e "$DEVROOT/usr/include/gnutls/gnutls.h" ]; then
+  rm -rf "$DEVROOT"; mkdir -p "$DEVROOT"
   W=$(mktemp -d); U=http://archive.ubuntu.com/ubuntu/dists
   for x in "main $U/jammy/main/binary-amd64/Packages.gz" "univ $U/jammy/universe/binary-amd64/Packages.gz" \
            "upd $U/jammy-updates/main/binary-amd64/Packages.gz"; do set -- $x; curl -fsSL -o "$W/$1.gz" "$2"; gunzip -f "$W/$1.gz"; done
@@ -52,6 +53,7 @@ fi
 
 # 2. libcurl (OpenSSL 3.5 backend) as a normal shared library with pkg-config
 if [ ! -e "$CURL35/lib/libcurl.so.4" ]; then
+  rm -rf "$SRC/curl-8.11.1"
   [ -d "$SRC/curl-8.11.1" ] || { curl -fsSL https://github.com/curl/curl/releases/download/curl-8_11_1/curl-8.11.1.tar.gz | tar xz -C "$SRC"; }
   (cd "$SRC/curl-8.11.1" && CPPFLAGS="-I$DEVROOT/usr/include" LDFLAGS="-L$DEVROOT/usr/lib/x86_64-linux-gnu" ./configure \
      --prefix="$CURL35" --with-openssl="$OSSL" --with-nghttp2="$DEVROOT/usr" --without-libpsl --without-zlib --without-brotli \
@@ -62,6 +64,7 @@ fi
 
 # 3. Open5GS v2.8.0 + RAKSHA patches
 O5=$SRC/open5gs-raksha
+if [ ! -x "$PREFIX/bin/open5gs-amfd" ]; then rm -rf "$O5"; fi   # rebuild from scratch unless installed
 if [ ! -d "$O5" ]; then
   git clone -q --depth 1 --branch v2.8.0 https://github.com/open5gs/open5gs.git "$O5"
   (cd "$O5" && git -c user.email=lab@raksha -c user.name=raksha am -q "$HERE"/open5gs/patches/000*.patch)

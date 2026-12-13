@@ -10,27 +10,27 @@
     "token_gate": true
   },
   "timeline_ms": {
-    "ipsec_up": 698.5,
-    "core_started": 7390.0,
-    "core_ready": 7390.3
+    "ipsec_up": 775.0,
+    "core_started": 7783.1,
+    "core_ready": 7783.4
   },
   "step_errors": {},
   "ipsec": {
     "n2": {
       "established": true,
-      "setup_ms": 21.4,
+      "setup_ms": 30.6,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n3": {
       "established": true,
-      "setup_ms": 20.7,
+      "setup_ms": 23.6,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n4": {
       "established": true,
-      "setup_ms": 19.0,
+      "setup_ms": 20.7,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     }
@@ -142,10 +142,10 @@
       "ES256_token": 420
     },
     "timing_ms": {
-      "mldsa_issue_median": 0.178,
-      "mldsa_verify_median": 0.122,
-      "udm_request_direct_median": 1.19,
-      "udm_request_via_gate_median": 4.839
+      "mldsa_issue_median": 0.196,
+      "mldsa_verify_median": 0.153,
+      "udm_request_direct_median": 1.328,
+      "udm_request_via_gate_median": 5.29
     },
     "gate_stats": {
       "forwarded": 31,
@@ -258,7 +258,7 @@
     "n2": {
       "esp_packets": 0,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 31,
+      "ike_packets": 29,
       "other_packets": 0
     },
     "n3": {
@@ -270,7 +270,7 @@
     "n4": {
       "esp_packets": 6,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 33,
+      "ike_packets": 31,
       "other_packets": 0
     }
   },

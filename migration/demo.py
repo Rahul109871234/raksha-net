@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from .audit import AuditLog
 from .controller import Controller
 from .policy import CLASSICAL, HYBRID, Policy, RollbackToken
-from .proxy import BLACKHOLE, CUT_MID_HANDSHAKE, DOWNGRADE, PASS  # noqa: F401
+from .proxy import CUT_MID_HANDSHAKE, DOWNGRADE, PASS
 
 
 def _transport(name: str):

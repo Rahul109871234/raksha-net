@@ -78,7 +78,6 @@ class Cbom:
         pk_alg = cert.public_key_algorithm_oid._name if hasattr(cert, "public_key_algorithm_oid") else "?"
         sig = cert.signature_algorithm_oid._name
         sig_name = {"ecdsa-with-SHA256": "ECDSA-P256", "ecdsa-with-SHA384": "ECDSA-P384", "ed25519": "Ed25519"}.get(sig, sig)
-        from cryptography.hazmat.primitives.asymmetric import ec as _ec
         pk = cert.public_key()
         pk_name = {"secp256r1": "secp256r1", "secp384r1": "secp384r1"}.get(getattr(getattr(pk, "curve", None), "name", ""), pk_alg)
         sref = self.algorithm(sig_name)

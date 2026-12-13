@@ -95,7 +95,6 @@ class FaultProxy:
             c.close()
             return
         self._socks += [c, u]
-        up_seen = [0]
 
         def pump(src, dst, direction):
             n = 0

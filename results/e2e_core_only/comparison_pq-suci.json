@@ -1,0 +1,23 @@
+[
+  {
+    "profile": "pq-suci",
+    "runs": 1,
+    "passed": 1,
+    "registration_ms": null,
+    "pdu_session_ms": null,
+    "ping_rtt_ms": null,
+    "core_ready_ms": 7783.4,
+    "sbi_tls_flows": 51,
+    "sbi_groups": [
+      "X25519MLKEM768"
+    ],
+    "n2_ike_setup_ms": 30.6,
+    "n3_ike_setup_ms": 23.6,
+    "n4_ike_setup_ms": 20.7,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+    "fail_closed": null,
+    "registration_ms_all": [
+      null
+    ]
+  }
+]

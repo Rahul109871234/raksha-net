@@ -1,0 +1,11 @@
+127.0.0.1 localhost
+127.0.0.10 nrf.5gc.mnc001.mcc001.3gppnetwork.org nrf
+127.0.0.11 ausf.5gc.mnc001.mcc001.3gppnetwork.org ausf
+127.0.0.12 udm.5gc.mnc001.mcc001.3gppnetwork.org udm
+127.0.0.13 pcf.5gc.mnc001.mcc001.3gppnetwork.org pcf
+127.0.0.14 nssf.5gc.mnc001.mcc001.3gppnetwork.org nssf
+127.0.0.15 bsf.5gc.mnc001.mcc001.3gppnetwork.org bsf
+127.0.0.20 udr.5gc.mnc001.mcc001.3gppnetwork.org udr
+127.0.0.5 amf.5gc.mnc001.mcc001.3gppnetwork.org amf
+127.0.0.4 smf.5gc.mnc001.mcc001.3gppnetwork.org smf
+127.0.0.30 raksha.5gc.mnc001.mcc001.3gppnetwork.org raksha

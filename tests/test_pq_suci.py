@@ -62,3 +62,9 @@ def test_valid_mac_but_non_digit_msin_rejected(hn, monkeypatch):
     out = s.conceal("0000000001", hn["x_pk"], hn["kem_ek"])
     with pytest.raises(ValueError, match="BCD"):
         s.deconceal(out, hn["x_sk"], hn["kem_dk"])
+
+
+@pytest.mark.parametrize("bad", ["000000001٣", "12345", "00000000012", "abcdefghij", ""])
+def test_conceal_rejects_bad_msin(hn, bad):
+    with pytest.raises(ValueError):
+        s.conceal(bad, hn["x_pk"], hn["kem_ek"])

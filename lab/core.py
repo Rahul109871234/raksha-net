@@ -363,7 +363,6 @@ class CoreLab:
         if not self._wait_file("gnb", "NG Setup procedure is successful", 15):
             return False
         self.mark("ng_setup")
-        t_ue = time.perf_counter()
         # nr-ue appends a routing table to /etc/iproute2/rt_tables; inside a user namespace that file is owned by an
         # unmapped uid, so give the UE process (its own mount namespace via `ip netns exec`) a writable copy.
         rt = self.run / "iproute2"
@@ -371,7 +370,6 @@ class CoreLab:
             shutil.copytree("/etc/iproute2", rt)
         self._start("ran", "ue", ["sh", "-c", f"mount --bind {rt} /etc/iproute2 && exec {u / 'nr-ue'} -c {self.run / 'cfg/ue.yaml'}"])
         reg = self._wait_file("ue", "Initial Registration is successful", 20)
-        t_reg = time.perf_counter()
         pdu = self._wait_file("ue", "PDU Session establishment is successful", 20)
         # UERANSIM logs the TUN line a few ms after the PDU-session line; reading too early raced (seen 1 in 9 runs)
         self._wait_file("ue", "TUN interface[", 10)
@@ -538,7 +536,7 @@ class CoreLab:
         b0 = blocks()
         eperm_down = nsx("ran", sys.executable, "-c", probe, check=False).stdout.strip()
         time.sleep(0.3)
-        b1, c1, e1 = blocks(), summ()["cleartext_protocol_packets"], summ()["esp_packets"]
+        b1, e1 = blocks(), summ()["esp_packets"]
         ri = self._swanctl("ran", "--initiate", "--child", "n3", "--timeout", "15", check=False)
         time.sleep(0.5)
         eperm_up = nsx("ran", sys.executable, "-c", probe, check=False).stdout.strip()

@@ -82,6 +82,10 @@ def hn_keygen():
 
 
 def conceal(msin: str, x_pk: bytes, kem_ek: bytes, eph: bytes = None) -> bytes:
+    if not (isinstance(msin, str) and msin.isascii() and msin.isdigit() and len(msin) in MSIN_DIGITS):
+        raise ValueError("MSIN must be 9 or 10 ASCII digits")       # bug-hunt #21 (Unicode digits were accepted)
+    if len(x_pk) != X_LEN or len(kem_ek) != PK_LEN:
+        raise ValueError("home-network public keys have the wrong length")
     oqs = _oqs()
     e = X25519PrivateKey.from_private_bytes(eph) if eph else X25519PrivateKey.generate()
     E = e.public_key().public_bytes_raw()

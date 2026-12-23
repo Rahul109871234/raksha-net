@@ -16,7 +16,7 @@ udm:
   hnet:
   - id: 1
     scheme: 1
-    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/curve25519-1.key
+    key: /home/rahul/o5gs/etc/open5gs/hnet/curve25519-1.key
   - id: 2
     scheme: 2
-    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/secp256r1-2.key
+    key: /home/rahul/o5gs/etc/open5gs/hnet/secp256r1-2.key

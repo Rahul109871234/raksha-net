@@ -30,11 +30,12 @@ jobs:
         run: |
           bash scripts/install_liboqs.sh
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyzmq
+          pip install -r requirements.txt pyzmq pyyaml httpx h2
 
       - name: Run Automated Test Suite
         run: |
           python run_all_tests.py
+          pytest -q tests/test_lab_configs.py tests/test_discover.py tests/test_pq_oauth.py tests/test_pq_suci.py tests/test_n32_sepp.py tests/test_raksha_nf.py tests/test_migration.py tests/test_migration_tls.py
 
       - name: Run Scenario Pipeline (Smoke Check)
         run: |

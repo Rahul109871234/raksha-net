@@ -18,17 +18,19 @@ amf:
     tls:
       server:
         scheme: https
-        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/amf.key
-        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/amf.chain.pem
+        private_key: /home/rahul/raksha-net/pki/out/amf.key
+        cert: /home/rahul/raksha-net/pki/out/amf.chain.pem
         verify_client: true
-        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        verify_client_cacert: /home/rahul/raksha-net/pki/out/ca-bundle.pem
         groups: X25519
+        min_version: TLSv1.3
       client:
         scheme: https
-        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
-        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/amf.key
-        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/amf.chain.pem
+        cacert: /home/rahul/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /home/rahul/raksha-net/pki/out/amf.key
+        client_cert: /home/rahul/raksha-net/pki/out/amf.chain.pem
         groups: X25519
+        min_version: TLSv1.3
   ngap:
     server:
     - address: 10.10.1.5

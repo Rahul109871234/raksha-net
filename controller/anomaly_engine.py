@@ -281,8 +281,19 @@ def build_graph(telemetry_hist: List[LinkTelemetry]):
     return G
 
 
+class NullDetector:
+    """Zero-output control detector used for ablation: isolates QoS routing from anomaly scoring."""
+
+    LABEL = "NullDetector"
+
+    def score(self, hist: List[LinkTelemetry]) -> float:
+        return 0.0
+
+
 def make_detector(name: str, weights_path: str | None = None):
-    if name == "heuristic":
+    if name == "null":
+        return NullDetector()
+    elif name == "heuristic":
         return HeuristicDetector()
     elif name == "graphsage":
         if weights_path is None:
@@ -305,5 +316,5 @@ def make_detector(name: str, weights_path: str | None = None):
         return CUSUMDetector()
     else:
         raise ValueError(
-            f"Unknown detector: {name!r}. Choose heuristic|graphsage|aicop|cusum"
+            f"Unknown detector: {name!r}. Choose null|heuristic|graphsage|aicop|cusum"
         )

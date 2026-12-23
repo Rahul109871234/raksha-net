@@ -1,0 +1,42 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/pq-suci-a/logs/udm.log
+  level: info
+global:
+  max:
+    ue: 64
+udm:
+  sbi:
+    server:
+    - address: 127.0.0.12
+      port: 7777
+      advertise: udm.5gc.mnc001.mcc001.3gppnetwork.org
+    client:
+      nrf:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/udm.key
+        cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/udm.chain.pem
+        verify_client: true
+        verify_client_cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        groups: X25519MLKEM768
+        min_version: TLSv1.3
+      client:
+        scheme: https
+        cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/udm.key
+        client_cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/udm.chain.pem
+        groups: X25519MLKEM768
+        min_version: TLSv1.3
+    allowed_nf_types:
+    - NWDAF
+  hnet:
+  - id: 1
+    scheme: 1
+    key: /home/rahul/o5pq/etc/open5gs/hnet/curve25519-1.key
+  - id: 2
+    scheme: 2
+    key: /home/rahul/o5pq/etc/open5gs/hnet/secp256r1-2.key

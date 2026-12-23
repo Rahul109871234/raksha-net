@@ -9,29 +9,30 @@
     "pki": "pki/out-ecdsa"
   },
   "timeline_ms": {
-    "ipsec_up": 1174.2,
-    "core_started": 6800.3,
-    "core_ready": 8607.8,
-    "ng_setup": 8723.5,
-    "pdu_session": 10033.3,
-    "ping_done": 13858.0
+    "ipsec_up": 1118.9,
+    "core_started": 8034.0,
+    "core_ready": 8034.3,
+    "ng_setup": 8149.4,
+    "pdu_session": 8956.7,
+    "ping_done": 12777.9
   },
+  "step_errors": {},
   "ipsec": {
     "n2": {
       "established": true,
-      "setup_ms": 39.3,
+      "setup_ms": 38.7,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     },
     "n3": {
       "established": true,
-      "setup_ms": 42.0,
+      "setup_ms": 38.4,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     },
     "n4": {
       "established": true,
-      "setup_ms": 36.3,
+      "setup_ms": 43.0,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     }
@@ -52,19 +53,21 @@
     "libcurl.so.4.8.0",
     "libssl.so.3"
   ],
+  "ran_backend": "ueransim",
+  "gnb_binary": "/home/rahul/ueransim-pq/nr-gnb",
   "ue": {
     "registered": true,
     "pdu_session": true,
     "tun": "uesimtun0",
     "ue_ip": "10.45.0.2",
-    "registration_ms": 671.0,
-    "pdu_session_ms": 589.0
+    "registration_ms": 373.0,
+    "pdu_session_ms": 381.0
   },
   "user_plane_ping": {
     "target": "10.45.0.1",
     "sent": 20,
     "received": 20,
-    "rtt_avg_ms": 2.554
+    "rtt_avg_ms": 1.429
   },
   "suci": {
     "seen_in_amf_log": true,
@@ -75,6 +78,7 @@
   "discover": {
     "profile": "classical-ecdsa",
     "quantum_readiness_score": 0.0,
+    "pq_coverage_pct": 0.0,
     "counts": {
       "present-day": 1,
       "HNDL": 12,
@@ -88,19 +92,27 @@
       "protocol": 13,
       "related-crypto-material": 2
     },
-    "libraries": 6
+    "libraries": 7
   },
   "fail_closed": {
     "trigger": "swanctl --terminate --ike n3 (gNB side)",
-    "strongswan_n3_policies_left": 2,
-    "block_policies_present": 4,
+    "n3_sa_left": 0,
     "ping_sent": 10,
     "ping_received": 0,
-    "new_cleartext_gtpu_on_n3": 0
+    "gnb_alive_after_block": true,
+    "gnb_aborted_on_eperm": false,
+    "gnb_logged_drops": true,
+    "ue_ping_after_sa_restore": 5,
+    "probe_sa_down_eperm": 10,
+    "xfrm_out_policy_blocks_delta": 10,
+    "probe_sa_restored_eperm": 0,
+    "probe_sa_restored_esp_on_wire": 20,
+    "sa_reinitiated": true,
+    "cleartext_gtpu_during_test": 0
   },
   "wire": {
     "sbi": {
-      "tcp_flows": 46,
+      "tcp_flows": 81,
       "tls_flows": 18,
       "selected_groups": {
         "X25519": 18
@@ -145,7 +157,7 @@
       ]
     },
     "sbi_wan": {
-      "tcp_flows": 18,
+      "tcp_flows": 28,
       "tls_flows": 10,
       "selected_groups": {
         "X25519": 10
@@ -185,22 +197,22 @@
       ]
     },
     "n2": {
-      "esp_packets": 29,
+      "esp_packets": 30,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 20,
+      "ike_packets": 26,
       "other_packets": 0
     },
     "n3": {
-      "esp_packets": 40,
+      "esp_packets": 70,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 18,
+      "ike_packets": 38,
       "other_packets": 0
     },
     "n4": {
-      "esp_packets": 17,
+      "esp_packets": 16,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 18,
-      "other_packets": 1
+      "ike_packets": 22,
+      "other_packets": 0
     }
   },
   "checks": {
@@ -220,7 +232,9 @@
     "n4_esp_only": true,
     "n4_sa_established": true,
     "fail_closed_no_delivery_no_leak": true,
-    "discover_cbom_generated": true
+    "ran_survives_sa_loss_and_recovers": true,
+    "discover_cbom_generated": true,
+    "no_step_errors": true
   },
   "pass": true
 }

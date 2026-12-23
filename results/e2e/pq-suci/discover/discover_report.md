@@ -1,6 +1,6 @@
 # Discover report: pq-suci
 
-Quantum-readiness score: **40.0 / 100** (100 x (1 - highest finding priority): the worst open item sets the score). PQ coverage: **100.0%** of inventoried protocol assets. Assets: {'algorithm': 11, 'certificate': 11, 'protocol': 14, 'related-crypto-material': 4}, libraries: 6.
+Quantum-readiness score: **40.0 / 100** (100 x (1 - highest finding priority): the worst open item sets the score). PQ coverage: **100.0%** of inventoried protocol assets. Assets: {'algorithm': 11, 'certificate': 11, 'protocol': 15, 'related-crypto-material': 4}, libraries: 7.
 
 | Priority | Interface | Threat | Finding | Migration target | DST milestone |
 |---|---|---|---|---|---|
@@ -19,5 +19,6 @@ Quantum-readiness score: **40.0 / 100** (100 x (1 - highest finding priority): t
 | 0.04 | n2 | residual | n2: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768 | Keep; monitor algorithm and library advisories | M3 continuous monitoring (31 Dec 2029) |
 | 0.03 | n4 | residual | n4: AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768 | Keep; monitor algorithm and library advisories | M3 continuous monitoring (31 Dec 2029) |
 | 0.025 | token | residual | ML-DSA-65 JWS, certificate-bound | Keep; monitor algorithm and library advisories | M3 continuous monitoring (31 Dec 2029) |
+| 0.025 | n32 | residual | N32-c X25519MLKEM768 mTLS + N32-f PRINS (AES-256-GCM + ML-DSA-65) | Keep; monitor algorithm and library advisories | M3 continuous monitoring (31 Dec 2029) |
 
-Known unknowns: Uu / RRC radio interface (UERANSIM simulation, no real air interface); USIM / SIM-card cryptography and SUCI computation location; HSM / KMS custody of private keys; N32 / SEPP (roaming) not deployed; NF-internal key storage at rest (files on disk in this lab)
+Known unknowns: Uu / RRC radio interface (UERANSIM simulation, no real air interface); USIM / SIM-card cryptography and SUCI computation location; HSM / KMS custody of private keys; NF-internal key storage at rest (files on disk in this lab)

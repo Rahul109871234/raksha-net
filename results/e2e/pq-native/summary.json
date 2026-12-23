@@ -8,29 +8,30 @@
     "open5gs": "patched"
   },
   "timeline_ms": {
-    "ipsec_up": 890.8,
-    "core_started": 8366.9,
-    "core_ready": 8367.8,
-    "ng_setup": 8482.1,
-    "pdu_session": 9091.4,
-    "ping_done": 12916.9
+    "ipsec_up": 1876.1,
+    "core_started": 9495.7,
+    "core_ready": 9497.1,
+    "ng_setup": 9633.3,
+    "pdu_session": 10440.4,
+    "ping_done": 14278.6
   },
+  "step_errors": {},
   "ipsec": {
     "n2": {
       "established": true,
-      "setup_ms": 36.9,
+      "setup_ms": 56.5,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n3": {
       "established": true,
-      "setup_ms": 36.1,
+      "setup_ms": 61.8,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n4": {
       "established": true,
-      "setup_ms": 32.5,
+      "setup_ms": 56.1,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     }
@@ -51,26 +52,80 @@
     "libcurl.so.4.8.0",
     "libssl.so.3"
   ],
-  "gnb_binary": "/sessions/awesome-confident-allen1f9221/ueransim-pq/nr-gnb",
+  "ran_backend": "ueransim",
+  "rf_driver": "zmq",
+  "gnb_binary": "/home/rahul/ueransim-pq/nr-gnb",
   "ue": {
     "registered": true,
     "pdu_session": true,
     "tun": "uesimtun0",
     "ue_ip": "10.45.0.2",
-    "registration_ms": 194.0,
-    "pdu_session_ms": 344.0
+    "registration_ms": 245.0,
+    "pdu_session_ms": 471.0
   },
   "user_plane_ping": {
     "target": "10.45.0.1",
     "sent": 20,
     "received": 20,
-    "rtt_avg_ms": 2.392
+    "rtt_avg_ms": 2.786
   },
   "suci": {
     "seen_in_amf_log": true,
     "scheme": 0,
     "scheme_output_bytes": 5,
     "imsi_msin_visible_in_suci": true
+  },
+  "n32": {
+    "cases": {
+      "n32c_downgrade_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_untrusted_plmn_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_pq_prins_handshake": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_valid_prins_and_ipx_patch": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_replay_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_tamper_supi_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_rogue_sig_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      },
+      "n32f_sepp_jws_tamper_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      }
+    },
+    "sizes_bytes": {
+      "ML-DSA-65_prins_envelope": 9651,
+      "ES256_prins_baseline": 393
+    },
+    "timing_ms": {
+      "n32f_prins_h2_roundtrip_median": 5.036
+    },
+    "all_passed": true
   },
   "caf": {
     "nrf_register_status": 201,
@@ -89,27 +144,69 @@
       "SMF": "compliant",
       "AMF": "compliant"
     },
+    "verdicts_by_instance": {
+      "cbf4cdbc-feae-41f1-83e6-bd40e38819ed": {
+        "nfType": "UDR",
+        "verdict": "compliant"
+      },
+      "cc30eef0-feae-41f1-aaf0-c7081737b13a": {
+        "nfType": "UDM",
+        "verdict": "compliant"
+      },
+      "cc6ec5e0-feae-41f1-a1be-4bf36e4edcf8": {
+        "nfType": "AUSF",
+        "verdict": "compliant"
+      },
+      "ccac6a44-feae-41f1-8487-fd0c3b5a68dd": {
+        "nfType": "PCF",
+        "verdict": "compliant"
+      },
+      "ccead70c-feae-41f1-9fdc-850df87a4157": {
+        "nfType": "NSSF",
+        "verdict": "compliant"
+      },
+      "cd2779c8-feae-41f1-8b5e-d58115eb3c4f": {
+        "nfType": "BSF",
+        "verdict": "compliant"
+      },
+      "cd6958fc-feae-41f1-a064-e93d8f5aa430": {
+        "nfType": "SMF",
+        "verdict": "compliant"
+      },
+      "cda51892-feae-41f1-9229-e74e6c448ccd": {
+        "nfType": "AMF",
+        "verdict": "compliant"
+      }
+    },
     "assessed_via_notification": 8,
+    "indeterminate": 0,
     "audit_chain_valid": true
+  },
+  "caf_authz": {
+    "gnb_notify": "403",
+    "amf_read_state": "403",
+    "revoked_nrf_notify": "000",
+    "controller_read_state": "200",
+    "probes_triggered_by_forged_notify": 0
   },
   "discover": {
     "profile": "pq-native",
     "quantum_readiness_score": 0.0,
-    "pq_coverage_pct": 92.3,
+    "pq_coverage_pct": 92.9,
     "counts": {
       "present-day": 1,
       "HNDL": 0,
       "downgrade": 0,
       "future-forgery": 0,
-      "residual": 12
+      "residual": 13
     },
     "assets": {
       "algorithm": 11,
       "certificate": 11,
-      "protocol": 13,
+      "protocol": 14,
       "related-crypto-material": 2
     },
-    "libraries": 6
+    "libraries": 7
   },
   "fail_closed": {
     "trigger": "swanctl --terminate --ike n3 (gNB side)",
@@ -129,10 +226,10 @@
   },
   "wire": {
     "sbi": {
-      "tcp_flows": 112,
-      "tls_flows": 44,
+      "tcp_flows": 203,
+      "tls_flows": 67,
       "selected_groups": {
-        "X25519MLKEM768": 44
+        "X25519MLKEM768": 67
       },
       "cleartext_http2_flows": 0,
       "client_server_pairs": [
@@ -197,13 +294,13 @@
     "n3": {
       "esp_packets": 70,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 83,
+      "ike_packets": 81,
       "other_packets": 0
     },
     "n4": {
       "esp_packets": 16,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 29,
+      "ike_packets": 31,
       "other_packets": 0
     }
   },
@@ -223,7 +320,10 @@
     "n4_sa_established": true,
     "fail_closed_no_delivery_no_leak": true,
     "ran_survives_sa_loss_and_recovers": true,
+    "n32_sepp_all_cases": true,
     "discover_cbom_generated": true,
+    "no_step_errors": true,
+    "caf_rejects_unauthorised_callers": true,
     "raksha_caf_registered_and_notified": true,
     "raksha_caf_all_nfs_compliant": true
   },

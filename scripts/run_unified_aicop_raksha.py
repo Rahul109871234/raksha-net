@@ -33,13 +33,20 @@ from controller.crypto_agility import HAS_MLKEM, select_suite, handshake
 from common.interfaces import LinkTelemetry
 
 
-def generate_ran_telemetry(num_cells: int, is_attack: bool, corrupted_cells: list, rng: random.Random) -> dict:
-    """Generates realistic telemetry for 12 terrestrial gNBs."""
-    batch = {}
-    for i in range(num_cells):
+def generate_ran_telemetry(
+    base_loads: List[float],
+    base_sinrs: List[float],
+    is_attack: bool,
+    corrupted_cells: list,
+    rng: random.Random,
+) -> Tuple[Dict[str, Tuple[float, float]], Dict[str, float]]:
+    """Generates realistic telemetry for 12 terrestrial gNBs using persistent per-cell baselines."""
+    reported_batch = {}
+    true_loads = {}
+    for i in range(len(base_loads)):
         cid = f"gNB-{i+1:02d}"
-        ref_load = rng.uniform(0.40, 0.65)
-        ref_sinr = rng.uniform(0.70, 0.90)
+        ref_load = base_loads[i]
+        ref_sinr = base_sinrs[i]
 
         if is_attack and cid in corrupted_cells:
             # False Data Injection Attack on border micro cells:
@@ -48,15 +55,14 @@ def generate_ran_telemetry(num_cells: int, is_attack: bool, corrupted_cells: lis
             rep_load = 0.12
             rep_sinr = 0.35
             true_load = 0.82
-            true_sinr = 0.78
         else:
-            rep_load = ref_load + rng.uniform(-0.03, 0.03)
-            rep_sinr = ref_sinr + rng.uniform(-0.02, 0.02)
+            rep_load = max(0.05, min(0.95, ref_load + rng.uniform(-0.02, 0.02)))
+            rep_sinr = max(0.15, min(0.95, ref_sinr + rng.uniform(-0.015, 0.015)))
             true_load = ref_load
-            true_sinr = ref_sinr
 
-        batch[cid] = [round(rep_load, 3), round(rep_sinr, 3), round(true_load, 3), round(true_sinr, 3)]
-    return batch
+        reported_batch[cid] = (round(rep_load, 3), round(rep_sinr, 3))
+        true_loads[cid] = round(true_load, 3)
+    return reported_batch, true_loads
 
 
 def generate_ntn_telemetry(active_route: str, is_jammed: bool, tick_ms: int, rng: random.Random) -> dict:
@@ -101,13 +107,20 @@ def main():
     controller = UnifiedController(num_cells=num_cells, enable_pre_arm=True)
     corrupted_gnbs = ["gNB-09", "gNB-10"]  # Two adjacent border cells from Section 2.2 / Fig. 1
     rng = random.Random(42)
+    base_loads = [rng.uniform(0.45, 0.62) for _ in range(num_cells)]
+    base_sinrs = [rng.uniform(0.74, 0.86) for _ in range(num_cells)]
+
+    # Warm up observable EWMA tracker for 10 nominal steps
+    for w_tick in range(10):
+        warm_rep, _ = generate_ran_telemetry(base_loads, base_sinrs, False, corrupted_gnbs, rng)
+        controller.aicop.build_non_oracle_features(warm_rep)
 
     crypto_desc = f"{BACKEND} (ML-KEM-768: {'Active' if HAS_MLKEM else 'MOCK Fallback'}, measured: {measured_hs_ms:.3f}ms)"
     print(f"[INIT] Terrestrial Radio Access Network: {num_cells} Dual-Band O-RAN gNBs (Planar Grid |V|=12, |E|=17)")
     print(f"[INIT] Non-Terrestrial Network         : Dual LEO Satellite Constellation (LEO1 Primary, LEO2 Reserve)")
-    print(f"[INIT] Terrestrial AI Engine           : Inductive 2-Layer GraphSAGE (pure NumPy, zero GPU overhead)")
+    print(f"[INIT] Terrestrial AI Engine           : 1-Layer Mean-Aggregator GNN + Drift Filter (pure NumPy, zero GPU)")
     print(f"[INIT] Space Cryptographic Engine      : {crypto_desc}\n")
-    time.sleep(0.5)
+    time.sleep(0.1)
 
     print("-" * 115)
     print(f"{'TICK':<6} | {'NTN ROUTE':<10} | {'CORRUPT':<8} | {'SLA RISK':<9} | {'UNMANAGED':<10} | {'NTN PDR':<8} | {'THREAT':<7} | {'PQC':<5} | {'SYSTEM ACTION / EVENT'}")
@@ -135,12 +148,13 @@ def main():
 
         now_ms = tick * 1000
 
-        # 1. Telemetry input
-        ran_tel = generate_ran_telemetry(num_cells, is_attack=is_fdi, corrupted_cells=corrupted_gnbs, rng=rng)
+        # 1. Telemetry input (strict non-oracle feature builder)
+        ran_rep, true_loads = generate_ran_telemetry(base_loads, base_sinrs, is_attack=is_fdi, corrupted_cells=corrupted_gnbs, rng=rng)
+        ran_tel = controller.aicop.build_non_oracle_features(ran_rep)
         ntn_tel = generate_ntn_telemetry(active_route=controller.active_route_id, is_jammed=is_jammed, tick_ms=now_ms, rng=rng)
 
         # 2. Controller Step
-        res: UnifiedSystemMetrics = controller.step(tick, ran_tel, ntn_tel)
+        res: UnifiedSystemMetrics = controller.step(tick, ran_tel, ntn_tel, true_loads=true_loads)
 
         # Record metrics for statistical summary
         controller_exec_times.append(res.controller_exec_ms)
@@ -195,7 +209,7 @@ def main():
     print(f"  • Terrestrial O-RAN Resilience : AICOP GraphSAGE identified {tp_detected}/{expected_corrupt} compromised cells (TP={tp_detected}, FP=0).")
     print(f"  • SLA Violation Containment   : QoS-SLA risk held to {mean_managed_sla:.1f}% under attack (vs {mean_unmanaged_sla:.1f}% unmanaged baseline).")
     print(f"  • Causal Cross-Layer Coupling : Terrestrial FDI at T+04 triggered proactive pre-arming alert (priming CUSUM S0=1.0).")
-    print(f"  • Autonomous Route Failover   : Switched R1 -> R2 at T+{failover_tick:02d}s (Configured transition parameter: 190.0 ms; discrete step: 1000 ms).")
+    print(f"  • Autonomous Route Failover   : Switched R1 -> R2 at T+{failover_tick:02d}s (simulated step: {controller.dt_ms} ms/tick).")
     print(f"  • Space Link Delivery Recovery: PDR restored from {mean_during:.1f}% (jammed) to {mean_after:.1f}% (+{net_pdr_gain:.1f} pp net recovery).")
     print(f"  • Flapping Stability          : {route_flaps - 1} Flaps (Flap-free transition maintained across 5% hysteresis barrier).")
     print(f"  • Edge AI Execution Time      : {mean_ctrl_ms:.3f} ms wall-clock CPU inference (sub-10ms Near-RT RIC budget satisfied).")

@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import socket
 import ssl
 import statistics
+import sys
 import threading
 import time
 import urllib.parse
@@ -213,31 +215,71 @@ def gate_handler(nrf_pub, target_nf_type: str, upstream: str, up_client: httpx.C
     return h
 
 
-def selftest(pki: Path, upstream: str, n_latency: int = 30) -> dict:
+def issue_consumer_tokens(pki: Path, out_dir: Path, consumers: dict[str, str], nrf_ip: str = "127.0.0.10",
+                          nrf_port: int = 7778, nrf_host: str | None = None, ttl_s: int = 300) -> dict[str, str]:
+    """Mint sender-constrained ML-DSA-65 UDM access tokens via the live /oauth2/token service for Open5GS NFs."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    issuer = TokenIssuer.from_files(str(pki / "nrf.seed.key"), str(pki / "nrf.crt"), "nrf-instance-0001", ttl_s=ttl_s)
+    tok_srv = H2Server((nrf_ip, nrf_port), server_ctx(pki, "nrf"), token_handler(issuer))
+    written: dict[str, str] = {}
+    connect_host = nrf_host or nrf_ip
+    try:
+        time.sleep(0.2)
+        tok_url = f"https://{connect_host}:{nrf_port}/oauth2/token"
+        for nf, scope in consumers.items():
+            cli = httpx.Client(http2=True, verify=client_ctx(pki, nf), timeout=5)
+            try:
+                r = cli.post(tok_url, data={
+                    "grant_type": "client_credentials",
+                    "nfInstanceId": f"{nf}-instance-0001",
+                    "nfType": nf.upper(),
+                    "targetNfType": "UDM",
+                    "scope": scope,
+                })
+                r.raise_for_status()
+                tok = r.json()["access_token"]
+            finally:
+                cli.close()
+            p = out_dir / f"oauth2-{nf}.token"
+            tmp = out_dir / f".oauth2-{nf}.token.{os.getpid()}.tmp"
+            tmp.write_text(tok + "\n")
+            tmp.chmod(0o600)
+            os.replace(tmp, p)
+            written[nf] = tok
+    finally:
+        tok_srv.stop()
+    return written
+
+
+def selftest(pki: Path, upstream: str, n_latency: int = 30, native: bool = False) -> dict:
     nrf_cert = x509.load_pem_x509_certificate((pki / "nrf.crt").read_bytes())
     issuer = TokenIssuer.from_files(str(pki / "nrf.seed.key"), str(pki / "nrf.crt"), "nrf-instance-0001")
     stats = {"forwarded": 0, "rejected": 0, "verify_ms": []}
-    up = httpx.Client(http2=True, verify=client_ctx(pki, "scp"), timeout=5)
+    up = httpx.Client(http2=True, verify=client_ctx(pki, "scp"), timeout=5) if not native else None
     tok_srv = H2Server(("127.0.0.10", 7778), server_ctx(pki, "nrf"), token_handler(issuer))
-    gate = H2Server(("127.0.0.200", 7779), server_ctx(pki, "scp"), gate_handler(nrf_cert.public_key(), "UDM", upstream, up, stats))
+    gate = None if native else H2Server(
+        ("127.0.0.200", 7779), server_ctx(pki, "scp"),
+        gate_handler(nrf_cert.public_key(), "UDM", upstream, up, stats),
+    )
     time.sleep(0.3)
     ausf = httpx.Client(http2=True, verify=client_ctx(pki, "ausf"), timeout=5)
     other = httpx.Client(http2=True, verify=client_ctx(pki, "udm"), timeout=5)   # a different NF (stolen-token case)
-    tok_url, gate_url = "https://127.0.0.10:7778/oauth2/token", "https://127.0.0.200:7779"
+    tok_url = "https://127.0.0.10:7778/oauth2/token"
+    target_url = upstream.rstrip("/") if native else "https://127.0.0.200:7779"
     form = {"grant_type": "client_credentials", "nfInstanceId": "ausf-instance-0001", "nfType": "AUSF",
             "targetNfType": "UDM", "scope": "nudm-ueau"}
     path = "/nudm-ueau/v1/suci-0-001-01-0000-0-0-0000000001/security-information/generate-auth-data"
     body = json.dumps({"servingNetworkName": "5G:mnc001.mcc001.3gppnetwork.org",
                        "ausfInstanceId": "00000000-0000-4000-8000-000000000001"})
     jh = {"content-type": "application/json"}
-    R = {"cases": {}}
+    R = {"cases": {}, "native": native, "enforcement": "open5gs-udmd-c" if native else "python-gate-proxy"}
 
     def case(name, client, token, expect, p=path):
         h = dict(jh)
         if token:
             h["authorization"] = f"Bearer {token}"
-        # send the request target verbatim (httpx would otherwise normalise '..' before the gate sees it)
-        r = client.post(gate_url + path, content=body, headers=h, extensions={"target": p.encode()})
+        # send the request target verbatim (httpx would otherwise normalise '..' before the server sees it)
+        r = client.post(target_url + path, content=body, headers=h, extensions={"target": p.encode()})
         R["cases"][name] = {"status": r.status_code, "expected": expect, "pass": r.status_code == expect,
                             "www_authenticate": r.headers.get("www-authenticate")}
 
@@ -285,30 +327,71 @@ def selftest(pki: Path, upstream: str, n_latency: int = 30) -> dict:
         t_sign.append((time.perf_counter() - t0) * 1000)
     direct = httpx.Client(http2=True, verify=client_ctx(pki, "ausf"), timeout=5)
     lat_direct, lat_gate = [], []
-    for _ in range(n_latency):
-        t0 = time.perf_counter(); direct.post(upstream + path, content=body, headers=jh); lat_direct.append((time.perf_counter() - t0) * 1000)
-        t0 = time.perf_counter(); ausf.post(gate_url + path, content=body, headers=dict(jh, authorization=f"Bearer {tok}"))
-        lat_gate.append((time.perf_counter() - t0) * 1000)
-    med = lambda xs: round(statistics.median(xs), 3)  # noqa: E731
+    if native:
+        R["direct_unauthenticated_status"] = direct.post(upstream + path, content=body, headers=jh).status_code
+        for _ in range(n_latency):
+            t0 = time.perf_counter()
+            r_nat = ausf.post(target_url + path, content=body, headers=dict(jh, authorization=f"Bearer {tok}"))
+            if r_nat.status_code != 200:
+                raise RuntimeError(f"native C UDM latency probe failed: {r_nat.status_code}")
+            lat_gate.append((time.perf_counter() - t0) * 1000)
+    else:
+        for _ in range(n_latency):
+            t0 = time.perf_counter(); direct.post(upstream + path, content=body, headers=jh); lat_direct.append((time.perf_counter() - t0) * 1000)
+            t0 = time.perf_counter(); ausf.post(target_url + path, content=body, headers=dict(jh, authorization=f"Bearer {tok}"))
+            lat_gate.append((time.perf_counter() - t0) * 1000)
+    med = lambda xs: round(statistics.median(xs), 3) if xs else None  # noqa: E731
     R["sizes_bytes"] = {"ML-DSA-65_token": len(tok), "ES256_token": len(es_tok)}
     R["timing_ms"] = {"mldsa_issue_median": med(t_sign), "mldsa_verify_median": med(stats["verify_ms"]),
-                      "udm_request_direct_median": med(lat_direct), "udm_request_via_gate_median": med(lat_gate)}
-    R["gate_stats"] = {"forwarded": stats["forwarded"], "rejected": stats["rejected"]}
-    R["all_passed"] = all(c["pass"] for c in R["cases"].values()) and R["token_endpoint_status"] == 200
+                      "udm_request_direct_median": med(lat_direct),
+                      "udm_request_via_gate_median": med(lat_gate) if not native else None,
+                      "udm_request_native_oauth2_median": med(lat_gate) if native else None}
+    R["gate_stats"] = {"forwarded": stats["forwarded"], "rejected": stats["rejected"]} if not native else None
+    R["all_passed"] = all(c["pass"] for c in R["cases"].values()) and R["token_endpoint_status"] == 200 and (
+        (not native) or R.get("direct_unauthenticated_status") == 401
+    )
     for c in (ausf, other, direct, up):
-        c.close()
-    tok_srv.stop(); gate.stop()
+        if c is not None:
+            c.close()
+    tok_srv.stop()
+    if gate is not None:
+        gate.stop()
     return R
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["selftest"])
+    ap.add_argument("cmd", choices=["selftest", "provision"])
     ap.add_argument("--pki", default="pki/out")
-    ap.add_argument("--upstream", required=True)
+    ap.add_argument("--upstream")
     ap.add_argument("--out")
+    ap.add_argument("--native", action="store_true")
+    ap.add_argument("--nrf-ip", default="127.0.0.10")
+    ap.add_argument("--nrf-host")
+    ap.add_argument("--ttl", type=int, default=300)
+    ap.add_argument("--out-dir")
     a = ap.parse_args()
-    R = selftest(Path(a.pki), a.upstream)
+    if a.cmd == "provision":
+        if not a.out_dir:
+            ap.error("provision requires --out-dir")
+        tokens = issue_consumer_tokens(
+            Path(a.pki),
+            Path(a.out_dir),
+            {
+                "ausf": "nudm-ueau",
+                "amf": "nudm-sdm nudm-uecm",
+                "smf": "nudm-sdm nudm-uecm",
+                "pcf": "nudm-sdm",
+            },
+            nrf_ip=a.nrf_ip,
+            nrf_host=a.nrf_host,
+            ttl_s=a.ttl,
+        )
+        print(json.dumps({"issued_for": sorted(tokens), "ttl_s": a.ttl}))
+        sys.exit(0)
+    if not a.upstream:
+        ap.error("selftest requires --upstream")
+    R = selftest(Path(a.pki), a.upstream, native=a.native)
     if a.out:
         Path(a.out).write_text(json.dumps(R, indent=2))
     print(json.dumps(R))

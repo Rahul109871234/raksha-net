@@ -1,0 +1,154 @@
+From 0005000500050005000500050005000500050005 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Wed, 16 Dec 2026 23:50:00 +0530
+Subject: [PATCH 5/6] sbi: make TLS minimum protocol version configurable
+ (TLSv1.3 hardening)
+
+Open5GS SBI server hard-codes OGS_TLS_MIN_VERSION to TLS1_VERSION (TLS 1.0)
+even when TLS 1.3 and hybrid PQ groups are configured. Add optional
+`min_version` under `default.tls.server` and `default.tls.client`
+("TLSv1.3"/"1.3" or "TLSv1.2"/"1.2"), failing closed on unknown values
+while preserving upstream defaults when unset.
+---
+ lib/sbi/client.c         | 26 ++++++++++++++++++++++++++
+ lib/sbi/context.c        | 10 ++++++++++
+ lib/sbi/context.h        |  4 ++++
+ lib/sbi/nghttp2-server.c | 28 +++++++++++++++++++++++++---
+ 4 files changed, 66 insertions(+), 2 deletions(-)
+
+diff --git a/lib/sbi/client.c b/lib/sbi/client.c
+index 318ad7d..8e1b4c2 100644
+--- a/lib/sbi/client.c
++++ b/lib/sbi/client.c
+@@ -516,7 +516,33 @@ static connection_t *connection_add(
+             ogs_warn("libcurl TLS backend does not support "
+                     "CURLOPT_SSL_EC_CURVES; client groups [%s] ignored",
+                     ogs_sbi_self()->tls.client.groups);
+ 
++        if (ogs_sbi_self()->tls.client.min_version) {
++            const char *mv = ogs_sbi_self()->tls.client.min_version;
++            long sslver = 0;
++            if (!ogs_strcasecmp(mv, "TLSv1.3") || !ogs_strcasecmp(mv, "1.3")) {
++#ifdef CURL_SSLVERSION_TLSv1_3
++                sslver = CURL_SSLVERSION_TLSv1_3;
++#else
++                ogs_error("libcurl does not define CURL_SSLVERSION_TLSv1_3");
++                connection_free(conn);
++                return NULL;
++#endif
++            } else if (!ogs_strcasecmp(mv, "TLSv1.2") || !ogs_strcasecmp(mv, "1.2")) {
++                sslver = CURL_SSLVERSION_TLSv1_2;
++            } else {
++                ogs_error("Unknown TLS client min_version [%s] "
++                        "(supported: TLSv1.2, TLSv1.3)", mv);
++                connection_free(conn);
++                return NULL;
++            }
++            if (curl_easy_setopt(conn->easy, CURLOPT_SSLVERSION, sslver) != CURLE_OK) {
++                ogs_error("libcurl TLS backend rejected CURLOPT_SSLVERSION [%s]", mv);
++                connection_free(conn);
++                return NULL;
++            }
++        }
++
+         if (client->sslkeylog) {
+             /* Set SSL_CTX callback */
+             curl_easy_setopt(conn->easy, CURLOPT_SSL_CTX_FUNCTION,
+diff --git a/lib/sbi/context.c b/lib/sbi/context.c
+index b8b487e..3b6992e 100644
+--- a/lib/sbi/context.c
++++ b/lib/sbi/context.c
+@@ -365,7 +365,12 @@ int ogs_sbi_context_parse_config(
+                                         } else if (!strcmp(server_key,
+                                                     "groups")) {
+                                             self.tls.server.groups =
+                                                 ogs_yaml_iter_value(
+                                                         &server_iter);
++                                        } else if (!strcmp(server_key,
++                                                    "min_version")) {
++                                            self.tls.server.min_version =
++                                                ogs_yaml_iter_value(
++                                                        &server_iter);
+                                         }
+                                     }
+@@ -423,7 +428,12 @@ int ogs_sbi_context_parse_config(
+                                         } else if (!strcmp(client_key,
+                                                     "groups")) {
+                                             self.tls.client.groups =
+                                                 ogs_yaml_iter_value(
+                                                         &client_iter);
++                                        } else if (!strcmp(client_key,
++                                                    "min_version")) {
++                                            self.tls.client.min_version =
++                                                ogs_yaml_iter_value(
++                                                        &client_iter);
+                                         }
+                                     }
+diff --git a/lib/sbi/context.h b/lib/sbi/context.h
+index 14fd67c..4f1c930 100644
+--- a/lib/sbi/context.h
++++ b/lib/sbi/context.h
+@@ -81,6 +81,8 @@ typedef struct ogs_sbi_context_s {
+             /* TLS key-exchange groups (OpenSSL list syntax), e.g.
+              * "X25519MLKEM768:X25519". NULL keeps the historical "P-256". */
+             const char *groups;
++            /* Optional minimum TLS version ("TLSv1.2", "TLSv1.3"). */
++            const char *min_version;
+         } server;
+         struct {
+             OpenAPI_uri_scheme_e scheme;
+@@ -95,6 +97,8 @@ typedef struct ogs_sbi_context_s {
+             /* TLS key-exchange groups offered by SBI clients (libcurl
+              * CURLOPT_SSL_EC_CURVES). NULL keeps the TLS library default. */
+             const char *groups;
++            /* Optional minimum TLS version ("TLSv1.2", "TLSv1.3"). */
++            const char *min_version;
+         } client;
+     } tls;
+ 
+diff --git a/lib/sbi/nghttp2-server.c b/lib/sbi/nghttp2-server.c
+index 588fe12..9920d31 100644
+--- a/lib/sbi/nghttp2-server.c
++++ b/lib/sbi/nghttp2-server.c
+@@ -288,11 +288,34 @@ static SSL_CTX *create_ssl_ctx(
+ #else  /* !TLS1_3_VERSION */
+ #define OGS_TLS_MAX_VERSION TLS1_2_VERSION
+ #endif /* TLS1_3_VERSION */
+-    if (ssl_ctx_set_proto_versions(
+-                ssl_ctx, OGS_TLS_MIN_VERSION, OGS_TLS_MAX_VERSION) != 0) {
+-        ogs_error("Could not set TLS versions [%d:%d]",
+-                    OGS_TLS_MIN_VERSION, OGS_TLS_MAX_VERSION);
+-        return NULL;
++    {
++        int min_ver = OGS_TLS_MIN_VERSION;
++        const char *cfg_min = ogs_sbi_self()->tls.server.min_version;
++        if (cfg_min) {
++            if (!ogs_strcasecmp(cfg_min, "TLSv1.3") ||
++                !ogs_strcasecmp(cfg_min, "1.3")) {
++#ifdef TLS1_3_VERSION
++                min_ver = TLS1_3_VERSION;
++#else
++                ogs_error("TLS 1.3 not supported by OpenSSL build");
++                return NULL;
++#endif
++            } else if (!ogs_strcasecmp(cfg_min, "TLSv1.2") ||
++                       !ogs_strcasecmp(cfg_min, "1.2")) {
++                min_ver = TLS1_2_VERSION;
++            } else {
++                ogs_error("Unknown TLS server min_version [%s] "
++                        "(supported: TLSv1.2, TLSv1.3)", cfg_min);
++                return NULL;
++            }
++            ogs_info("SBI server TLS min version: %s", cfg_min);
++        }
++        if (ssl_ctx_set_proto_versions(
++                    ssl_ctx, min_ver, OGS_TLS_MAX_VERSION) != 0) {
++            ogs_error("Could not set TLS versions [%d:%d]",
++                        min_ver, OGS_TLS_MAX_VERSION);
++            return NULL;
++        }
+     }
+ 
+ #define DEFAULT_CIPHER_LIST \
+-- 
+2.34.1

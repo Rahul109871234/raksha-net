@@ -1,13 +1,23 @@
-# Ready-to-send upstream submission: configurable SBI TLS groups (Open5GS)
+# Ready-to-send upstream submission: configurable SBI TLS & hardening (Open5GS & UERANSIM)
 
-Status: patch **0001** has been built against Open5GS v2.8.0 and tested end to end in the RAKSHA-NET lab
-(`lab/core.py --profile pq-native`, 13 Dec 2026). The test covered UE registration, PDU session and user-plane ping,
-with every SBI TLS flow on X25519MLKEM768 and none in cleartext (33 flows in the last pq-suci run;
-see `results/RESULTS.md`). A clean-room build (fresh v2.8.0 clone plus `git am`) passed the same checks. It has **not been submitted**: the author has to
-open the issue and pull request from their own GitHub account.
+Status: patches **0001–0006** (Open5GS v2.8.0) and **ueransim/0001–0004** (UERANSIM `e22e057`) have been built from source and verified end to end in the RAKSHA-NET lab (`scripts/verify_full_call_flow.sh`, **17/17 scenarios / 34/34 runs** passing across 8 single-site profiles + 3 distributed WAN delays in `results/RESULTS.md`, including **71 SBI TLS flows** on `X25519MLKEM768`, `TLSv1.3` min-version enforcement, **26/26 checks** and **14/14 native C OAuth2 cases** on `open5gs-udmd` in `pq-suci`). Nothing has been submitted upstream yet: the author has to open the issue and pull request from their own GitHub account.
 
 Before sending, replace the placeholder e-mail `rahul@example.invalid` in the patch header (`git commit --amend --author`)
 and add `Signed-off-by:` if the project asks for it.
+
+## Patch inventory (what to send upstream vs keep downstream)
+
+| Patch | Upstream target | Scope / Status |
+|---|---|---|
+| `0001-sbi-make-TLS-key-exchange-groups-configurable.patch` | Open5GS PR (ready) | Optional `default.tls.{server,client}.groups`; unchanged defaults |
+| `0003-sbi-operator-configurable-allowed-nf-types.patch` | Open5GS PR (ready) | Optional `default.allowed_nf_types` list appended to NF profile & services |
+| `0004-hardening-suci-hex-kem-key-allowed-nf-types.patch` | Split: `allowed_nf_types` + core cleanup ready; SUCI parts go with `0002` | Hardening fixes (`kem_key` wipe, canonical hex check, malformed `allowed_nf_types` logging instead of asserting) |
+| `0005-sbi-configurable-tls-min-version.patch` | Open5GS PR (ready) | Optional `default.tls.{server,client}.min_version` (`TLSv1.3`/`TLSv1.2`), failing closed on unknown values (verified live in `o5pq`) |
+| `0002-udm-amf-RAKSHA-H1-hybrid-PQ-SUCI.patch` | Separate RFC/proposal (do not bundle with 0001) | HPLMN-proprietary scheme `0xC` hybrid X25519 + ML-KEM-768 SUCI |
+| `0006-sbi-native-mldsa-oauth2-enforcement.patch` | Separate security PR / lab enforcement | NF-native ML-DSA-65 + RFC 8705 OAuth2 enforcement in `lib/sbi` + client `default.oauth2.tokens` |
+| `ueransim/0002-udp-send-refused-is-a-drop-not-a-crash.patch` | UERANSIM PR (ready) | Count `EPERM`/`EACCES`/`ENOBUFS` on UDP send instead of throwing & crashing gNB |
+| `ueransim/0003-ue-suci-profile-a-csprng.patch` | UERANSIM private security advisory first | Replace `Random::Mixed()` LCG seed with `SecureRandomBytes()` for Profile A ephemeral key |
+| `ueransim/0004-ue-no-imei-fallback-wipe-keys.patch` | Combine with `0003` advisory / clean-up PR | Return `NO_IDENTITY` instead of cleartext IMEI fallback on SUCI failure; `OQS_MEM_cleanse` key material |
 
 ## 1. Issue (open first)
 
@@ -86,7 +96,7 @@ is sent inside the SUCI. An observer who roughly knows the registration time can
 recover the ephemeral private key and de-conceal the SUPI, which defeats the purpose of SUCI. Profile B in the same file
 already uses `/dev/urandom`.
 
-The fix uses `SecureRandomBytes()` and fails closed if it is unavailable. It was tested in the RAKSHA-NET lab with
+The fix uses `SecureRandomBytes()` and fails closed if it is unavailable (further hardened in `ueransim/0004-ue-no-imei-fallback-wipe-keys.patch` to return `NO_IDENTITY` instead of cleartext IMEI and wipe keys with `OQS_MEM_cleanse`). It was tested in the RAKSHA-NET lab with
 profile `pq-suci-a`: Profile A registration against the Open5GS UDM passes, and the MSIN is not visible. This is a
 privacy weakness in a simulator, not in a commercial UE. Because it is a security issue, contact the maintainer
 privately (GitHub security advisory) before opening a public PR. No exploit code was written; the issue is clear from

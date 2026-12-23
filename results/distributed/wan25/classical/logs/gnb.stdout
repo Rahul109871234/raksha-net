@@ -1,14 +1,13 @@
 UERANSIM v3.4.0
-[2026-12-13 02:13:09.350] [sctp] [info] Trying to establish SCTP connection... (10.10.1.5:38412)
-[2026-12-13 02:13:09.354] [sctp] [info] SCTP connection established (10.10.1.5:38412)
-[2026-12-13 02:13:09.354] [sctp] [debug] SCTP association setup ascId[189]
-[2026-12-13 02:13:09.354] [ngap] [debug] Sending NG Setup Request
-[2026-12-13 02:13:09.363] [ngap] [debug] NG Setup Response received
-[2026-12-13 02:13:09.363] [ngap] [info] NG Setup procedure is successful
-[2026-12-13 02:13:09.452] [rrc] [debug] UE[1] new signal detected
-[2026-12-13 02:13:09.453] [rrc] [info] RRC Setup for UE[1]
-[2026-12-13 02:13:09.453] [ngap] [debug] Initial NAS message received from UE[1]
-[2026-12-13 02:13:10.853] [ngap] [debug] Initial Context Setup Request received
-[2026-12-13 02:13:11.896] [ngap] [info] PDU session resource(s) setup for UE[1] count[1]
-terminate called after throwing an instance of 'LibError'
-  what():  sendto failed:  Operation not permitted
+[2026-12-18 23:02:46.330] [sctp] [info] Trying to establish SCTP connection... (10.10.1.5:38412)
+[2026-12-18 23:02:46.333] [sctp] [info] SCTP connection established (10.10.1.5:38412)
+[2026-12-18 23:02:46.333] [sctp] [debug] SCTP association setup ascId[67]
+[2026-12-18 23:02:46.333] [ngap] [debug] Sending NG Setup Request
+[2026-12-18 23:02:46.395] [ngap] [debug] NG Setup Response received
+[2026-12-18 23:02:46.395] [ngap] [info] NG Setup procedure is successful
+[2026-12-18 23:02:46.496] [rrc] [debug] UE[1] new signal detected
+[2026-12-18 23:02:46.497] [rrc] [info] RRC Setup for UE[1]
+[2026-12-18 23:02:46.499] [ngap] [debug] Initial NAS message received from UE[1]
+[2026-12-18 23:02:47.640] [ngap] [debug] Initial Context Setup Request received
+[2026-12-18 23:02:48.447] [ngap] [info] PDU session resource(s) setup for UE[1] count[1]
+[udp] datagram dropped by kernel (Operation not permitted), total 1

@@ -2,7 +2,7 @@ supi: imsi-001010000000001
 mcc: '001'
 mnc: '01'
 protectionScheme: 12
-homeNetworkKemPublicKeyFile: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/hnet/raksha-h1-mlkem768.ek
+homeNetworkKemPublicKeyFile: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/hnet/raksha-h1-mlkem768.ek
 homeNetworkPublicKey: 9f2f904a4a817590318919aa6cfdc76b34cc40b228f26ce5ab2841524d5ed45b
 homeNetworkPublicKeyId: 3
 routingIndicator: '0000'

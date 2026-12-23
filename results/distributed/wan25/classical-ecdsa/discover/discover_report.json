@@ -1,6 +1,7 @@
 {
  "profile": "classical-ecdsa",
  "quantum_readiness_score": 0.0,
+ "pq_coverage_pct": 0.0,
  "counts": {
   "present-day": 1,
   "HNDL": 12,
@@ -14,7 +15,7 @@
   "protocol": 13,
   "related-crypto-material": 2
  },
- "libraries": 6,
+ "libraries": 7,
  "findings": [
   {
    "interface": "suci",
@@ -165,7 +166,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "nrf: certificate signed with ecdsa-with-SHA256",
+   "detail": "nrf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -176,7 +177,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "ausf: certificate signed with ecdsa-with-SHA256",
+   "detail": "ausf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -187,7 +188,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "udm: certificate signed with ecdsa-with-SHA256",
+   "detail": "udm: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -198,7 +199,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "pcf: certificate signed with ecdsa-with-SHA256",
+   "detail": "pcf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -209,7 +210,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "nssf: certificate signed with ecdsa-with-SHA256",
+   "detail": "nssf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -220,7 +221,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "bsf: certificate signed with ecdsa-with-SHA256",
+   "detail": "bsf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -231,7 +232,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "udr: certificate signed with ecdsa-with-SHA256",
+   "detail": "udr: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -242,7 +243,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "amf: certificate signed with ecdsa-with-SHA256",
+   "detail": "amf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -253,7 +254,7 @@
    "kind": "classical_signature",
    "threat": "future-forgery",
    "why": "Authentication forgeable once a CRQC exists; not retroactive",
-   "detail": "smf: certificate signed with ecdsa-with-SHA256",
+   "detail": "smf: certificate signed with ECDSA-P256",
    "priority": 0.4,
    "dst_milestone": "M2/M3 (PQ signatures, PKI)",
    "migration_target": "ML-DSA-65 certificates"
@@ -278,16 +279,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "ausf": {
     "endpoint": "10.20.0.11:7777",
@@ -298,16 +310,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "udm": {
     "endpoint": "10.20.0.12:7777",
@@ -318,16 +341,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "pcf": {
     "endpoint": "10.20.0.13:7777",
@@ -338,16 +372,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "nssf": {
     "endpoint": "10.20.0.14:7777",
@@ -358,16 +403,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "bsf": {
     "endpoint": "10.20.0.15:7777",
@@ -378,16 +434,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "udr": {
     "endpoint": "10.20.0.20:7777",
@@ -398,16 +465,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "amf": {
     "endpoint": "10.21.0.5:7777",
@@ -418,16 +496,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    },
    "smf": {
     "endpoint": "10.21.0.4:7777",
@@ -438,16 +527,27 @@
     "rejected_groups": [
      "X25519MLKEM768",
      "SecP256r1MLKEM768",
-     "secp256r1"
+     "SecP384r1MLKEM1024",
+     "secp256r1",
+     "secp384r1",
+     "X448",
+     "ffdhe2048"
     ],
+    "indeterminate_groups": [],
     "errors": {
      "X25519MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
      "SecP256r1MLKEM768": "SSLV3_ALERT_HANDSHAKE_FAILURE",
-     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE"
+     "SecP384r1MLKEM1024": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp256r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "secp384r1": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "X448": "SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "ffdhe2048": "SSLV3_ALERT_HANDSHAKE_FAILURE"
     },
     "tls_version": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "tls12_accepted": false
+    "identity_verified": true,
+    "tls12_accepted": false,
+    "complete": true
    }
   },
   "ike": {

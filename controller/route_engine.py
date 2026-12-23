@@ -135,11 +135,9 @@ class RouteEngine:
 
 class ReactiveBFDRouteEngine:
     """
-    Standard industry reactive baseline: Bidirectional Forwarding Detection (BFD)
-    with loss hold-timer timeout (RFC 5880 / 3GPP TS 38.300).
-    Unlike proactive AICOP-RAKSHA (which predicts cross-layer degradation in ~188ms),
-    reactive BFD waits for consecutive loss samples exceeding the threshold (e.g. loss > 0.40
-    for 1.5 seconds / 15 control cycles) before triggering failover.
+    Legacy loss-hold rule retained for backward compatibility with older scripts.
+    Note: This is a coarse loss-counter baseline, NOT RFC 5880 BFD. Use
+    `PacketBFDRouteEngine` for authentic RFC 5880 async BFD packet loss modeling.
     """
     def __init__(self, routes: List[Route], loss_threshold: float = 0.40, hold_ticks: int = 15):
         self.routes = {r.name: r for r in routes}
@@ -167,7 +165,128 @@ class ReactiveBFDRouteEngine:
             if alternatives:
                 best_alt = min(alternatives, key=lambda r: max((tel[h].loss for h in r.hops), default=0.0))
                 self.active = best_alt.name
-                reason = f'BFD timeout expired ({self._consecutive_loss_ticks} ticks); failover to {self.active}'
+                reason = f'Loss-hold timeout expired ({self._consecutive_loss_ticks} ticks); failover to {self.active}'
                 self._consecutive_loss_ticks = 0
+
+        return RouteDecision(t_ms, self.active, prev, scores, reason)
+
+
+class PacketBFDRouteEngine:
+    """
+    Authentic RFC 5880 Asynchronous BFD packet-level baseline.
+    Every control cycle (`tick_ms`), `max(1, tick_ms // interval_ms)` BFD probes are
+    transmitted across the active path. Each probe succeeds with path probability
+    `prod(1 - hop_loss)`. A BFD session transitions DOWN only when `detect_mult`
+    consecutive BFD control packets are lost (standard RFC 5880 §6.8.4 behavior).
+    """
+
+    def __init__(
+        self,
+        routes: List[Route],
+        interval_ms: int = 50,
+        detect_mult: int = 3,
+        tick_ms: int = 100,
+        seed: int = 0,
+    ):
+        import random
+
+        self.routes = {r.name: r for r in routes}
+        self.route_list = list(routes)
+        self.active = routes[0].name
+        self.interval_ms = max(1, int(interval_ms))
+        self.detect_mult = max(1, int(detect_mult))
+        self.tick_ms = max(1, int(tick_ms))
+        self._rng = random.Random(seed + 777)
+        self._missed_pkts = 0
+        self._accum_ms = 0
+        self.last_fail_offset_ms = 0
+
+    def decide(self, t_ms: int, tel: Dict[str, LinkTelemetry], st: Dict[str, LinkState]) -> RouteDecision:
+        curr_route = self.routes[self.active]
+        path_pdr = 1.0
+        for h in curr_route.hops:
+            loss_h = min(1.0, max(0.0, tel[h].loss))
+            path_pdr *= (1.0 - loss_h)
+
+        prev = self.active
+        self.last_fail_offset_ms = 0
+        self._accum_ms += self.tick_ms
+        n_probes = self._accum_ms // self.interval_ms
+        self._accum_ms %= self.interval_ms
+
+        triggered = False
+        for idx in range(n_probes):
+            if self._rng.random() >= path_pdr:
+                self._missed_pkts += 1
+                if self._missed_pkts >= self.detect_mult:
+                    triggered = True
+                    # Sub-tick detection offset within the current tick
+                    self.last_fail_offset_ms = (idx + 1) * self.interval_ms
+                    break
+            else:
+                self._missed_pkts = 0
+
+        scores = {r.name: 1.0 if r.name == self.active else 0.5 for r in self.route_list}
+        reason = f'keep (RFC5880 BFD {self.detect_mult}x{self.interval_ms}ms)'
+        if triggered:
+            alternatives = [r for r in self.route_list if r.name != self.active]
+            if alternatives:
+                best_alt = min(
+                    alternatives,
+                    key=lambda r: 1.0 - (
+                        1.0 if not r.hops else
+                        eval_path_pdr(r, tel)
+                    ),
+                )
+                self.active = best_alt.name
+                reason = (
+                    f'RFC5880 BFD DOWN ({self._missed_pkts} consecutive losses at '
+                    f'{self.interval_ms}ms); failover to {self.active}'
+                )
+                self._missed_pkts = 0
+
+        return RouteDecision(t_ms, self.active, prev, scores, reason)
+
+
+def eval_path_pdr(route: Route, tel: Dict[str, LinkTelemetry]) -> float:
+    p = 1.0
+    for h in route.hops:
+        p *= max(0.0, 1.0 - tel[h].loss)
+    return p
+
+
+class TWAMPLossRouteEngine:
+    """
+    RFC 5357 TWAMP-style tuned loss-threshold baseline.
+    Triggers failover when observed max-hop loss >= `loss_threshold` for `hold_ticks`.
+    """
+
+    def __init__(self, routes: List[Route], loss_threshold: float = 0.12, hold_ticks: int = 2):
+        self.routes = {r.name: r for r in routes}
+        self.route_list = list(routes)
+        self.active = routes[0].name
+        self.loss_threshold = loss_threshold
+        self.hold_ticks = hold_ticks
+        self._streak = 0
+
+    def decide(self, t_ms: int, tel: Dict[str, LinkTelemetry], st: Dict[str, LinkState]) -> RouteDecision:
+        curr_route = self.routes[self.active]
+        curr_loss = max((tel[h].loss for h in curr_route.hops), default=0.0)
+        prev = self.active
+
+        if curr_loss >= self.loss_threshold:
+            self._streak += 1
+        else:
+            self._streak = 0
+
+        scores = {r.name: 1.0 if r.name == self.active else 0.5 for r in self.route_list}
+        reason = 'keep (TWAMP loss OK)'
+        if self._streak >= self.hold_ticks:
+            alternatives = [r for r in self.route_list if r.name != self.active]
+            if alternatives:
+                best_alt = max(alternatives, key=lambda r: eval_path_pdr(r, tel))
+                self.active = best_alt.name
+                reason = f'TWAMP loss {curr_loss:.2f} >= {self.loss_threshold} ({self._streak} ticks); failover to {self.active}'
+                self._streak = 0
 
         return RouteDecision(t_ms, self.active, prev, scores, reason)

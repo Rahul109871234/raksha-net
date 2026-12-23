@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.6",
- "serialNumber": "urn:uuid:f6035432-db0e-4757-8464-462674a8501e",
+ "serialNumber": "urn:uuid:5c9a1e6b-e661-4b0a-b836-31b1894cecad",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-12T21:13:30Z",
+  "timestamp": "2026-12-23T08:55:11Z",
   "tools": {
    "components": [
     {
@@ -30,7 +30,7 @@
    },
    {
     "name": "raksha:known-unknowns",
-    "value": "Uu / RRC radio interface (UERANSIM simulation, no real air interface) | USIM / SIM-card cryptography and SUCI computation location | HSM / KMS custody of private keys | N32 / SEPP (roaming) not deployed | NF-internal key storage at rest (files on disk in this lab) | SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)"
+    "value": "Uu / RRC radio interface (UERANSIM simulation, no real air interface) | USIM / SIM-card cryptography and SUCI computation location | HSM / KMS custody of private keys | NF-internal key storage at rest (files on disk in this lab) | SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)"
    }
   ]
  },
@@ -455,6 +455,122 @@
    ]
   },
   {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:X25519MLKEM768",
+   "name": "X25519MLKEM768",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "kem",
+     "cryptoFunctions": [
+      "keygen",
+      "encapsulate",
+      "decapsulate"
+     ],
+     "nistQuantumSecurityLevel": 3,
+     "classicalSecurityLevel": 128
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:ML-DSA-65",
+   "name": "ML-DSA-65",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "signature",
+     "cryptoFunctions": [
+      "sign",
+      "verify"
+     ],
+     "nistQuantumSecurityLevel": 3,
+     "classicalSecurityLevel": 192
+    },
+    "oid": "2.16.840.1.101.3.4.3.18"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "alg:AES-256-GCM",
+   "name": "AES-256-GCM",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "ae",
+     "cryptoFunctions": [
+      "encrypt",
+      "decrypt"
+     ],
+     "nistQuantumSecurityLevel": 5,
+     "classicalSecurityLevel": 256
+    },
+    "oid": "2.16.840.1.101.3.4.1.46"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "proto:n32-sepp",
+   "name": "N32-c/N32-f SEPP PRINS (inter-PLMN)",
+   "cryptoProperties": {
+    "assetType": "protocol",
+    "protocolProperties": {
+     "type": "other",
+     "version": "TS 29.573 / TS 33.501",
+     "cipherSuites": [
+      {
+       "name": "X25519MLKEM768",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:ML-DSA-65",
+        "alg:AES-256-GCM"
+       ]
+      },
+      {
+       "name": "ML-DSA-65",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:ML-DSA-65",
+        "alg:AES-256-GCM"
+       ]
+      },
+      {
+       "name": "AES-256-GCM",
+       "algorithms": [
+        "alg:X25519MLKEM768",
+        "alg:ML-DSA-65",
+        "alg:AES-256-GCM"
+       ]
+      }
+     ]
+    }
+   },
+   "properties": [
+    {
+     "name": "raksha:interface",
+     "value": "n32"
+    }
+   ]
+  },
+  {
    "type": "application",
    "bom-ref": "nf:upf",
    "name": "open5gs-upfd"
@@ -466,18 +582,7 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libcrypto.so.3"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "bom-ref": "lib:libgcrypt.so.20.3.4",
-   "name": "libgcrypt.so.20.3.4",
-   "properties": [
-    {
-     "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4"
+     "value": "/home/rahul/o5gs/usr/lib/x86_64-linux-gnu/libcrypto.so.3"
     }
    ]
   },
@@ -488,7 +593,7 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0"
+     "value": "/home/rahul/o5gs/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0"
     }
    ]
   },
@@ -499,7 +604,18 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+     "value": "/home/rahul/o5gs/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libgcrypt.so.20.4.3",
+   "name": "libgcrypt.so.20.4.3",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.4.3"
     }
    ]
   },
@@ -515,7 +631,7 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0"
+     "value": "/home/rahul/o5gs/usr/lib/x86_64-linux-gnu/libcurl-gnutls.so.4.7.0"
     }
    ]
   },
@@ -526,7 +642,7 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+     "value": "/home/rahul/o5gs/usr/lib/x86_64-linux-gnu/libssl.so.3"
     }
    ]
   },
@@ -678,7 +794,7 @@
    "ref": "nf:upf",
    "dependsOn": [
     "lib:libcrypto.so.3",
-    "lib:libgcrypt.so.20.3.4",
+    "lib:libgcrypt.so.20.4.3",
     "lib:libgnutls.so.30.31.0",
     "lib:libnettle.so.8.4"
    ]
@@ -694,6 +810,14 @@
   {
    "ref": "proto:ikev2:n4",
    "dependsOn": []
+  },
+  {
+   "ref": "proto:n32-sepp",
+   "dependsOn": [
+    "alg:AES-256-GCM",
+    "alg:ML-DSA-65",
+    "alg:X25519MLKEM768"
+   ]
   },
   {
    "ref": "proto:sbi:amf",

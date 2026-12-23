@@ -51,26 +51,26 @@ def draw_architecture(output_path):
     ax.add_patch(sat1)
     ax.text(18, 84, "LEO Satellite 1 (Primary)", fontsize=8.5, fontweight="bold", color=c_red, ha="center")
     ax.text(18, 79.5, "• RF Jamming Attack Injected", fontsize=7.2, color="#FCA5A5", ha="center")
-    ax.text(18, 75.5, "• Packet Loss: 3.2% -> 67.7%", fontsize=7.2, color="#FCA5A5", ha="center")
-    ax.text(18, 71.5, "• PDR Collapses to 32.3%", fontsize=7.2, fontweight="bold", color=c_red, ha="center")
+    ax.text(18, 75.5, "• Static 3s Window PDR: 34.0%", fontsize=7.2, color="#FCA5A5", ha="center")
+    ax.text(18, 71.5, "• NTN BFD (3x300ms): 62.3% PDR", fontsize=7.2, fontweight="bold", color=c_red, ha="center")
 
     # Satellite 2 (Reserve / Restored)
     sat2 = patches.FancyBboxPatch((69, 70), 26, 18, boxstyle="round,pad=0.5,rounding_size=1.2",
                                  facecolor="#064E3B", edgecolor=c_green, linewidth=1.8)
     ax.add_patch(sat2)
     ax.text(82, 84, "LEO Satellite 2 (Strategic Reserve)", fontsize=8.5, fontweight="bold", color="#A7F3D0", ha="center")
-    ax.text(82, 79.5, "• 190ms Autonomous Failover", fontsize=7.2, fontweight="bold", color="#34D399", ha="center")
-    ax.text(82, 75.5, "• 5% Hysteresis (0% Flapping)", fontsize=7.2, color="#6EE7B7", ha="center")
-    ax.text(82, 71.5, "• PDR Restored to 96.8%", fontsize=7.2, fontweight="bold", color=c_green, ha="center")
+    ax.text(82, 79.5, "• 75.6 ms CUSUM Detect (20ms tick)", fontsize=7.2, fontweight="bold", color="#34D399", ha="center")
+    ax.text(82, 75.5, "• 5% Hysteresis (0.00 Flaps)", fontsize=7.2, color="#6EE7B7", ha="center")
+    ax.text(82, 71.5, "• Window PDR: 96.6% (Steady 96.9%)", fontsize=7.2, fontweight="bold", color=c_green, ha="center")
 
     # Core Security Engine (Middle of Tier 3)
     sec_box = patches.FancyBboxPatch((34, 69.5), 32, 19, boxstyle="round,pad=0.5,rounding_size=1.2",
                                     facecolor="#2E1065", edgecolor=c_purple, linewidth=1.8)
     ax.add_patch(sec_box)
     ax.text(50, 85, "RAKSHA-NET ENGINE", fontsize=9, fontweight="bold", color="#E9D5FF", ha="center")
-    ax.text(50, 80.5, "• Page's CUSUM (22ms Primed / 42ms Cold)", fontsize=7.0, color="#DDD6FE", ha="center")
+    ax.text(50, 80.5, "• Page's CUSUM (75.6ms vs 1.72s BFD)", fontsize=7.0, color="#DDD6FE", ha="center")
     ax.text(50, 76.5, "• NIST FIPS 203 ML-KEM-768", fontsize=7.5, fontweight="bold", color="#C084FC", ha="center")
-    ax.text(50, 72.5, "• 45 us ML-KEM Encap / 167 us Hybrid", fontsize=7.0, color="#DDD6FE", ha="center")
+    ax.text(50, 72.5, "• 88 us PQC_AES / 286 us HYBRID", fontsize=7.0, color="#DDD6FE", ha="center")
 
     # Arrows between Satellites and Engine
     ax.annotate("", xy=(34, 78), xytext=(31, 78), arrowprops=dict(arrowstyle="->", color=c_red, lw=1.5))
@@ -107,23 +107,23 @@ def draw_architecture(output_path):
     ax.text(4, 48, "Inductive Spatial-Consensus Trust Inference & Multi-Objective xApp Conflict Arbitration",
             fontsize=7.5, color=c_text_dim, fontfamily="sans-serif")
 
-    # Left: 2-Layer GraphSAGE Engine
+    # Left: 1-Layer GNN + Drift Engine
     gs_box = patches.FancyBboxPatch((5, 29), 43, 16.5, boxstyle="round,pad=0.5,rounding_size=1.2",
                                    facecolor="#0F172A", edgecolor=c_blue, linewidth=1.5)
     ax.add_patch(gs_box)
-    ax.text(26.5, 42, "Inductive 2-Layer GraphSAGE Engine", fontsize=8.5, fontweight="bold", color="#7DD3FC", ha="center")
-    ax.text(26.5, 38, "• Pure NumPy Vector Formulation (<8.4ms, 0 GPU)", fontsize=7.2, color=c_text_bright, ha="center")
-    ax.text(26.5, 34, "• Spatial Neighbor Consensus [W1, W2 Matrices]", fontsize=7.2, color=c_text_bright, ha="center")
-    ax.text(26.5, 30.5, "• Detects False Data Injection (FDI) & Flapping", fontsize=7.2, fontweight="bold", color=c_yellow, ha="center")
+    ax.text(26.5, 42, "1-Layer GNN + Tier-Aware Drift Filter", fontsize=8.5, fontweight="bold", color="#7DD3FC", ha="center")
+    ax.text(26.5, 38, "• Pure NumPy: 0.169 ms GNN / 0.392 ms RAN Fusion", fontsize=7.2, color=c_text_bright, ha="center")
+    ax.text(26.5, 34, "• v3 Healthy-Peer Imputation + Slow-Anchor CUSUM", fontsize=7.2, color=c_text_bright, ha="center")
+    ax.text(26.5, 30.5, "• 85.3-86.0% F1 (Ramp 69.8%, Collusion 78.7%)", fontsize=7.2, fontweight="bold", color=c_yellow, ha="center")
 
-    # Right: Pareto Conflict Arbiter
+    # Right: EARTH & Conflict Arbiter
     pa_box = patches.FancyBboxPatch((52, 29), 43, 16.5, boxstyle="round,pad=0.5,rounding_size=1.2",
                                    facecolor="#0F172A", edgecolor=c_blue, linewidth=1.5)
     ax.add_patch(pa_box)
-    ax.text(73.5, 42, "Trust-Weighted Pareto Policy Arbiter", fontsize=8.5, fontweight="bold", color="#7DD3FC", ha="center")
-    ax.text(73.5, 38, "• Pacifista Conflict Veto: (TS > 0.05 & ES < 0)", fontsize=7.2, color=c_text_bright, ha="center")
-    ax.text(73.5, 34, "• Quadratic Trust Penalty T(v)² Suppresses Sleep", fontsize=7.2, color=c_text_bright, ha="center")
-    ax.text(73.5, 30.5, "• SLA Violations Cut to 5.88% (Beats PACIFISTA)", fontsize=7.2, fontweight="bold", color=c_green, ha="center")
+    ax.text(73.5, 42, "Trust-Weighted EARTH Policy Arbiter", fontsize=8.5, fontweight="bold", color="#7DD3FC", ha="center")
+    ax.text(73.5, 38, "• Steered-Cell Conflict Veto + Quadratic T(v)²", fontsize=7.2, color=c_text_bright, ha="center")
+    ax.text(73.5, 34, "• Off-Peak Micro Sleep: 27.15% Capacity Saved", fontsize=7.2, color=c_text_bright, ha="center")
+    ax.text(73.5, 30.5, "• Peak SLA: 10.77% (vs 55.32% Unmanaged)", fontsize=7.2, fontweight="bold", color=c_green, ha="center")
 
     # Connection arrow between GraphSAGE and Arbiter
     ax.annotate("", xy=(52, 37), xytext=(48, 37), arrowprops=dict(arrowstyle="->", color=c_cyan, lw=1.8))

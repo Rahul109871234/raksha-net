@@ -29,20 +29,29 @@ def _window_features(emu: NetworkEmulator, link: str = "GW-LEO1") -> list[float]
 
 
 def generate_samples(
-    n_samples: int, seed: int = 42
+    n_samples: int, seed: int = 42, offset: int = 0
 ) -> tuple[np.ndarray, np.ndarray]:
+    """Generate block-separated emulator trajectories (using observable IPDV jitter)."""
     X, y = [], []
+    # Prime emulator warm-up ticks before recording windows so IPDV jitter stabilizes
     for i in range(n_samples // 2):
-        emu = NetworkEmulator(LINKS, seed=seed + i, ramp_steps=0)
+        emu = NetworkEmulator(LINKS, seed=seed + offset + i, ramp_steps=0)
+        for _ in range(3):
+            emu.tick(100)
+            emu.sample("GW-LEO1")
         X.append(_window_features(emu))
         y.append(0)
     for i in range(n_samples // 2):
-        emu = NetworkEmulator(LINKS, seed=seed + 10000 + i, ramp_steps=0)
+        emu = NetworkEmulator(LINKS, seed=seed + offset + 10000 + i, ramp_steps=0)
         prof = ATTACK_PROFILES[i % len(ATTACK_PROFILES)]
         emu.set_profile_instant("GW-LEO1", prof)
+        for _ in range(3):
+            emu.tick(100)
+            emu.sample("GW-LEO1")
         X.append(_window_features(emu))
         y.append(1)
-    return np.array(X, dtype=np.float32), np.array(y, dtype=np.float32)
+    idx = np.random.default_rng(seed + offset).permutation(len(X))
+    return np.array(X, dtype=np.float32)[idx], np.array(y, dtype=np.float32)[idx]
 
 
 def sigmoid(x):
@@ -103,13 +112,12 @@ def main():
     MODELS_DIR.mkdir(exist_ok=True)
     RESULTS_DIR.mkdir(exist_ok=True)
 
-    print(f"Generating {a.samples} synthetic samples...")
+    print(f"Generating {a.samples} synthetic samples (disjoint train/test seeds)...")
     t0 = time.perf_counter()
-    X, y = generate_samples(a.samples, seed=42)
-    split = int(0.8 * len(X))
-    idx = np.random.default_rng(0).permutation(len(X))
-    X_train, y_train = X[idx[:split]], y[idx[:split]]
-    X_test, y_test = X[idx[split:]], y[idx[split:]]
+    n_train = int(0.8 * a.samples)
+    n_test = a.samples - n_train
+    X_train, y_train = generate_samples(n_train, seed=42, offset=0)
+    X_test, y_test = generate_samples(n_test, seed=42, offset=50000)
     weights = train(X_train, y_train, hidden=a.hidden, epochs=a.epochs, lr=a.lr)
     train_ms = (time.perf_counter() - t0) * 1000.0
     weights_path = MODELS_DIR / "graphsage_fallback.npz"

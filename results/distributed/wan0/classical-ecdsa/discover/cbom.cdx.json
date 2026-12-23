@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.6",
- "serialNumber": "urn:uuid:1bf330e2-f664-42f8-8dae-b5a2af501774",
+ "serialNumber": "urn:uuid:d28b31d9-1d23-4301-9755-c9437c31f29c",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-12T20:37:39Z",
+  "timestamp": "2026-12-17T09:43:25Z",
   "tools": {
    "components": [
     {
@@ -85,19 +85,25 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "alg:ecdsa-with-SHA256",
-   "name": "ecdsa-with-SHA256",
+   "bom-ref": "alg:ECDSA-P256",
+   "name": "ECDSA-P256",
    "cryptoProperties": {
     "assetType": "algorithm",
     "algorithmProperties": {
-     "primitive": "unknown",
-     "cryptoFunctions": []
-    }
+     "primitive": "signature",
+     "cryptoFunctions": [
+      "sign",
+      "verify"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    },
+    "oid": "1.2.840.10045.4.3.2"
    },
    "properties": [
     {
      "name": "raksha:quantum-vulnerable",
-     "value": "none"
+     "value": "true"
     }
    ]
   },
@@ -116,7 +122,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -143,35 +149,41 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "alg:id-ecPublicKey",
-   "name": "id-ecPublicKey",
+   "bom-ref": "alg:secp256r1",
+   "name": "secp256r1",
    "cryptoProperties": {
     "assetType": "algorithm",
     "algorithmProperties": {
-     "primitive": "unknown",
-     "cryptoFunctions": []
-    }
+     "primitive": "key-agree",
+     "cryptoFunctions": [
+      "keygen",
+      "keyderive"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 128
+    },
+    "oid": "1.2.840.10045.3.1.7"
    },
    "properties": [
     {
      "name": "raksha:quantum-vulnerable",
-     "value": "none"
+     "value": "true"
     }
    ]
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:669901a0a630cbc2",
+   "bom-ref": "cert:317035f75190307c",
    "name": "CN=nrf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=nrf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:47Z",
-     "notValidAfter": "2027-12-12T20:33:47Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:22Z",
+     "notValidAfter": "2027-12-12T21:48:22Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -183,23 +195,23 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "669901a0a630cbc2b0f5e7ed5f80043dfb4aaf72a85548e83bccfe81640c0ae6"
+     "value": "317035f75190307ca47070595e7699981d12de2ae3503af218d069c6d1f4dc37"
     }
    ]
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:45b3ae86edf25834",
+   "bom-ref": "cert:e6a217949ea4fb23",
    "name": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:47Z",
-     "notValidAfter": "2031-12-11T20:33:47Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:22Z",
+     "notValidAfter": "2031-12-11T21:48:22Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,subjectKeyIdentifier,authorityKeyIdentifier"
     }
@@ -211,23 +223,47 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "45b3ae86edf2583492cebad60feb03bdc87e4da64eea8bdf5cc152b02916d9fc"
+     "value": "e6a217949ea4fb231f9211b5ee6e753a3577807267014ed842cffedef541b278"
     }
    ]
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:02011a8877fbd7ef",
+   "bom-ref": "alg:secp384r1",
+   "name": "secp384r1",
+   "cryptoProperties": {
+    "assetType": "algorithm",
+    "algorithmProperties": {
+     "primitive": "key-agree",
+     "cryptoFunctions": [
+      "keygen",
+      "keyderive"
+     ],
+     "nistQuantumSecurityLevel": 0,
+     "classicalSecurityLevel": 192
+    },
+    "oid": "1.3.132.0.34"
+   },
+   "properties": [
+    {
+     "name": "raksha:quantum-vulnerable",
+     "value": "true"
+    }
+   ]
+  },
+  {
+   "type": "cryptographic-asset",
+   "bom-ref": "cert:909932a2424901bb",
    "name": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA Lab Root CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:46Z",
-     "notValidAfter": "2036-12-09T20:33:46Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:21Z",
+     "notValidAfter": "2036-12-09T21:48:21Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp384r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,subjectKeyIdentifier"
     }
@@ -239,7 +275,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "02011a8877fbd7ef3f8036ef51473caef166c7454f5619488550e287e600e0e4"
+     "value": "909932a2424901bb120325209352148742b5b2294ef3bd1b75c563a08935c9aa"
     }
    ]
   },
@@ -258,7 +294,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -285,17 +321,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:b0bd8814c962dfc4",
+   "bom-ref": "cert:f497db6811a4c729",
    "name": "CN=ausf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=ausf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:47Z",
-     "notValidAfter": "2027-12-12T20:33:47Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:22Z",
+     "notValidAfter": "2027-12-12T21:48:22Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -307,7 +343,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "b0bd8814c962dfc483662be7b75cc1f862b69345e90e583a60b1d7c5007d72d9"
+     "value": "f497db6811a4c7293f6fd1edf445a3278faed1b09b0cd073c53f759cc5fe0dd5"
     }
    ]
   },
@@ -326,7 +362,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -353,17 +389,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:44da8ac3b3d0f48e",
+   "bom-ref": "cert:a08fb6fd8435799b",
    "name": "CN=udm.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=udm.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:47Z",
-     "notValidAfter": "2027-12-12T20:33:47Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:22Z",
+     "notValidAfter": "2027-12-12T21:48:22Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -375,7 +411,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "44da8ac3b3d0f48ea613b0a53c536f1f91a188e2c733ca364cbcec62683cfacb"
+     "value": "a08fb6fd8435799ba8540440426c413faaa5393b4cfc42fb7142d8f1ae4d9bf6"
     }
    ]
   },
@@ -394,7 +430,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -421,17 +457,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:0fdecb75234b7ad7",
+   "bom-ref": "cert:3f57ccde7877eeb8",
    "name": "CN=pcf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=pcf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:48Z",
-     "notValidAfter": "2027-12-12T20:33:48Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:22Z",
+     "notValidAfter": "2027-12-12T21:48:22Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -443,7 +479,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "0fdecb75234b7ad79e6006c42e190174132888cf12cd695db4ea9936a2fcfbbb"
+     "value": "3f57ccde7877eeb8077e3602eec4f2cabbd0b4194a60cf75d507538c3d6ad2b5"
     }
    ]
   },
@@ -462,7 +498,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -489,17 +525,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:80cf5d20c0a9ca64",
+   "bom-ref": "cert:6c7fef855463daef",
    "name": "CN=nssf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=nssf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:48Z",
-     "notValidAfter": "2027-12-12T20:33:48Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:23Z",
+     "notValidAfter": "2027-12-12T21:48:23Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -511,7 +547,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "80cf5d20c0a9ca647230ed606f7f0bfc1840865c10b979b064bd4d42b1a905ef"
+     "value": "6c7fef855463daef52b4d1f6d37173e3882f0a0c7f4d490d364c799edba03985"
     }
    ]
   },
@@ -530,7 +566,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -557,17 +593,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:34110fe3120c9c90",
+   "bom-ref": "cert:5c146f6c8c035587",
    "name": "CN=bsf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=bsf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:48Z",
-     "notValidAfter": "2027-12-12T20:33:48Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:23Z",
+     "notValidAfter": "2027-12-12T21:48:23Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -579,7 +615,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "34110fe3120c9c90170bfed2df3ec62e299a49c8136865ce8cfbdb19d1a8ccd9"
+     "value": "5c146f6c8c0355878fb16fb64127a4c857892984e2f1e20774e319b6a1b73e2e"
     }
    ]
   },
@@ -598,7 +634,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -625,17 +661,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:0e1e1b36a4d2c370",
+   "bom-ref": "cert:30b4cdac9f2f6cd6",
    "name": "CN=udr.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=udr.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:48Z",
-     "notValidAfter": "2027-12-12T20:33:48Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:23Z",
+     "notValidAfter": "2027-12-12T21:48:23Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -647,7 +683,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "0e1e1b36a4d2c370c6dfc373804ee8382e381b4b79f733c4cbb5e08ce672ff2d"
+     "value": "30b4cdac9f2f6cd6cf778eb4d8c1b0084f6528511b77b16a5f3252c2020f2c09"
     }
    ]
   },
@@ -666,7 +702,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -693,17 +729,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:e67ac0c4a865f8dd",
+   "bom-ref": "cert:a2a21e6e88df87a8",
    "name": "CN=amf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=amf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:49Z",
-     "notValidAfter": "2027-12-12T20:33:49Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:23Z",
+     "notValidAfter": "2027-12-12T21:48:23Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -715,7 +751,7 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "e67ac0c4a865f8dddb62306c2a2556c4ad0d8eae4ad1d3026a62e1e69c1695ef"
+     "value": "a2a21e6e88df87a8243fd7b23d48e62168e0814e5a519d3f7ce82e7b517b0352"
     }
    ]
   },
@@ -734,7 +770,7 @@
        "algorithms": [
         "alg:X25519",
         "alg:AES-256-GCM",
-        "alg:ecdsa-with-SHA256"
+        "alg:ECDSA-P256"
        ]
       }
      ]
@@ -761,17 +797,17 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "cert:d7128b05f3e938b3",
+   "bom-ref": "cert:5e6d7eaabfc8f91a",
    "name": "CN=smf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
    "cryptoProperties": {
     "assetType": "certificate",
     "certificateProperties": {
      "subjectName": "CN=smf.5gc.mnc001.mcc001.3gppnetwork.org,O=RAKSHA-NET Lab",
      "issuerName": "CN=RAKSHA 5GC Issuing CA,O=RAKSHA-NET Lab",
-     "notValidBefore": "2026-12-12T20:33:49Z",
-     "notValidAfter": "2027-12-12T20:33:49Z",
-     "signatureAlgorithmRef": "alg:ecdsa-with-SHA256",
-     "subjectPublicKeyRef": "alg:id-ecPublicKey",
+     "notValidBefore": "2026-12-12T21:48:23Z",
+     "notValidAfter": "2027-12-12T21:48:23Z",
+     "signatureAlgorithmRef": "alg:ECDSA-P256",
+     "subjectPublicKeyRef": "alg:secp256r1",
      "certificateFormat": "X.509",
      "certificateExtension": "basicConstraints,keyUsage,extendedKeyUsage,subjectAltName,subjectKeyIdentifier,authorityKeyIdentifier,cRLDistributionPoints"
     }
@@ -783,26 +819,25 @@
     },
     {
      "name": "raksha:sha256",
-     "value": "d7128b05f3e938b3b10d9a05f5061dbeb3f0779667fe5b4c80db9be5aafc8123"
+     "value": "5e6d7eaabfc8f91a9762d40cbbf33fd082ded82fd737056f1fb601a251a4b4ac"
     }
    ]
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "alg:ML-DSA-65",
-   "name": "ML-DSA-65",
+   "bom-ref": "alg:SHA-384",
+   "name": "SHA-384",
    "cryptoProperties": {
     "assetType": "algorithm",
     "algorithmProperties": {
-     "primitive": "signature",
+     "primitive": "hash",
      "cryptoFunctions": [
-      "sign",
-      "verify"
+      "digest"
      ],
-     "nistQuantumSecurityLevel": 3,
+     "nistQuantumSecurityLevel": 2,
      "classicalSecurityLevel": 192
     },
-    "oid": "2.16.840.1.101.3.4.3.18"
+    "oid": "2.16.840.1.101.3.4.2.2"
    },
    "properties": [
     {
@@ -818,15 +853,15 @@
    "cryptoProperties": {
     "assetType": "protocol",
     "protocolProperties": {
-     "type": "ikev2",
+     "type": "ike",
      "version": "2",
      "cipherSuites": [
       {
        "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
        "algorithms": [
         "alg:AES-256-GCM",
-        "alg:X25519",
-        "alg:ML-DSA-65"
+        "alg:SHA-384",
+        "alg:X25519"
        ]
       }
      ]
@@ -839,7 +874,11 @@
     },
     {
      "name": "raksha:esp",
-     "value": "AES_GCM_16-256 transport"
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
     }
    ]
   },
@@ -850,15 +889,15 @@
    "cryptoProperties": {
     "assetType": "protocol",
     "protocolProperties": {
-     "type": "ikev2",
+     "type": "ike",
      "version": "2",
      "cipherSuites": [
       {
        "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
        "algorithms": [
         "alg:AES-256-GCM",
-        "alg:X25519",
-        "alg:ML-DSA-65"
+        "alg:SHA-384",
+        "alg:X25519"
        ]
       }
      ]
@@ -871,7 +910,11 @@
     },
     {
      "name": "raksha:esp",
-     "value": "AES_GCM_16-256 transport"
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
     }
    ]
   },
@@ -882,15 +925,15 @@
    "cryptoProperties": {
     "assetType": "protocol",
     "protocolProperties": {
-     "type": "ikev2",
+     "type": "ike",
      "version": "2",
      "cipherSuites": [
       {
        "name": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
        "algorithms": [
         "alg:AES-256-GCM",
-        "alg:X25519",
-        "alg:ML-DSA-65"
+        "alg:SHA-384",
+        "alg:X25519"
        ]
       }
      ]
@@ -903,7 +946,11 @@
     },
     {
      "name": "raksha:esp",
-     "value": "AES_GCM_16-256 transport"
+     "value": "AES_GCM_16-256"
+    },
+    {
+     "name": "raksha:mode",
+     "value": "transport"
     }
    ]
   },
@@ -976,30 +1023,6 @@
   },
   {
    "type": "cryptographic-asset",
-   "bom-ref": "alg:secp256r1",
-   "name": "secp256r1",
-   "cryptoProperties": {
-    "assetType": "algorithm",
-    "algorithmProperties": {
-     "primitive": "key-agree",
-     "cryptoFunctions": [
-      "keygen",
-      "keyderive"
-     ],
-     "nistQuantumSecurityLevel": 0,
-     "classicalSecurityLevel": 128
-    },
-    "oid": "1.2.840.10045.3.1.7"
-   },
-   "properties": [
-    {
-     "name": "raksha:quantum-vulnerable",
-     "value": "true"
-    }
-   ]
-  },
-  {
-   "type": "cryptographic-asset",
    "bom-ref": "key:hnet:2",
    "name": "UDM home-network key 2 (ECIES-Profile-B)",
    "cryptoProperties": {
@@ -1028,7 +1051,7 @@
     "algorithmProperties": {
      "primitive": "other",
      "cryptoFunctions": [
-      "none"
+      "other"
      ],
      "nistQuantumSecurityLevel": 0
     }
@@ -1075,13 +1098,67 @@
    ]
   },
   {
+   "type": "application",
+   "bom-ref": "nf:upf",
+   "name": "open5gs-upfd"
+  },
+  {
    "type": "library",
-   "bom-ref": "lib:liboqs.so.0.15.0",
-   "name": "liboqs.so.0.15.0",
+   "bom-ref": "lib:libcrypto.so.3",
+   "name": "libcrypto.so.3",
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/sessions/awesome-confident-allen1f9221/_oqs/lib/liboqs.so.0.15.0"
+     "value": "/usr/lib/x86_64-linux-gnu/libcrypto.so.3"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libgcrypt.so.20.4.3",
+   "name": "libgcrypt.so.20.4.3",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.4.3"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libgnutls.so.30.37.1",
+   "name": "libgnutls.so.30.37.1",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:libnettle.so.8.8",
+   "name": "libnettle.so.8.8",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:nrf",
+   "name": "open5gs-nrfd"
+  },
+  {
+   "type": "library",
+   "bom-ref": "lib:liboqs.so.0.16.0",
+   "name": "liboqs.so.0.16.0",
+   "properties": [
+    {
+     "name": "raksha:path",
+     "value": "/home/rahul/_oqs/lib/liboqs.so.0.16.0"
     }
    ]
   },
@@ -1092,18 +1169,7 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/sessions/awesome-confident-allen1f9221/curl35/lib/libcurl.so.4.8.0"
-    }
-   ]
-  },
-  {
-   "type": "library",
-   "bom-ref": "lib:libcrypto.so.3",
-   "name": "libcrypto.so.3",
-   "properties": [
-    {
-     "name": "raksha:path",
-     "value": "/sessions/awesome-confident-allen1f9221/ossl35/lib/libcrypto.so.3"
+     "value": "/home/rahul/curl35/lib/libcurl.so.4.8.0"
     }
    ]
   },
@@ -1114,109 +1180,127 @@
    "properties": [
     {
      "name": "raksha:path",
-     "value": "/sessions/awesome-confident-allen1f9221/ossl35/lib/libssl.so.3"
+     "value": "/home/rahul/ossl35/lib/libssl.so.3"
     }
    ]
   },
   {
-   "type": "library",
-   "bom-ref": "lib:libgnutls.so.30.31.0",
-   "name": "libgnutls.so.30.31.0",
-   "properties": [
-    {
-     "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0"
-    }
-   ]
+   "type": "application",
+   "bom-ref": "nf:udr",
+   "name": "open5gs-udrd"
   },
   {
-   "type": "library",
-   "bom-ref": "lib:libnettle.so.8.4",
-   "name": "libnettle.so.8.4",
-   "properties": [
-    {
-     "name": "raksha:path",
-     "value": "/usr/lib/x86_64-linux-gnu/libnettle.so.8.4"
-    }
-   ]
+   "type": "application",
+   "bom-ref": "nf:udm",
+   "name": "open5gs-udmd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:ausf",
+   "name": "open5gs-ausfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:pcf",
+   "name": "open5gs-pcfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:nssf",
+   "name": "open5gs-nssfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:bsf",
+   "name": "open5gs-bsfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:smf",
+   "name": "open5gs-smfd"
+  },
+  {
+   "type": "application",
+   "bom-ref": "nf:amf",
+   "name": "open5gs-amfd"
   }
  ],
  "dependencies": [
   {
-   "ref": "cert:02011a8877fbd7ef",
+   "ref": "cert:30b4cdac9f2f6cd6",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:0e1e1b36a4d2c370",
+   "ref": "cert:317035f75190307c",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:0fdecb75234b7ad7",
+   "ref": "cert:3f57ccde7877eeb8",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:34110fe3120c9c90",
+   "ref": "cert:5c146f6c8c035587",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:44da8ac3b3d0f48e",
+   "ref": "cert:5e6d7eaabfc8f91a",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:45b3ae86edf25834",
+   "ref": "cert:6c7fef855463daef",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:669901a0a630cbc2",
+   "ref": "cert:909932a2424901bb",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp384r1"
    ]
   },
   {
-   "ref": "cert:80cf5d20c0a9ca64",
+   "ref": "cert:a08fb6fd8435799b",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:b0bd8814c962dfc4",
+   "ref": "cert:a2a21e6e88df87a8",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:d7128b05f3e938b3",
+   "ref": "cert:e6a217949ea4fb23",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
-   "ref": "cert:e67ac0c4a865f8dd",
+   "ref": "cert:f497db6811a4c729",
    "dependsOn": [
-    "alg:ecdsa-with-SHA256",
-    "alg:id-ecPublicKey"
+    "alg:ECDSA-P256",
+    "alg:secp256r1"
    ]
   },
   {
@@ -1236,9 +1320,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1247,9 +1331,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1258,9 +1342,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1269,9 +1353,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1280,9 +1364,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1291,9 +1375,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1302,9 +1386,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1313,9 +1397,9 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
@@ -1324,24 +1408,26 @@
    "dependsOn": [
     "lib:libcrypto.so.3",
     "lib:libcurl.so.4.8.0",
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4",
-    "lib:liboqs.so.0.15.0",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8",
+    "lib:liboqs.so.0.16.0",
     "lib:libssl.so.3"
    ]
   },
   {
    "ref": "nf:upf",
    "dependsOn": [
-    "lib:libgnutls.so.30.31.0",
-    "lib:libnettle.so.8.4"
+    "lib:libcrypto.so.3",
+    "lib:libgcrypt.so.20.4.3",
+    "lib:libgnutls.so.30.37.1",
+    "lib:libnettle.so.8.8"
    ]
   },
   {
    "ref": "proto:ikev2:n2",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:ML-DSA-65",
+    "alg:SHA-384",
     "alg:X25519"
    ]
   },
@@ -1349,7 +1435,7 @@
    "ref": "proto:ikev2:n3",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:ML-DSA-65",
+    "alg:SHA-384",
     "alg:X25519"
    ]
   },
@@ -1357,7 +1443,7 @@
    "ref": "proto:ikev2:n4",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:ML-DSA-65",
+    "alg:SHA-384",
     "alg:X25519"
    ]
   },
@@ -1365,72 +1451,72 @@
    "ref": "proto:sbi:amf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:ausf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:bsf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:nrf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:nssf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:pcf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:smf",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:udm",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {
    "ref": "proto:sbi:udr",
    "dependsOn": [
     "alg:AES-256-GCM",
-    "alg:X25519",
-    "alg:ecdsa-with-SHA256"
+    "alg:ECDSA-P256",
+    "alg:X25519"
    ]
   },
   {

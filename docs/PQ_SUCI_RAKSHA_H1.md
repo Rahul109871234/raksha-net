@@ -47,7 +47,7 @@ Design choices:
 | UE SUCI as logged by the AMF, de-concealed by the Python reference | MSIN `0000000001` recovered | same, `suci.python_deconceal_of_ue_suci` |
 | Python-concealed SUCI → live UDM `generate-auth-data` over ML-DSA mTLS | HTTP 200 | same, `suci.python_to_udm_http_status` |
 | Tamper anywhere (E, C, CT, MAC), wrong HN keys, only one of the two secrets right, valid-MAC non-digit MSIN | Rejected | `tests/test_pq_suci.py` |
-| Clean-room build (fresh upstream trees plus patches) | pq-suci passes 19/19 checks | `results/validation/clean_room/` |
+| Clean-room build (13 Dec fresh upstream trees plus patches) | pq-suci passed 19/19 checks (superseded by 23 Dec full suite in `results/RESULTS.md`) | `scripts/verify_full_call_flow.sh` |
 | MSIN visible in the SUCI | No | `checks.suci_scheme_12_on_air` |
 
 ## Code

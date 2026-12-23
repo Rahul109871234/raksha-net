@@ -8,29 +8,30 @@
     "open5gs": "patched"
   },
   "timeline_ms": {
-    "ipsec_up": 945.1,
-    "core_started": 6364.9,
-    "core_ready": 8169.0,
-    "ng_setup": 8276.6,
-    "pdu_session": 10987.9,
-    "ping_done": 14809.1
+    "ipsec_up": 1310.6,
+    "core_started": 7348.5,
+    "core_ready": 7349.1,
+    "ng_setup": 7464.4,
+    "pdu_session": 9477.6,
+    "ping_done": 13303.5
   },
+  "step_errors": {},
   "ipsec": {
     "n2": {
       "established": true,
-      "setup_ms": 35.7,
+      "setup_ms": 65.6,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n3": {
       "established": true,
-      "setup_ms": 33.5,
+      "setup_ms": 118.7,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     },
     "n4": {
       "established": true,
-      "setup_ms": 30.4,
+      "setup_ms": 22.7,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
       "esp": "AES_GCM_16-256"
     }
@@ -51,19 +52,21 @@
     "libcurl.so.4.8.0",
     "libssl.so.3"
   ],
+  "ran_backend": "ueransim",
+  "gnb_binary": "/home/rahul/ueransim-pq/nr-gnb",
   "ue": {
     "registered": true,
     "pdu_session": true,
     "tun": "uesimtun0",
     "ue_ip": "10.45.0.2",
-    "registration_ms": 1371.0,
-    "pdu_session_ms": 1214.0
+    "registration_ms": 1145.0,
+    "pdu_session_ms": 809.0
   },
   "user_plane_ping": {
     "target": "10.45.0.1",
     "sent": 20,
     "received": 20,
-    "rtt_avg_ms": 2.003
+    "rtt_avg_ms": 1.703
   },
   "suci": {
     "seen_in_amf_log": true,
@@ -74,6 +77,7 @@
   "discover": {
     "profile": "pq-native",
     "quantum_readiness_score": 0.0,
+    "pq_coverage_pct": 92.3,
     "counts": {
       "present-day": 1,
       "HNDL": 0,
@@ -82,27 +86,35 @@
       "residual": 12
     },
     "assets": {
-      "algorithm": 10,
+      "algorithm": 11,
       "certificate": 11,
       "protocol": 13,
       "related-crypto-material": 2
     },
-    "libraries": 6
+    "libraries": 7
   },
   "fail_closed": {
     "trigger": "swanctl --terminate --ike n3 (gNB side)",
-    "strongswan_n3_policies_left": 2,
-    "block_policies_present": 4,
+    "n3_sa_left": 0,
     "ping_sent": 10,
     "ping_received": 0,
-    "new_cleartext_gtpu_on_n3": 0
+    "gnb_alive_after_block": true,
+    "gnb_aborted_on_eperm": false,
+    "gnb_logged_drops": true,
+    "ue_ping_after_sa_restore": 5,
+    "probe_sa_down_eperm": 10,
+    "xfrm_out_policy_blocks_delta": 10,
+    "probe_sa_restored_eperm": 0,
+    "probe_sa_restored_esp_on_wire": 20,
+    "sa_reinitiated": true,
+    "cleartext_gtpu_during_test": 0
   },
   "wire": {
     "sbi": {
-      "tcp_flows": 46,
-      "tls_flows": 18,
+      "tcp_flows": 81,
+      "tls_flows": 25,
       "selected_groups": {
-        "X25519MLKEM768": 18
+        "X25519MLKEM768": 25
       },
       "cleartext_http2_flows": 0,
       "client_server_pairs": [
@@ -144,10 +156,10 @@
       ]
     },
     "sbi_wan": {
-      "tcp_flows": 18,
-      "tls_flows": 10,
+      "tcp_flows": 28,
+      "tls_flows": 12,
       "selected_groups": {
-        "X25519MLKEM768": 10
+        "X25519MLKEM768": 12
       },
       "cleartext_http2_flows": 0,
       "client_server_pairs": [
@@ -184,22 +196,22 @@
       ]
     },
     "n2": {
-      "esp_packets": 31,
+      "esp_packets": 33,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 37,
+      "ike_packets": 35,
       "other_packets": 0
     },
     "n3": {
-      "esp_packets": 40,
+      "esp_packets": 70,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 37,
+      "ike_packets": 83,
       "other_packets": 0
     },
     "n4": {
-      "esp_packets": 17,
+      "esp_packets": 16,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 33,
-      "other_packets": 1
+      "ike_packets": 29,
+      "other_packets": 0
     }
   },
   "checks": {
@@ -219,7 +231,9 @@
     "n4_esp_only": true,
     "n4_sa_established": true,
     "fail_closed_no_delivery_no_leak": true,
-    "discover_cbom_generated": true
+    "ran_survives_sa_loss_and_recovers": true,
+    "discover_cbom_generated": true,
+    "no_step_errors": true
   },
   "pass": true
 }

@@ -10,6 +10,7 @@ import os
 import signal
 import socket
 import struct
+import sys
 import time
 from pathlib import Path
 
@@ -24,6 +25,9 @@ class NsCapture:
             self._child(netns, iface)
 
     def _child(self, netns, iface):
+        fd = None
+        s = None
+        f = None
         try:
             fd = os.open(f"/run/netns/{netns}", os.O_RDONLY)
             os.setns(fd, os.CLONE_NEWNET)
@@ -45,8 +49,20 @@ class NsCapture:
                 ts = time.time()
                 f.write(struct.pack("<IIII", int(ts), int((ts % 1) * 1e6), len(pkt), len(pkt)) + pkt)
                 f.flush()  # analyzers may read the pcap while capture is still running
-            f.close()
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write(f"NsCapture({netns}, {iface}) failed: {e}\n")
         finally:
+            for h in (f, s):
+                if h is not None:
+                    try:
+                        h.close()
+                    except OSError:
+                        pass
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
             os._exit(0)
 
     def stop(self):
@@ -71,7 +87,10 @@ def _ip(pkt):
         return None
     ip = pkt[14:]
     ihl = (ip[0] & 15) * 4
-    return ip[9], ip[ihl:struct.unpack(">H", ip[2:4])[0]], socket.inet_ntoa(ip[12:16]), socket.inet_ntoa(ip[16:20])
+    tot_len = min(struct.unpack(">H", ip[2:4])[0], len(ip))
+    if ihl < 20 or tot_len < ihl:
+        return None
+    return ip[9], ip[ihl:tot_len], socket.inet_ntoa(ip[12:16]), socket.inet_ntoa(ip[16:20])
 
 
 def link_summary(pcap: Path, proto: int, port: int) -> dict:
@@ -93,17 +112,56 @@ def link_summary(pcap: Path, proto: int, port: int) -> dict:
     return {"esp_packets": esp, "cleartext_protocol_packets": clear, "ike_packets": ike, "other_packets": other}
 
 
+_TLS_GROUP_IDS = {0x11EC: "X25519MLKEM768", 0x001D: "X25519", 0x0017: "secp256r1", 0x0201: "MLKEM768"}
+
+
+def _parse_server_group(s2c: bytes) -> dict:
+    """Minimal pure-byte ServerHello key_share (0x0033) fallback when tls_link cannot import."""
+    if len(s2c) < 44 or s2c[0] != 0x16 or s2c[5] != 0x02:
+        return {"selected_group": None}
+    n = struct.unpack(">H", s2c[3:5])[0]
+    body = s2c[9:5 + n] if len(s2c) >= 5 + n else b""
+    i = 34
+    if i >= len(body):
+        return {"selected_group": None}
+    i += 1 + body[i] + 3
+    if i + 2 > len(body):
+        return {"selected_group": None}
+    end = min(i + 2 + struct.unpack(">H", body[i:i + 2])[0], len(body))
+    i += 2
+    while i + 4 <= end:
+        t, ln = struct.unpack(">HH", body[i:i + 4])
+        if t == 0x0033 and ln >= 4 and i + 4 + 4 <= end:
+            g = struct.unpack(">H", body[i + 4:i + 6])[0]
+            return {"selected_group": _TLS_GROUP_IDS.get(g, hex(g))}
+        i += 4 + ln
+    return {"selected_group": None}
+
+
+def _get_parse_hello():
+    try:
+        from migration.tls_link import parse_hello
+        return parse_hello
+    except (ImportError, RuntimeError):
+        return lambda _c2s, s2c: _parse_server_group(s2c)
+
+
 def sbi_summary(pcap: Path, port: int = 7777) -> dict:
     """Reassemble TCP/7777 flows on the core loopback; report TLS groups and any cleartext HTTP/2."""
-    from migration.tls_link import parse_hello
+    parse_hello = _get_parse_hello()
     flows: dict = {}
     for p in packets(pcap):
         r = _ip(p)
         if not r or r[0] != TCP:
             continue
         _, tcp, src, dst = r
+        if len(tcp) < 20:
+            continue
         sp, dp, seq = struct.unpack(">HHI", tcp[:8])
-        payload = tcp[(tcp[12] >> 4) * 4:]
+        doff = (tcp[12] >> 4) * 4
+        if doff < 20 or doff > len(tcp):
+            continue
+        payload = tcp[doff:]
         if not payload or port not in (sp, dp):
             continue
         to_srv = dp == port

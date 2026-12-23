@@ -65,13 +65,14 @@ def decrypt_message(
 class SecurityEngine:
     """Manages active PQC/hybrid cryptographic state, LEACH master rotation, and anti-replay sessions."""
 
-    def __init__(self, rekey_interval_s: float = 0.0, allow_classical: bool = False):
+    def __init__(self, rekey_interval_s: float = 0.0, allow_classical: bool = False, log_to_file: bool = True):
         self.state = SecState.NORMAL
         self.events: List[SecurityEvent] = []
         self.isolated: List[str] = []
         self._rekeyed_vias: set[str] = set()
         self.rekey_interval_s = rekey_interval_s
         self.allow_classical = allow_classical
+        self.log_to_file = log_to_file
         self._last_rekey_wall: float = time.time()
         self._last_rekey_t_ms: int = 0
         self._session_id: str = str(uuid.uuid4())[:8]
@@ -83,8 +84,11 @@ class SecurityEngine:
         self.session_master: str = "GW"
         self._leach_round: int = 0
         self.candidate_masters: List[str] = ["GW", "LEO1", "LEO2"]
-        _RUNS_DIR.mkdir(exist_ok=True)
-        self._events_path = _RUNS_DIR / "events.jsonl"
+        if self.log_to_file:
+            _RUNS_DIR.mkdir(exist_ok=True)
+            self._events_path = _RUNS_DIR / "events.jsonl"
+        else:
+            self._events_path = None
 
     def _log(
         self, t_ms: int, state: SecState, detail: str, rekey_ms: float = 0.0
@@ -101,6 +105,8 @@ class SecurityEngine:
             bw_mbps=round(self._last_bw, 2),
         )
         self.events.append(e)
+        if self._events_path is None:
+            return e
         try:
             with self._events_path.open("a") as f:
                 f.write(

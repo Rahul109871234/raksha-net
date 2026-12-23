@@ -1,0 +1,833 @@
+From 0006000600060006000600060006000600060006 Mon Sep 17 00:00:00 2001
+From: "G. Rahul Reddy" <rahul@example.invalid>
+Date: Wed, 16 Dec 2026 23:55:00 +0530
+Subject: [PATCH 6/6] sbi: NF-native ML-DSA-65 OAuth2 token enforcement and
+ client injection
+
+Implements 3GPP TS 29.510 / TS 33.501 / RFC 8705 OAuth 2.0 Bearer token
+verification directly inside Open5GS lib/sbi (`nghttp2-server.c` +
+`raksha-oauth.c`), eliminating proxy-bypass risk on HTTP/2 SBI servers:
+- Validates compact JWS signatures using OpenSSL 3.5 Pure ML-DSA-65
+  (`EVP_DigestVerify` with `md=NULL`) against `default.oauth2.issuer_cert`,
+  rejecting algorithm confusion (`none`, `ES256`, wrong key type).
+- Enforces `exp`/`iat` (with configurable `leeway_s`), `aud` ==
+  `default.oauth2.nf_type`, canonical SBI path normalization (rejecting
+  `..`, `//`, `\`, `%2e`, `%2f`, `%5c` with HTTP 400), whitespace-exact
+  service scope checks (HTTP 403 `insufficient_scope`), and RFC 8705
+  mTLS certificate thumbprint binding (`cnf.x5t#S256` vs peer cert SHA-256).
+- Fails closed at server startup if `oauth2.require` is set without HTTPS +
+  `verify_client`, `issuer_cert`, or `nf_type`.
+- Adds optional client-side `default.oauth2.tokens` (`service-prefix -> file`)
+  so Open5GS NFs attach least-privilege Bearer tokens to matching targets.
+---
+ lib/sbi/client.c         |  19 ++
+ lib/sbi/context.c        |  46 ++++
+ lib/sbi/context.h        |  16 ++
+ lib/sbi/meson.build      |   1 +
+ lib/sbi/nghttp2-server.c |  71 +++++++
+ lib/sbi/raksha-oauth.c   | 446 +++++++++++++++++++++++++++++++++++++++
+ lib/sbi/server.h         |  10 +
+ 7 files changed, 609 insertions(+)
+ create mode 100644 lib/sbi/raksha-oauth.c
+
+diff --git a/lib/sbi/client.c b/lib/sbi/client.c
+index 8e1b4c2..e44d2a1 100644
+--- a/lib/sbi/client.c
++++ b/lib/sbi/client.c
+@@ -585,6 +585,26 @@ static connection_t *connection_add(
+         }
+     }
+ 
++    if (ogs_sbi_self()->oauth2.num_of_tokens > 0 && request->h.uri) {
++        bool has_auth = false;
++        ogs_hash_index_t *ahi = NULL;
++        for (ahi = ogs_hash_first(request->http.headers); ahi;
++             ahi = ogs_hash_next(ahi)) {
++            if (!ogs_strcasecmp(ogs_hash_this_key(ahi), "authorization")) {
++                has_auth = true;
++                break;
++            }
++        }
++        if (!has_auth) {
++            char auth_hdr[16448];
++            if (ogs_raksha_oauth_client_header(
++                        request->h.uri, auth_hdr, sizeof(auth_hdr)) == OGS_OK) {
++                conn->header_list = curl_slist_append(
++                        conn->header_list, auth_hdr);
++            }
++        }
++    }
++
+     curl_easy_setopt(conn->easy, CURLOPT_HTTPHEADER, conn->header_list);
+ 
+ #if 1 /* Use HTTP2 */
+diff --git a/lib/sbi/context.c b/lib/sbi/context.c
+index 3b6992e..92c8f11 100644
+--- a/lib/sbi/context.c
++++ b/lib/sbi/context.c
+@@ -439,6 +439,53 @@ int ogs_sbi_context_parse_config(
+                                     }
+                                 }
+                             }
++                        } else if (!strcmp(default_key, "oauth2")) {
++                            ogs_yaml_iter_t oa_iter;
++                            ogs_yaml_iter_recurse(&default_iter, &oa_iter);
++                            while (ogs_yaml_iter_next(&oa_iter)) {
++                                const char *ok = ogs_yaml_iter_key(&oa_iter);
++                                ogs_assert(ok);
++                                if (!strcmp(ok, "require")) {
++                                    self.oauth2.require =
++                                        ogs_yaml_iter_bool(&oa_iter);
++                                } else if (!strcmp(ok, "issuer_cert")) {
++                                    self.oauth2.issuer_cert =
++                                        ogs_yaml_iter_value(&oa_iter);
++                                } else if (!strcmp(ok, "nf_type")) {
++                                    self.oauth2.nf_type =
++                                        ogs_yaml_iter_value(&oa_iter);
++                                } else if (!strcmp(ok, "leeway_s")) {
++                                    const char *lv = ogs_yaml_iter_value(&oa_iter);
++                                    if (lv && *lv) {
++                                        self.oauth2.leeway_s = atoi(lv);
++                                        self.oauth2.has_leeway = true;
++                                    }
++                                } else if (!strcmp(ok, "tokens")) {
++                                    ogs_yaml_iter_t tk_iter;
++                                    ogs_yaml_iter_recurse(&oa_iter, &tk_iter);
++                                    if (ogs_yaml_iter_type(&tk_iter) ==
++                                            YAML_MAPPING_NODE) {
++                                        while (ogs_yaml_iter_next(&tk_iter)) {
++                                            const char *pfx =
++                                                ogs_yaml_iter_key(&tk_iter);
++                                            const char *tf =
++                                                ogs_yaml_iter_value(&tk_iter);
++                                            if (pfx && *pfx && tf && *tf &&
++                                                self.oauth2.num_of_tokens <
++                                                    OGS_SBI_MAX_OAUTH2_TOKENS) {
++                                                int idx_t =
++                                                    self.oauth2.num_of_tokens++;
++                                                self.oauth2.tokens[idx_t].prefix =
++                                                    pfx;
++                                                self.oauth2.tokens[idx_t].token_file =
++                                                    tf;
++                                            }
++                                        }
++                                    }
++                                } else {
++                                    ogs_warn("unknown oauth2 key `%s`", ok);
++                                }
++                            }
+                         }
+                     }
+                 }
+diff --git a/lib/sbi/context.h b/lib/sbi/context.h
+index 4f1c930..61b02c1 100644
+--- a/lib/sbi/context.h
++++ b/lib/sbi/context.h
+@@ -109,6 +109,22 @@ typedef struct ogs_sbi_context_s {
+     int num_of_extra_allowed_nf_type;
+ #define OGS_SBI_MAX_EXTRA_ALLOWED_NF_TYPE 8
+     OpenAPI_nf_type_e extra_allowed_nf_type[OGS_SBI_MAX_EXTRA_ALLOWED_NF_TYPE];
++
++    /* Native OAuth 2.0 (TS 29.510 / RFC 8705 / ML-DSA-65) policy & tokens */
++    struct {
++        bool require;
++        const char *issuer_cert;
++        const char *nf_type;
++        bool has_leeway;
++        int leeway_s;
++
++        int num_of_tokens;
++#define OGS_SBI_MAX_OAUTH2_TOKENS 16
++        struct {
++            const char *prefix;
++            const char *token_file;
++        } tokens[OGS_SBI_MAX_OAUTH2_TOKENS];
++    } oauth2;
+ 
+     ogs_list_t server_list;
+     ogs_list_t client_list;
+diff --git a/lib/sbi/meson.build b/lib/sbi/meson.build
+index 7df9ec9..c5f801a 100644
+--- a/lib/sbi/meson.build
++++ b/lib/sbi/meson.build
+@@ -42,6 +42,7 @@ libsbi_sources = files('''
+     path.c
+     nf-sm.c
+     raksha-suci.c
++    raksha-oauth.c
+ '''.split())
+ 
+ libsbi_inc = include_directories('.')
+diff --git a/lib/sbi/nghttp2-server.c b/lib/sbi/nghttp2-server.c
+index 9920d31..c081a24 100644
+--- a/lib/sbi/nghttp2-server.c
++++ b/lib/sbi/nghttp2-server.c
+@@ -139,6 +139,7 @@ static void server_init(int num_of_session_pool, int num_of_stream_pool)
+ static void server_final(void)
+ {
+     ogs_pool_final(&stream_pool);
++    ogs_raksha_oauth_final();
+     ogs_pool_final(&session_pool);
+ }
+ 
+@@ -380,6 +381,17 @@ static int server_start(ogs_sbi_server_t *server,
+     addr = server->node.addr;
+     ogs_assert(addr);
+ 
++    if (ogs_sbi_self()->oauth2.require) {
++        if (server->scheme != OpenAPI_uri_scheme_https ||
++            !server->verify_client) {
++            ogs_error("default.oauth2.require requires HTTPS with verify_client");
++            return OGS_ERROR;
++        }
++        if (ogs_raksha_oauth_init() != OGS_OK) {
++            return OGS_ERROR;
++        }
++    }
++
+     /* Create SSL CTX */
+     if (server->scheme == OpenAPI_uri_scheme_https) {
+ 
+@@ -781,6 +793,44 @@ static bool server_send_response(
+     return rc;
+ }
+ 
++static bool server_send_oauth_error(
++        ogs_sbi_stream_t *stream, int status, const char *www_auth)
++{
++    ogs_sbi_session_t *sbi_sess = NULL;
++    nghttp2_nv nva[4];
++    size_t nvlen = 0;
++    int rv;
++    char datebuf[DATE_STRLEN];
++    char srv_version[128];
++
++    ogs_assert(stream);
++    sbi_sess = stream->session;
++    ogs_assert(sbi_sess);
++    ogs_assert(sbi_sess->session);
++
++    if (status <= 0 || status >= 600 || strlen(status_string[status]) != 3)
++        status = OGS_SBI_HTTP_STATUS_UNAUTHORIZED;
++
++    add_header(&nva[nvlen++], ":status", status_string[status]);
++    ogs_snprintf(srv_version, sizeof(srv_version),
++            "Open5GS %s", ogs_app()->version ? ogs_app()->version : "TEST");
++    add_header(&nva[nvlen++], "server", srv_version);
++    add_header(&nva[nvlen++], "date", get_date_string(datebuf));
++    if (www_auth)
++        add_header(&nva[nvlen++], "www-authenticate", www_auth);
++
++    rv = nghttp2_submit_response(sbi_sess->session,
++            stream->stream_id, nva, nvlen, NULL);
++    if (rv != OGS_OK) {
++        ogs_error("nghttp2_submit_response(oauth2) failed (%d:%s)",
++                rv, nghttp2_strerror(rv));
++        nghttp2_submit_rst_stream(
++                sbi_sess->session, NGHTTP2_FLAG_NONE, stream->stream_id, rv);
++        return false;
++    }
++    return session_send(sbi_sess) == OGS_OK;
++}
++
+ static ogs_sbi_server_t *server_from_stream(ogs_sbi_stream_t *stream)
+ {
+     ogs_sbi_session_t *sbi_sess = NULL;
+@@ -1349,6 +1399,30 @@ static int on_frame_recv(nghttp2_session *session,
+                 break;
+             }
+ 
++            if (ogs_sbi_self()->oauth2.require) {
++                int oauth_status = 0;
++                char www_auth[256] = {0};
++                char detail[128] = {0};
++                const char *cause = NULL;
++
++                if (ogs_raksha_oauth_check(
++                            request, sbi_sess->ssl, &oauth_status,
++                            www_auth, sizeof(www_auth),
++                            detail, sizeof(detail), &cause) != OGS_OK) {
++                    if (oauth_status == OGS_SBI_HTTP_STATUS_BAD_REQUEST) {
++                        ogs_sbi_server_send_error(stream,
++                                OGS_SBI_HTTP_STATUS_BAD_REQUEST, NULL,
++                                "Bad Request",
++                                detail[0] ? detail : "Invalid URI path",
++                                cause ? cause : "INVALID_PATH");
++                    } else {
++                        server_send_oauth_error(stream, oauth_status,
++                                www_auth[0] ? www_auth : NULL);
++                    }
++                    return 0;
++                }
++            }
++
+             if (server->cb(request,
+                         OGS_UINT_TO_POINTER(stream->id)) != OGS_OK) {
+                 ogs_warn("server callback error");
+diff --git a/lib/sbi/raksha-oauth.c b/lib/sbi/raksha-oauth.c
+new file mode 100644
+index 0000000..a1c4d90
+--- /dev/null
++++ b/lib/sbi/raksha-oauth.c
+@@ -0,0 +1,537 @@
++/*
++ * NF-native ML-DSA-65 + RFC 8705 OAuth 2.0 Bearer verification for Open5GS SBI.
++ *
++ * Matches TS 29.510 Nnrf_AccessToken / migration/pq_oauth.py:
++ *   header: {"alg": "ML-DSA-65", "typ": "JWT", ...}
++ *   claims: {"iss", "sub", "aud", "scope", "iat", "exp", "jti", "cnf": {"x5t#S256"}}
++ */
++
++#include "ogs-sbi.h"
++#include "openapi/external/cJSON.h"
++
++#include <ctype.h>
++#include <stdio.h>
++#include <string.h>
++#include <time.h>
++
++#include <openssl/bio.h>
++#include <openssl/crypto.h>
++#include <openssl/evp.h>
++#include <openssl/pem.h>
++#include <openssl/ssl.h>
++#include <openssl/x509.h>
++
++#define RAKSHA_OAUTH_MAX_TOKEN 16384
++
++static EVP_PKEY *g_issuer_pkey = NULL;
++static const char *g_issuer_cert_path = NULL;
++
++static void format_www_auth(
++        char *out, size_t out_sz, const char *code, const char *detail)
++{
++    char safe[128];
++    size_t i, j = 0;
++
++    if (!out || out_sz == 0)
++        return;
++    if (detail) {
++        for (i = 0; detail[i] && j + 1 < sizeof(safe) && j < 120; i++) {
++            unsigned char ch = (unsigned char)detail[i];
++            if (ch >= 0x20 && ch < 0x7f && ch != '"' && ch != '\\')
++                safe[j++] = (char)ch;
++        }
++    }
++    safe[j] = '\0';
++    ogs_snprintf(out, out_sz,
++            "Bearer error=\"%s\", error_description=\"%s\"", code, safe);
++}
++
++static int b64u_val(unsigned char c)
++{
++    if (c >= 'A' && c <= 'Z') return c - 'A';
++    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
++    if (c >= '0' && c <= '9') return c - '0' + 52;
++    if (c == '-') return 62;
++    if (c == '_') return 63;
++    return -1;
++}
++
++static int b64u_decode(
++        const char *in, size_t in_len, uint8_t **out_buf, size_t *out_len)
++{
++    size_t full, rem, alloc_len, i, pos = 0;
++    uint8_t *buf = NULL;
++
++    if (!in || in_len == 0 || (in_len % 4) == 1)
++        return OGS_ERROR;
++
++    full = in_len / 4;
++    rem = in_len % 4;
++    alloc_len = full * 3 + (rem ? rem - 1 : 0);
++    buf = ogs_calloc(1, alloc_len + 1);
++    if (!buf)
++        return OGS_ERROR;
++
++    for (i = 0; i < full; i++) {
++        int v0 = b64u_val((unsigned char)in[i * 4]);
++        int v1 = b64u_val((unsigned char)in[i * 4 + 1]);
++        int v2 = b64u_val((unsigned char)in[i * 4 + 2]);
++        int v3 = b64u_val((unsigned char)in[i * 4 + 3]);
++        if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) {
++            ogs_free(buf);
++            return OGS_ERROR;
++        }
++        buf[pos++] = (uint8_t)((v0 << 2) | (v1 >> 4));
++        buf[pos++] = (uint8_t)(((v1 & 0x0f) << 4) | (v2 >> 2));
++        buf[pos++] = (uint8_t)(((v2 & 0x03) << 6) | v3);
++    }
++
++    if (rem == 2) {
++        int v0 = b64u_val((unsigned char)in[full * 4]);
++        int v1 = b64u_val((unsigned char)in[full * 4 + 1]);
++        if (v0 < 0 || v1 < 0 || (v1 & 0x0f) != 0) {
++            ogs_free(buf);
++            return OGS_ERROR;
++        }
++        buf[pos++] = (uint8_t)((v0 << 2) | (v1 >> 4));
++    } else if (rem == 3) {
++        int v0 = b64u_val((unsigned char)in[full * 4]);
++        int v1 = b64u_val((unsigned char)in[full * 4 + 1]);
++        int v2 = b64u_val((unsigned char)in[full * 4 + 2]);
++        if (v0 < 0 || v1 < 0 || v2 < 0 || (v2 & 0x03) != 0) {
++            ogs_free(buf);
++            return OGS_ERROR;
++        }
++        buf[pos++] = (uint8_t)((v0 << 2) | (v1 >> 4));
++        buf[pos++] = (uint8_t)(((v1 & 0x0f) << 4) | (v2 >> 2));
++    }
++
++    buf[pos] = '\0';
++    *out_buf = buf;
++    *out_len = pos;
++    return OGS_OK;
++}
++
++static void b64u_encode(const uint8_t *in, size_t len, char *out)
++{
++    static const char tbl[] =
++        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
++    size_t i = 0, j = 0;
++
++    while (i + 3 <= len) {
++        uint32_t v = ((uint32_t)in[i] << 16) |
++                     ((uint32_t)in[i + 1] << 8) |
++                      (uint32_t)in[i + 2];
++        out[j++] = tbl[(v >> 18) & 0x3f];
++        out[j++] = tbl[(v >> 12) & 0x3f];
++        out[j++] = tbl[(v >> 6) & 0x3f];
++        out[j++] = tbl[v & 0x3f];
++        i += 3;
++    }
++    if (i + 1 == len) {
++        uint32_t v = (uint32_t)in[i] << 4;
++        out[j++] = tbl[(v >> 6) & 0x3f];
++        out[j++] = tbl[v & 0x3f];
++    } else if (i + 2 == len) {
++        uint32_t v = ((uint32_t)in[i] << 10) | ((uint32_t)in[i + 1] << 2);
++        out[j++] = tbl[(v >> 12) & 0x3f];
++        out[j++] = tbl[(v >> 6) & 0x3f];
++        out[j++] = tbl[v & 0x3f];
++    }
++    out[j] = '\0';
++}
++
++static int range_has_ci_substr(
++        const char *begin, const char *end, const char *needle)
++{
++    size_t nlen = strlen(needle);
++    const char *p;
++    if ((size_t)(end - begin) < nlen)
++        return 0;
++    for (p = begin; p + nlen <= end; p++) {
++        if (strncasecmp(p, needle, nlen) == 0)
++            return 1;
++    }
++    return 0;
++}
++
++static int extract_service_scope(
++        const char *uri, char *scope_out, size_t scope_sz)
++{
++    const char *qmark, *path_end, *p, *seg_start, *slash;
++    size_t first_len = 0;
++
++    if (!uri || uri[0] != '/')
++        return OGS_ERROR;
++
++    /* Inspect only the URL path component before '?' or '#'. */
++    qmark = strpbrk(uri, "?#");
++    path_end = qmark ? qmark : (uri + strlen(uri));
++    if (path_end <= uri + 1)
++        return OGS_ERROR;
++
++    if (range_has_ci_substr(uri, path_end, "//") ||
++        memchr(uri, '\\', (size_t)(path_end - uri)) ||
++        range_has_ci_substr(uri, path_end, "%2e") ||
++        range_has_ci_substr(uri, path_end, "%2f") ||
++        range_has_ci_substr(uri, path_end, "%5c") ||
++        range_has_ci_substr(uri, path_end, "%00"))
++        return OGS_ERROR;
++
++    p = uri + 1;
++    slash = memchr(p, '/', (size_t)(path_end - p));
++    first_len = slash ? (size_t)(slash - p) : (size_t)(path_end - p);
++    if (first_len == 0 || first_len >= scope_sz)
++        return OGS_ERROR;
++
++    /* Reject "." or ".." anywhere in path segments. */
++    seg_start = uri + 1;
++    while (seg_start < path_end) {
++        const char *next = memchr(seg_start, '/', (size_t)(path_end - seg_start));
++        size_t slen = next ? (size_t)(next - seg_start) : (size_t)(path_end - seg_start);
++        if ((slen == 1 && seg_start[0] == '.') ||
++            (slen == 2 && seg_start[0] == '.' && seg_start[1] == '.'))
++            return OGS_ERROR;
++        if (!next)
++            break;
++        seg_start = next + 1;
++    }
++
++    memcpy(scope_out, p, first_len);
++    scope_out[first_len] = '\0';
++    return OGS_OK;
++}
++
++static int scope_contains(const char *scope_str, const char *needed)
++{
++    const char *p = scope_str;
++    size_t nlen = strlen(needed);
++
++    while (*p) {
++        const char *tok;
++        size_t tlen;
++        while (*p && isspace((unsigned char)*p))
++            p++;
++        if (!*p)
++            break;
++        tok = p;
++        while (*p && !isspace((unsigned char)*p))
++            p++;
++        tlen = (size_t)(p - tok);
++        if (tlen == nlen && memcmp(tok, needed, nlen) == 0)
++            return 1;
++    }
++    return 0;
++}
++
++int ogs_raksha_oauth_init(void)
++{
++    BIO *bio = NULL;
++    X509 *cert = NULL;
++    EVP_PKEY *pkey = NULL;
++    const char *cert_path = ogs_sbi_self()->oauth2.issuer_cert;
++    const char *nf_type = ogs_sbi_self()->oauth2.nf_type;
++
++    if (!ogs_sbi_self()->oauth2.require)
++        return OGS_OK;
++
++    if (!cert_path || !*cert_path || !nf_type || !*nf_type) {
++        ogs_error("default.oauth2.require needs issuer_cert and nf_type");
++        return OGS_ERROR;
++    }
++
++    if (g_issuer_pkey && g_issuer_cert_path &&
++        strcmp(g_issuer_cert_path, cert_path) == 0)
++        return OGS_OK;
++
++    ogs_raksha_oauth_final();
++
++    bio = BIO_new_file(cert_path, "r");
++    if (!bio) {
++        ogs_error("Failed to open oauth2.issuer_cert [%s]", cert_path);
++        return OGS_ERROR;
++    }
++    cert = PEM_read_bio_X509(bio, NULL, NULL, NULL);
++    BIO_free(bio);
++    if (!cert) {
++        ogs_error("Failed to parse X.509 oauth2.issuer_cert [%s]", cert_path);
++        return OGS_ERROR;
++    }
++    pkey = X509_get_pubkey(cert);
++    X509_free(cert);
++    if (!pkey) {
++        ogs_error("Failed to extract public key from [%s]", cert_path);
++        return OGS_ERROR;
++    }
++    if (EVP_PKEY_is_a(pkey, "ML-DSA-65") != 1) {
++        ogs_error("oauth2.issuer_cert [%s] must be an ML-DSA-65 key", cert_path);
++        EVP_PKEY_free(pkey);
++        return OGS_ERROR;
++    }
++
++    g_issuer_pkey = pkey;
++    g_issuer_cert_path = cert_path;
++    ogs_info("SBI native OAuth2 initialized (alg=ML-DSA-65, aud=%s)", nf_type);
++    return OGS_OK;
++}
++
++void ogs_raksha_oauth_final(void)
++{
++    if (g_issuer_pkey) {
++        EVP_PKEY_free(g_issuer_pkey);
++        g_issuer_pkey = NULL;
++    }
++    g_issuer_cert_path = NULL;
++}
++
++int ogs_raksha_oauth_check(
++        ogs_sbi_request_t *request, SSL *ssl,
++        int *status_out,
++        char *www_auth_out, size_t www_auth_sz,
++        char *detail_out, size_t detail_sz,
++        const char **cause_out)
++{
++    char required_scope[128];
++    const char *auth_hdr = NULL;
++    const char *tok = NULL, *dot1 = NULL, *dot2 = NULL;
++    size_t tok_len, h_len, p_len, s_len, hdr_dec_len = 0, pay_dec_len = 0, sig_dec_len = 0;
++    uint8_t *hdr_dec = NULL, *pay_dec = NULL, *sig_dec = NULL;
++    cJSON *hdr = NULL, *claims = NULL;
++    cJSON *j_alg, *j_exp, *j_iat, *j_aud, *j_scope, *j_cnf, *j_x5t;
++    EVP_MD_CTX *mctx = NULL;
++    X509 *peer = NULL;
++    uint8_t md[EVP_MAX_MD_SIZE];
++    unsigned int md_len = 0;
++    char peer_thumb[48];
++    double now, leeway;
++    ogs_hash_index_t *hi = NULL;
++    int status = OGS_SBI_HTTP_STATUS_UNAUTHORIZED;
++    const char *code = "invalid_token";
++    const char *detail = "invalid token";
++
++    ogs_assert(request);
++
++    if (extract_service_scope(
++                request->h.uri, required_scope, sizeof(required_scope)) != OGS_OK) {
++        *status_out = OGS_SBI_HTTP_STATUS_BAD_REQUEST;
++        if (detail_out && detail_sz)
++            ogs_snprintf(detail_out, detail_sz, "Invalid SBI URI path");
++        if (cause_out)
++            *cause_out = "INVALID_PATH";
++        return OGS_ERROR;
++    }
++
++    if (!g_issuer_pkey || !ogs_sbi_self()->oauth2.nf_type) {
++        detail = "oauth2 verifier uninitialized";
++        goto reject;
++    }
++
++    for (hi = ogs_hash_first(request->http.headers); hi; hi = ogs_hash_next(hi)) {
++        if (!ogs_strcasecmp(ogs_hash_this_key(hi), "authorization")) {
++            auth_hdr = ogs_hash_this_val(hi);
++            break;
++        }
++    }
++    if (!auth_hdr || strncmp(auth_hdr, "Bearer ", 7) != 0) {
++        code = "invalid_request";
++        detail = "missing bearer token";
++        goto reject;
++    }
++
++    tok = auth_hdr + 7;
++    tok_len = strlen(tok);
++    if (tok_len == 0 || tok_len > RAKSHA_OAUTH_MAX_TOKEN) {
++        detail = "malformed";
++        goto reject;
++    }
++
++    dot1 = memchr(tok, '.', tok_len);
++    dot2 = dot1 ? memchr(dot1 + 1, '.', (size_t)((tok + tok_len) - (dot1 + 1))) : NULL;
++    if (!dot1 || !dot2 ||
++        memchr(dot2 + 1, '.', (size_t)((tok + tok_len) - (dot2 + 1))) != NULL) {
++        detail = "malformed";
++        goto reject;
++    }
++
++    h_len = (size_t)(dot1 - tok);
++    p_len = (size_t)(dot2 - (dot1 + 1));
++    s_len = (size_t)((tok + tok_len) - (dot2 + 1));
++
++    if (b64u_decode(tok, h_len, &hdr_dec, &hdr_dec_len) != OGS_OK ||
++        b64u_decode(dot1 + 1, p_len, &pay_dec, &pay_dec_len) != OGS_OK ||
++        b64u_decode(dot2 + 1, s_len, &sig_dec, &sig_dec_len) != OGS_OK ||
++        strlen((const char *)hdr_dec) != hdr_dec_len ||
++        strlen((const char *)pay_dec) != pay_dec_len) {
++        detail = "malformed";
++        goto reject;
++    }
++
++    hdr = cJSON_Parse((const char *)hdr_dec);
++    claims = cJSON_Parse((const char *)pay_dec);
++    if (!cJSON_IsObject(hdr) || !cJSON_IsObject(claims)) {
++        detail = "malformed";
++        goto reject;
++    }
++
++    j_alg = cJSON_GetObjectItemCaseSensitive(hdr, "alg");
++    if (!cJSON_IsString(j_alg) || !j_alg->valuestring ||
++        strcmp(j_alg->valuestring, "ML-DSA-65") != 0 ||
++        EVP_PKEY_is_a(g_issuer_pkey, "ML-DSA-65") != 1) {
++        detail = "alg not allowed for this issuer key";
++        goto reject;
++    }
++
++    mctx = EVP_MD_CTX_new();
++    if (!mctx ||
++        EVP_DigestVerifyInit(mctx, NULL, NULL, NULL, g_issuer_pkey) != 1 ||
++        EVP_DigestVerify(mctx, sig_dec, sig_dec_len,
++                (const unsigned char *)tok, h_len + 1 + p_len) != 1) {
++        detail = "bad signature";
++        goto reject;
++    }
++
++    j_exp = cJSON_GetObjectItemCaseSensitive(claims, "exp");
++    j_iat = cJSON_GetObjectItemCaseSensitive(claims, "iat");
++    if (!cJSON_IsNumber(j_exp) || !cJSON_IsNumber(j_iat)) {
++        detail = "missing timestamps";
++        goto reject;
++    }
++
++    now = (double)time(NULL);
++    leeway = ogs_sbi_self()->oauth2.has_leeway ?
++             (double)ogs_sbi_self()->oauth2.leeway_s : 5.0;
++    if (j_exp->valuedouble + leeway < now) {
++        detail = "expired";
++        goto reject;
++    }
++    if (j_iat->valuedouble - leeway > now) {
++        detail = "issued in the future";
++        goto reject;
++    }
++
++    j_aud = cJSON_GetObjectItemCaseSensitive(claims, "aud");
++    if (!cJSON_IsString(j_aud) || !j_aud->valuestring ||
++        strcmp(j_aud->valuestring, ogs_sbi_self()->oauth2.nf_type) != 0) {
++        detail = "audience mismatch";
++        goto reject;
++    }
++
++    peer = ssl ? SSL_get1_peer_certificate(ssl) : NULL;
++    if (!peer ||
++        X509_digest(peer, EVP_sha256(), md, &md_len) != 1 || md_len != 32) {
++        detail = "missing client certificate";
++        goto reject;
++    }
++    b64u_encode(md, md_len, peer_thumb);
++
++    j_cnf = cJSON_GetObjectItemCaseSensitive(claims, "cnf");
++    j_x5t = cJSON_IsObject(j_cnf) ?
++            cJSON_GetObjectItemCaseSensitive(j_cnf, "x5t#S256") : NULL;
++    if (!cJSON_IsString(j_x5t) || !j_x5t->valuestring ||
++        strlen(j_x5t->valuestring) != strlen(peer_thumb) ||
++        CRYPTO_memcmp(j_x5t->valuestring, peer_thumb, strlen(peer_thumb)) != 0) {
++        detail = "token not bound to the presented client certificate";
++        goto reject;
++    }
++
++    j_scope = cJSON_GetObjectItemCaseSensitive(claims, "scope");
++    if (!cJSON_IsString(j_scope) || !j_scope->valuestring ||
++        !scope_contains(j_scope->valuestring, required_scope)) {
++        status = OGS_SBI_HTTP_STATUS_FORBIDDEN;
++        code = "insufficient_scope";
++        detail = required_scope;
++        goto reject;
++    }
++
++    X509_free(peer);
++    EVP_MD_CTX_free(mctx);
++    cJSON_Delete(hdr);
++    cJSON_Delete(claims);
++    ogs_free(hdr_dec);
++    ogs_free(pay_dec);
++    ogs_free(sig_dec);
++    return OGS_OK;
++
++reject:
++    if (peer) X509_free(peer);
++    if (mctx) EVP_MD_CTX_free(mctx);
++    if (hdr) cJSON_Delete(hdr);
++    if (claims) cJSON_Delete(claims);
++    if (hdr_dec) ogs_free(hdr_dec);
++    if (pay_dec) ogs_free(pay_dec);
++    if (sig_dec) ogs_free(sig_dec);
++
++    *status_out = status;
++    format_www_auth(www_auth_out, www_auth_sz, code, detail);
++    if (detail_out && detail_sz)
++        ogs_snprintf(detail_out, detail_sz, "%s", detail);
++    if (cause_out)
++        *cause_out = "OAUTH2_REJECTED";
++    ogs_debug("SBI OAuth2 rejected [%s] %s -> %d (%s)",
++            request->h.method ? request->h.method : "",
++            request->h.uri ? request->h.uri : "",
++            status, detail);
++    return OGS_ERROR;
++}
++
++int ogs_raksha_oauth_client_header(
++        const char *uri, char *out, size_t out_sz)
++{
++    const char *p, *best_file = NULL;
++    size_t best_len = 0, nlen, rlen;
++    int i;
++    FILE *f = NULL;
++    char tok[RAKSHA_OAUTH_MAX_TOKEN];
++
++    if (!uri || !out || out_sz < 32 || ogs_sbi_self()->oauth2.num_of_tokens <= 0)
++        return OGS_ERROR;
++
++    p = strstr(uri, "://");
++    p = p ? strchr(p + 3, '/') : strchr(uri, '/');
++    if (!p || !p[1])
++        return OGS_ERROR;
++    p++;
++
++    for (i = 0; i < ogs_sbi_self()->oauth2.num_of_tokens; i++) {
++        const char *pfx = ogs_sbi_self()->oauth2.tokens[i].prefix;
++        const char *tf = ogs_sbi_self()->oauth2.tokens[i].token_file;
++        size_t plen;
++        if (!pfx || !tf)
++            continue;
++        if (strcmp(pfx, "*") == 0 || strcmp(pfx, "default") == 0) {
++            if (!best_file) {
++                best_file = tf;
++                best_len = 0;
++            }
++            continue;
++        }
++        plen = strlen(pfx);
++        if (strncmp(p, pfx, plen) == 0 &&
++            (p[plen] == '\0' || p[plen] == '/' || p[plen] == '-')) {
++            if (!best_file || plen > best_len) {
++                best_file = tf;
++                best_len = plen;
++            }
++        }
++    }
++    if (!best_file)
++        return OGS_ERROR;
++
++    f = fopen(best_file, "rb");
++    if (!f) {
++        ogs_warn("oauth2 token_file unreadable [%s]", best_file);
++        return OGS_ERROR;
++    }
++    rlen = fread(tok, 1, sizeof(tok) - 1, f);
++    fclose(f);
++    while (rlen > 0 && isspace((unsigned char)tok[rlen - 1]))
++        rlen--;
++    tok[rlen] = '\0';
++    if (rlen == 0)
++        return OGS_ERROR;
++
++    nlen = (size_t)ogs_snprintf(out, out_sz, "Authorization: Bearer %s", tok);
++    if (nlen >= out_sz)
++        return OGS_ERROR;
++    return OGS_OK;
++}
+diff --git a/lib/sbi/server.h b/lib/sbi/server.h
+index 2475f10..8aa93b2 100644
+--- a/lib/sbi/server.h
++++ b/lib/sbi/server.h
+@@ -112,6 +112,17 @@ bool ogs_sbi_server_send_error(ogs_sbi_stream_t *stream,
+ bool ogs_sbi_server_send_problem(
+         ogs_sbi_stream_t *stream, OpenAPI_problem_details_t *problem);
+ 
++/* RAKSHA-NET SBI native ML-DSA-65 OAuth 2.0 (lib/sbi/raksha-oauth.c) */
++int ogs_raksha_oauth_init(void);
++void ogs_raksha_oauth_final(void);
++int ogs_raksha_oauth_check(
++        ogs_sbi_request_t *request, SSL *ssl,
++        int *status_out,
++        char *www_auth_out, size_t www_auth_sz,
++        char *detail_out, size_t detail_sz,
++        const char **cause_out);
++int ogs_raksha_oauth_client_header(const char *uri, char *out, size_t out_sz);
++
+ ogs_sbi_server_t *ogs_sbi_server_from_stream(ogs_sbi_stream_t *stream);
+ 
+ ogs_pool_id_t ogs_sbi_id_from_stream(ogs_sbi_stream_t *stream);
+-- 
+2.34.1

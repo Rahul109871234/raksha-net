@@ -38,12 +38,54 @@ KEYALG = {"mldsa": {"root": ["-algorithm", "ML-DSA-87"], "ca": ["-algorithm", "M
 SIG = "mldsa"  # CSRs / extension files never land in the output dir
 
 
-def sh(O, *args, cwd=None):
+def _ossl_env(O) -> dict[str, str]:
     env = dict(os.environ, OPENSSL_CONF="/dev/null")
-    r = subprocess.run([O, *args], capture_output=True, text=True, cwd=cwd, env=env)
+    ossl_lib = Path(O).resolve().parent.parent / "lib" if ("/" in str(O) or "\\" in str(O)) else (Path.home() / "ossl35/lib")
+    if ossl_lib.is_dir():
+        cur_ld = env.get("LD_LIBRARY_PATH", "")
+        if str(ossl_lib) not in cur_ld.split(":"):
+            env["LD_LIBRARY_PATH"] = f"{ossl_lib}:{cur_ld}" if cur_ld else str(ossl_lib)
+    return env
+
+
+def sh(O, *args, cwd=None):
+    r = subprocess.run([O, *args], capture_output=True, text=True, cwd=cwd, env=_ossl_env(O))
     if r.returncode:
-        raise RuntimeError(f"openssl {' '.join(args)}\n{r.stderr}")
+        hint = ""
+        if "ML-DSA" in " ".join(map(str, args)) and "unsupported" in r.stderr:
+            hint = "\nHint: ML-DSA requires OpenSSL 3.5+. Set OPENSSL=~/ossl35/bin/openssl or run bash scripts/setup_lab_env.sh."
+        raise RuntimeError(f"openssl {' '.join(args)}\n{r.stderr}{hint}")
     return r.stdout
+
+
+def build_sans_from_topology(topo: dict | None = None, domain_override: str | None = None
+                             ) -> tuple[str, dict[str, list[str]], dict[str, list[str]]]:
+    """Derive cert domain, NF SBI IPs and peer transport IPs from a lab topology YAML."""
+    domain = domain_override or (topo or {}).get("domain") or DOMAIN
+    nfs: dict[str, list[str]] = {nf: [ip, "127.0.0.1"] for nf, ip in NFS.items()}
+    peers: dict[str, list[str]] = {k: list(v) for k, v in N3.items()}
+    if topo:
+        for nf, spec in (topo.get("nfs") or {}).items():
+            if isinstance(spec, dict) and spec.get("sbi"):
+                cur = nfs.setdefault(nf, ["127.0.0.1"])
+                ip_s = str(spec["sbi"])
+                if ip_s not in cur:
+                    cur.append(ip_s)
+        if isinstance(topo.get("raksha_nf"), dict) and topo["raksha_nf"].get("sbi"):
+            cur = nfs.setdefault("raksha", ["127.0.0.1"])
+            ip_s = str(topo["raksha_nf"]["sbi"])
+            if ip_s not in cur:
+                cur.append(ip_s)
+        for ns_spec in (topo.get("namespaces") or {}).values():
+            cert_name = ns_spec.get("host_cert")
+            links = (ns_spec.get("links") or {}).values()
+            if cert_name and links:
+                cur = peers.setdefault(cert_name, [])
+                for ip in links:
+                    ip_s = str(ip)
+                    if ip_s not in cur:
+                        cur.append(ip_s)
+    return domain, nfs, peers
 
 
 def ext_file(path: Path, body: str) -> str:
@@ -51,14 +93,14 @@ def ext_file(path: Path, body: str) -> str:
     return str(path)
 
 
-def leaf(O, d: Path, name: str, cn: str, sans: list[str], eku: str, serial: int):
+def leaf(O, d: Path, name: str, cn: str, sans: list[str], eku: str, serial: int, domain: str = DOMAIN):
     key, csr, crt = d / f"{name}.key", TMP / f"{name}.csr", d / f"{name}.crt"
     sh(O, "genpkey", *KEYALG[SIG]["leaf"], "-out", str(key))
     sh(O, "req", "-new", "-key", str(key), "-subj", f"/O=RAKSHA-NET Lab/CN={cn}", "-out", str(csr))
     ext = ext_file(TMP / f"{name}.ext", "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n"
                    f"extendedKeyUsage={eku}\nsubjectAltName={','.join(sans)}\n"
                    "authorityKeyIdentifier=keyid\nsubjectKeyIdentifier=hash\n"
-                   f"crlDistributionPoints=URI:http://pki.{DOMAIN}/issuing.crl\n")
+                   f"crlDistributionPoints=URI:http://pki.{domain}/issuing.crl\n")
     sh(O, "x509", "-req", "-in", str(csr), "-CA", str(d / "issuing.crt"), "-CAkey", str(d / "issuing.key"),
        "-set_serial", str(serial), "-days", "365", "-extfile", ext, "-out", str(crt))
     # Same key, seed-only PKCS#8 (RFC 9881 option) for libraries that do not read OpenSSL's default seed+expanded
@@ -73,9 +115,17 @@ def leaf(O, d: Path, name: str, cn: str, sans: list[str], eku: str, serial: int)
 def main():
     global SIG
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default="pki/out")
-    ap.add_argument("--sig", choices=list(KEYALG), default="mldsa"); a = ap.parse_args()
+    ap.add_argument("--sig", choices=list(KEYALG), default="mldsa")
+    ap.add_argument("--topology", help="Optional lab topology YAML to include distributed/custom SAN IPs")
+    ap.add_argument("--domain", help="Override 5GC PLMN cert domain"); a = ap.parse_args()
     SIG = a.sig
-    O = os.environ.get("OPENSSL", "openssl")
+    topo = None
+    if a.topology:
+        import yaml
+        topo = yaml.safe_load(Path(a.topology).read_text())
+    domain, nfs, peers = build_sans_from_topology(topo, a.domain)
+    default_ossl = Path.home() / "ossl35/bin/openssl"
+    O = os.environ.get("OPENSSL") or (str(default_ossl) if default_ossl.is_file() else "openssl")
     d = Path(a.out); d.mkdir(parents=True, exist_ok=True)
     ver = sh(O, "version").strip()
 
@@ -97,20 +147,20 @@ def main():
 
     serial = 8192
     made = {}
-    for nf, ip in NFS.items():
+    for nf, ips in nfs.items():
         serial += 1
-        made[nf] = leaf(O, d, nf, f"{nf}.{DOMAIN}", [f"DNS:{nf}.{DOMAIN}", f"DNS:{nf}", f"IP:{ip}", "IP:127.0.0.1"],
-                        "serverAuth,clientAuth", serial)
-    for peer, ips in N3.items():
+        made[nf] = leaf(O, d, nf, f"{nf}.{domain}", [f"DNS:{nf}.{domain}", f"DNS:{nf}"] + [f"IP:{i}" for i in ips],
+                        "serverAuth,clientAuth", serial, domain=domain)
+    for peer, ips in peers.items():
         serial += 1
-        made[peer] = leaf(O, d, peer, f"{peer}.n3.{DOMAIN}", [f"DNS:{peer}.n3.{DOMAIN}"] + [f"IP:{i}" for i in ips],
-                          "serverAuth,clientAuth", serial)
+        made[peer] = leaf(O, d, peer, f"{peer}.n3.{domain}", [f"DNS:{peer}.n3.{domain}"] + [f"IP:{i}" for i in ips],
+                          "serverAuth,clientAuth", serial, domain=domain)
     serial += 1
-    made["controller"] = leaf(O, d, "controller", f"raksha-controller.{DOMAIN}", [f"DNS:raksha-controller.{DOMAIN}"],
-                              "clientAuth", serial)
+    made["controller"] = leaf(O, d, "controller", f"raksha-controller.{domain}", [f"DNS:raksha-controller.{domain}"],
+                              "clientAuth", serial, domain=domain)
     serial += 1
-    made["nrf-revoked"] = leaf(O, d, "nrf-revoked", f"nrf.{DOMAIN}", [f"DNS:nrf.{DOMAIN}", "IP:127.0.0.1"],
-                               "serverAuth,clientAuth", serial)
+    made["nrf-revoked"] = leaf(O, d, "nrf-revoked", f"nrf.{domain}", [f"DNS:nrf.{domain}", "IP:127.0.0.1"],
+                               "serverAuth,clientAuth", serial, domain=domain)
 
     # CRL via a minimal `openssl ca` database
     db = d / "ca-db"; db.mkdir(exist_ok=True)
@@ -138,17 +188,18 @@ authorityKeyIdentifier = keyid
 
     # Self-checks
     checks = {}
+    verify_env = _ossl_env(O)
     for nf in made:
         r = subprocess.run([O, "verify", "-CAfile", str(d / "root.crt"), "-untrusted", str(d / "issuing.crt"),
                             "-crl_check", "-CRLfile", str(d / "issuing.crl"), str(made[nf])],
-                           capture_output=True, text=True, env=dict(os.environ, OPENSSL_CONF="/dev/null"))
+                           capture_output=True, text=True, env=verify_env)
         lines = (r.stdout + r.stderr).strip().splitlines()
         checks[nf] = "OK" if r.returncode == 0 else next((l.split(":", 1)[-1].strip() for l in lines if "error" in l and "revoked" in l), lines[-1])
     algs = {}
     for f in ("root", "issuing", "nrf"):
         txt = sh(O, "x509", "-in", str(d / f"{f}.crt"), "-noout", "-text")
         algs[f] = next(l.split(":", 1)[1].strip() for l in txt.splitlines() if "Public Key Algorithm" in l)
-    summary = {"openssl": ver, "domain": DOMAIN, "algorithms": algs, "verify_with_crl": checks,
+    summary = {"openssl": ver, "domain": domain, "algorithms": algs, "verify_with_crl": checks,
                "expect": {"all valid except nrf-revoked": all(v == "OK" for k, v in checks.items() if k != "nrf-revoked")
                           and checks["nrf-revoked"] != "OK"}}
     (d / "pki_summary.json").write_text(json.dumps(summary, indent=2))

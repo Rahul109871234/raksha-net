@@ -7,29 +7,30 @@
     "ike_proposal": "aes256gcm16-prfsha384-x25519"
   },
   "timeline_ms": {
-    "ipsec_up": 856.6,
-    "core_started": 6829.1,
-    "core_ready": 6829.8,
-    "ng_setup": 6941.0,
-    "pdu_session": 7649.2,
-    "ping_done": 11480.2
+    "ipsec_up": 1768.1,
+    "core_started": 9344.4,
+    "core_ready": 9344.7,
+    "ng_setup": 9472.9,
+    "pdu_session": 10483.9,
+    "ping_done": 14323.8
   },
+  "step_errors": {},
   "ipsec": {
     "n2": {
       "established": true,
-      "setup_ms": 38.8,
+      "setup_ms": 69.3,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     },
     "n3": {
       "established": true,
-      "setup_ms": 36.5,
+      "setup_ms": 72.7,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     },
     "n4": {
       "established": true,
-      "setup_ms": 31.1,
+      "setup_ms": 62.6,
       "ike": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
       "esp": "AES_GCM_16-256"
     }
@@ -51,19 +52,22 @@
     "libssl.so.3",
     "raksha_groups_shim.so"
   ],
+  "ran_backend": "ueransim",
+  "rf_driver": "zmq",
+  "gnb_binary": "/home/rahul/ueransim-pq/nr-gnb",
   "ue": {
     "registered": true,
     "pdu_session": true,
     "tun": "uesimtun0",
     "ue_ip": "10.45.0.2",
-    "registration_ms": 256.0,
-    "pdu_session_ms": 382.0
+    "registration_ms": 362.0,
+    "pdu_session_ms": 484.0
   },
   "user_plane_ping": {
     "target": "10.45.0.1",
     "sent": 20,
     "received": 20,
-    "rtt_avg_ms": 2.86
+    "rtt_avg_ms": 2.609
   },
   "suci": {
     "seen_in_amf_log": true,
@@ -71,21 +75,105 @@
     "scheme_output_bytes": 5,
     "imsi_msin_visible_in_suci": true
   },
+  "n32": {
+    "cases": {
+      "n32c_downgrade_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_untrusted_plmn_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_pq_prins_handshake": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_valid_prins_and_ipx_patch": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_replay_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_tamper_supi_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_rogue_sig_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      },
+      "n32f_sepp_jws_tamper_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      }
+    },
+    "sizes_bytes": {
+      "ML-DSA-65_prins_envelope": 9651,
+      "ES256_prins_baseline": 393
+    },
+    "timing_ms": {
+      "n32f_prins_h2_roundtrip_median": 4.983
+    },
+    "all_passed": true
+  },
+  "caf": {
+    "nrf_register_status": 201,
+    "subscriptions_ok": 8,
+    "nrf_notifications": 2,
+    "nfs_assessed": 2,
+    "compliant": 2,
+    "violations": 0,
+    "verdicts": {
+      "PCF": "compliant",
+      "BSF": "compliant"
+    },
+    "verdicts_by_instance": {
+      "a80c871e-feae-41f1-a81f-179af3f21be0": {
+        "nfType": "PCF",
+        "verdict": "compliant"
+      },
+      "a8863e6a-feae-41f1-9420-f1c960291776": {
+        "nfType": "BSF",
+        "verdict": "compliant"
+      }
+    },
+    "assessed_via_notification": 2,
+    "indeterminate": 0,
+    "audit_chain_valid": true
+  },
+  "caf_authz": {
+    "gnb_notify": "403",
+    "amf_read_state": "403",
+    "revoked_nrf_notify": "000",
+    "controller_read_state": "200",
+    "probes_triggered_by_forged_notify": 0
+  },
   "discover": {
     "profile": "classical",
     "quantum_readiness_score": 0.0,
-    "pq_coverage_pct": 0.0,
+    "pq_coverage_pct": 7.1,
     "counts": {
       "present-day": 1,
       "HNDL": 12,
       "downgrade": 0,
       "future-forgery": 0,
-      "residual": 0
+      "residual": 1
     },
     "assets": {
-      "algorithm": 9,
+      "algorithm": 10,
       "certificate": 11,
-      "protocol": 13,
+      "protocol": 14,
       "related-crypto-material": 2
     },
     "libraries": 6
@@ -95,8 +183,10 @@
     "n3_sa_left": 0,
     "ping_sent": 10,
     "ping_received": 0,
-    "gnb_alive_after_block": false,
-    "gnb_aborted_on_eperm": true,
+    "gnb_alive_after_block": true,
+    "gnb_aborted_on_eperm": false,
+    "gnb_logged_drops": true,
+    "ue_ping_after_sa_restore": 5,
     "probe_sa_down_eperm": 10,
     "xfrm_out_policy_blocks_delta": 10,
     "probe_sa_restored_eperm": 0,
@@ -106,10 +196,10 @@
   },
   "wire": {
     "sbi": {
-      "tcp_flows": 66,
-      "tls_flows": 30,
+      "tcp_flows": 143,
+      "tls_flows": 45,
       "selected_groups": {
-        "X25519": 30
+        "X25519": 45
       },
       "cleartext_http2_flows": 0,
       "client_server_pairs": [
@@ -150,6 +240,11 @@
         ],
         [
           "127.0.0.1",
+          "127.0.0.30",
+          "X25519"
+        ],
+        [
+          "127.0.0.1",
           "127.0.0.4",
           "X25519"
         ],
@@ -161,21 +256,21 @@
       ]
     },
     "n2": {
-      "esp_packets": 27,
+      "esp_packets": 31,
       "cleartext_protocol_packets": 0,
       "ike_packets": 32,
       "other_packets": 0
     },
     "n3": {
-      "esp_packets": 60,
+      "esp_packets": 70,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 54,
+      "ike_packets": 76,
       "other_packets": 0
     },
     "n4": {
       "esp_packets": 16,
       "cleartext_protocol_packets": 0,
-      "ike_packets": 30,
+      "ike_packets": 28,
       "other_packets": 0
     }
   },
@@ -194,7 +289,12 @@
     "n4_esp_only": true,
     "n4_sa_established": true,
     "fail_closed_no_delivery_no_leak": true,
-    "discover_cbom_generated": true
+    "ran_survives_sa_loss_and_recovers": true,
+    "n32_sepp_all_cases": true,
+    "discover_cbom_generated": true,
+    "no_step_errors": true,
+    "caf_rejects_unauthorised_callers": true,
+    "raksha_caf_registered_and_notified": true
   },
   "pass": true
 }

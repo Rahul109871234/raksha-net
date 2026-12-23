@@ -2,18 +2,18 @@
 aicop_bridge.py
 ===============
 AICOP-to-RAKSHA Cross-Layer Intelligence Bridge.
-Integrates AICOP's O-RAN Near-RT RIC intelligence (8-dim Inductive GraphSAGE
-trust scoring, Causal Bayesian Trust Network filtering, and Pareto xApp
-conflict arbitration) into RAKSHA-NET's 5G NTN satellite resilience controller.
+Integrates O-RAN Near-RT RIC telemetry trust scoring (8-dim 1-layer mean-aggregator
+GNN with self-feature concatenation, sequential EWMA/CUSUM innovation filter, and
+EARTH-modeled xApp conflict arbitration) into RAKSHA-NET's 5G NTN controller.
 
-Matches Whitepaper Eq. (1)-(5):
-  - Eq. (1): Concatenates self features x_v in R^4 with 1-hop neighbor mean
-             into [x_v || mean(x_u)] in R^8, projected via W1 in R^(16x8).
-  - Eq. (2): Scalar logit z_v = w2^T h_v^(1) + b2, raw GNN trust s_v = sigma(z_v).
-  - Eq. (3): Deviation penalty baseline & Causal Bayesian posterior update combining
-             attack-frozen online Gaussian chi-square innovation with GraphSAGE log-odds
-             log((1 - s_v) / s_v) via Bayes' rule.
-  - Non-Oracle Support: Includes observable spatial median + temporal EWMA reference estimator.
+Notes on terminology (post-Dec 2026 audit):
+  - GraphSAGETrustEngine uses 1-hop neighbor mean aggregation concatenated with self
+    features [x_v || mean(x_u)] in R^8 followed by a 16-unit ReLU MLP readout (Eq. 1-2).
+  - CausalBayesianTrustFilter implements a sequential EWMA + slow-anchor CUSUM drift
+    innovation filter fused with GNN log-odds (a hand-weighted logistic fusion, not a
+    learned causal DAG).
+  - AICOPPolicyCoordinator uses explicit Macro/Micro EARTH power parameters (Auer et al.
+    2011) and vetoes Energy Saving only when a cell is absorbing steered neighbor traffic.
 """
 
 import math
@@ -217,23 +217,46 @@ class GraphSAGETrustEngine:
         return self._sigmoid(z2)
 
     def infer_raw_cell_trust(
-        self, node_features: Dict[str, List[float]], adjacency: Dict[str, List[str]]
+        self,
+        node_features: Dict[str, List[float]],
+        adjacency: Dict[str, List[str]],
+        suspected: Optional[set] = None,
     ) -> Dict[str, float]:
         """
-        Compute raw learned 8D GraphSAGE trust s_v = sigma(z_v) without heuristic penalty.
+        Compute raw learned 8D GNN trust s_v = sigma(z_v) without heuristic penalty.
+        When `suspected` is supplied (v3 trust-weighted aggregation), flagged neighbors
+        are imputed with healthy-tier means before neighbor aggregation while each cell's
+        own self-feature x_v stays raw (anti-laundering).
         """
+        healthy_nodes = [n for n in node_features if not suspected or n not in suspected]
+        tier_means: Dict[str, List[float]] = {}
+        for tier_name in ("MACRO", "MICRO"):
+            t_nodes = [n for n in healthy_nodes if cell_tier(n) == tier_name]
+            if not t_nodes:
+                t_nodes = healthy_nodes
+            if t_nodes:
+                tier_means[tier_name] = [
+                    sum(node_features[n][f] for n in t_nodes) / len(t_nodes)
+                    for f in range(self.in_features)
+                ]
+
         raw_scores: Dict[str, float] = {}
         for node, feats in node_features.items():
             neighbors = [n for n in adjacency.get(node, []) if n in node_features]
             if neighbors:
-                agg = [
-                    sum(node_features[nbr][f] for nbr in neighbors) / len(neighbors)
-                    for f in range(self.in_features)
-                ]
+                agg = [0.0] * self.in_features
+                for nbr in neighbors:
+                    if suspected and nbr in suspected and cell_tier(nbr) in tier_means:
+                        nbr_vec = tier_means[cell_tier(nbr)]
+                    else:
+                        nbr_vec = node_features[nbr]
+                    for f in range(self.in_features):
+                        agg[f] += nbr_vec[f]
+                agg = [v / len(neighbors) for v in agg]
             else:
                 agg = list(feats[: self.in_features])
 
-            # True GraphSAGE concatenation [x_v || mean(x_nbr)] in R^8 (Eq. 1)
+            # 1-layer concatenation [x_v || mean(x_nbr)] in R^8 (Eq. 1)
             combined = list(feats[: self.in_features]) + agg
 
             if self._loaded and _HAS_NP:
@@ -272,11 +295,13 @@ def _sigmoid_scalar(x: float) -> float:
 
 class CausalBayesianTrustFilter:
     """
-    Online Causal Bayesian Trust Network over O-RAN cell telemetry.
-    Maintains an attack-frozen causal Gaussian expectation (mu_L, mu_S) and
-    innovation variance (sigma_L^2, sigma_S^2) per cell, fusing precision-weighted
-    chi-square telemetry surprise with GraphSAGE log-odds via Bayes' rule:
-      logit P(A_v=1 | x_t) = prior + w_chi2 * z_chi2 + w_sage * log((1 - s_v) / s_v)
+    Sequential EWMA + Slow-Anchor CUSUM Drift Filter fused with GNN log-odds.
+    Maintains an attack-frozen fast Gaussian expectation (mu_L, mu_S), innovation
+    variance (sigma_L^2, sigma_S^2), and a fleet-trend-adjusted slow anchor with
+    drift CUSUM accumulation so both abrupt FDI and slow-ramp ("boiling-frog")
+    attacks are caught while honest diurnal shifts do not trigger false alarms:
+      logit P(A_v=1 | x_t) = prior + w_chi2 * z_eff + w_cusum * max(0, c_t - 1.5)
+                             + w_sage * log((1 - s_v) / s_v)
     """
 
     def __init__(
@@ -284,8 +309,10 @@ class CausalBayesianTrustFilter:
         prior_logit: float = -3.0,
         w_chi2: float = 0.45,
         w_sage: float = 0.35,
+        w_cusum: float = 0.90,
         alpha_mu: float = 0.15,
         alpha_var: float = 0.02,
+        alpha_anchor: float = 0.01,
         min_std_load: float = 0.040,
         min_std_sinr: float = 0.028,
         init_var_load: float = 0.0030,
@@ -294,8 +321,10 @@ class CausalBayesianTrustFilter:
         self.prior_logit = prior_logit
         self.w_chi2 = w_chi2
         self.w_sage = w_sage
+        self.w_cusum = w_cusum
         self.alpha_mu = alpha_mu
         self.alpha_var = alpha_var
+        self.alpha_anchor = alpha_anchor
         self.min_std_load = min_std_load
         self.min_std_sinr = min_std_sinr
         self.init_var_load = init_var_load
@@ -303,17 +332,23 @@ class CausalBayesianTrustFilter:
 
         self._mu_l: Dict[str, float] = {}
         self._mu_s: Dict[str, float] = {}
+        self._anchor_l: Dict[str, float] = {}
+        self._anchor_s: Dict[str, float] = {}
         self._var_l: Dict[str, float] = {}
         self._var_s: Dict[str, float] = {}
+        self._cusum_drift: Dict[str, float] = {}
         self._suspected: Dict[str, bool] = {}
         self.last_attack_probs: Dict[str, float] = {}
 
     def reset(self) -> None:
-        """Reset all per-cell causal filter beliefs."""
+        """Reset all per-cell sequential filter beliefs."""
         self._mu_l.clear()
         self._mu_s.clear()
+        self._anchor_l.clear()
+        self._anchor_s.clear()
         self._var_l.clear()
         self._var_s.clear()
+        self._cusum_drift.clear()
         self._suspected.clear()
         self.last_attack_probs.clear()
 
@@ -325,31 +360,88 @@ class CausalBayesianTrustFilter:
         self,
         telemetry_batch: Dict[str, List[float]],
         sage_raw_trust: Dict[str, float],
+        adjacency: Optional[Dict[str, List[str]]] = None,
     ) -> Dict[str, float]:
-        """Compute posterior attack probability and calibrated trust in [0.05, 1.00]."""
+        """Compute posterior attack score and calibrated trust in [0.05, 1.00]."""
         trust_scores: Dict[str, float] = {}
+
+        # Precompute each cell's deviation from its frozen slow anchor so peer median
+        # removes shared fleet-wide diurnal variation without masking local/ramp FDI.
+        anchor_diffs_l: Dict[str, float] = {}
+        anchor_diffs_s: Dict[str, float] = {}
+        for cid, feats in telemetry_batch.items():
+            if cid in self._anchor_l:
+                anchor_diffs_l[cid] = float(feats[0]) - self._anchor_l[cid]
+                anchor_diffs_s[cid] = float(feats[1]) - self._anchor_s[cid]
+
         for cid, feats in telemetry_batch.items():
             rep_l = float(feats[0])
             rep_s = float(feats[1])
             if cid not in self._mu_l:
-                self._mu_l[cid] = float(feats[2]) if len(feats) > 2 else rep_l
-                self._mu_s[cid] = float(feats[3]) if len(feats) > 3 else rep_s
+                init_l = float(feats[2]) if len(feats) > 2 else rep_l
+                init_s = float(feats[3]) if len(feats) > 3 else rep_s
+                self._mu_l[cid] = init_l
+                self._mu_s[cid] = init_s
+                self._anchor_l[cid] = init_l
+                self._anchor_s[cid] = init_s
                 self._var_l[cid] = self.init_var_load
                 self._var_s[cid] = self.init_var_sinr
+                self._cusum_drift[cid] = 0.0
 
             mu_l = self._mu_l[cid]
             mu_s = self._mu_s[cid]
-            dl = rep_l - mu_l
-            ds = rep_s - mu_s
+            dl_fast = rep_l - mu_l
+            ds_fast = rep_s - mu_s
 
             sig_l = max(math.sqrt(self._var_l[cid]), self.min_std_load)
             sig_s = max(math.sqrt(self._var_s[cid]), self.min_std_sinr)
-            z_chi2 = 0.5 * ((dl / sig_l) ** 2 + (ds / sig_s) ** 2)
+            z_fast = 0.5 * ((dl_fast / sig_l) ** 2 + (ds_fast / sig_s) ** 2)
 
+            # Tier-aware healthy-peer anchor innovation (cancels smooth diurnal trend per tier
+            # without letting suspected cells poison the peer median).
+            my_tier = cell_tier(cid)
+            tier_peers = [
+                u for u in anchor_diffs_l
+                if u != cid and cell_tier(u) == my_tier and not self._suspected.get(u, False)
+            ]
+            if len(tier_peers) >= 2:
+                peers = tier_peers
+            else:
+                peers = [
+                    u for u in anchor_diffs_l
+                    if u != cid and not self._suspected.get(u, False)
+                ]
+            if len(peers) >= 2:
+                p_l = sorted(anchor_diffs_l[u] for u in peers)
+                p_s = sorted(anchor_diffs_s[u] for u in peers)
+                m = len(peers) // 2
+                fleet_dl = p_l[m] if len(peers) % 2 == 1 else 0.5 * (p_l[m - 1] + p_l[m])
+                fleet_ds = p_s[m] if len(peers) % 2 == 1 else 0.5 * (p_s[m - 1] + p_s[m])
+            else:
+                fleet_dl, fleet_ds = 0.0, 0.0
+
+            dl_anchor = (rep_l - self._anchor_l[cid]) - fleet_dl
+            ds_anchor = (rep_s - self._anchor_s[cid]) - fleet_ds
+            z_anchor = 0.5 * ((dl_anchor / sig_l) ** 2 + (ds_anchor / sig_s) ** 2)
+            r_anchor = math.sqrt((dl_anchor / sig_l) ** 2 + (ds_anchor / sig_s) ** 2)
+
+            # Sequential drift CUSUM catches slow ramps; resets immediately once nominal returns
+            if r_anchor < 1.25 and z_fast < 1.8:
+                c_drift = 0.0
+            else:
+                c_drift = min(8.0, max(0.0, self._cusum_drift[cid] + (r_anchor - 1.45)))
+            self._cusum_drift[cid] = c_drift
+
+            z_eff = max(z_fast, z_anchor)
             st = max(1e-4, min(1.0 - 1e-4, float(sage_raw_trust.get(cid, 0.95))))
             llr_sage = math.log((1.0 - st) / st)
 
-            post_logit = self.prior_logit + self.w_chi2 * z_chi2 + self.w_sage * llr_sage
+            post_logit = (
+                self.prior_logit
+                + self.w_chi2 * z_eff
+                + self.w_cusum * max(0.0, c_drift - 1.5)
+                + self.w_sage * llr_sage
+            )
             p_atk = _sigmoid_scalar(post_logit)
             self.last_attack_probs[cid] = round(p_atk, 4)
 
@@ -358,21 +450,50 @@ class CausalBayesianTrustFilter:
             if not is_atk:
                 self._mu_l[cid] = (1.0 - self.alpha_mu) * mu_l + self.alpha_mu * rep_l
                 self._mu_s[cid] = (1.0 - self.alpha_mu) * mu_s + self.alpha_mu * rep_s
-                self._var_l[cid] = (1.0 - self.alpha_var) * self._var_l[cid] + self.alpha_var * (dl * dl)
-                self._var_s[cid] = (1.0 - self.alpha_var) * self._var_s[cid] + self.alpha_var * (ds * ds)
+                self._var_l[cid] = (1.0 - self.alpha_var) * self._var_l[cid] + self.alpha_var * (dl_fast * dl_fast)
+                self._var_s[cid] = (1.0 - self.alpha_var) * self._var_s[cid] + self.alpha_var * (ds_fast * ds_fast)
+                if z_anchor < 1.6 and c_drift < 0.5:
+                    target_al = rep_l - fleet_dl
+                    target_as = rep_s - fleet_ds
+                    self._anchor_l[cid] = (1.0 - self.alpha_anchor) * self._anchor_l[cid] + self.alpha_anchor * target_al
+                    self._anchor_s[cid] = (1.0 - self.alpha_anchor) * self._anchor_s[cid] + self.alpha_anchor * target_as
 
-            # Map MAP decision boundary (post_logit == 0 <-> p_atk == 0.50) to trust == 0.40
+            # Map decision boundary (post_logit == 0 <-> p_atk == 0.50) to trust == 0.40
             trust_val = _sigmoid_scalar(-(post_logit + _MAP_TRUST_SHIFT))
             trust_scores[cid] = round(max(0.05, min(1.0, trust_val)), 4)
 
         return trust_scores
 
 
-class AICOPPolicyCoordinator:
-    """Coordinates xApp decisions (TS, ES, QoS) via Trust-Weighted Pareto Utility Arbitration."""
+# EARTH power model parameters (Auer et al., IEEE Wireless Comm. 2011)
+# Macro tier (gNB-01..06, 700 MHz umbrella): continuous coverage, never sleeps.
+# Micro tier (gNB-07..12, 3.5 GHz capacity): eligible for off-peak sleep.
+CELL_TIER_SPECS = {
+    "MACRO": {"freq_mhz": 700, "p_max": 672.0, "p_0": 354.0, "p_sleep": 354.0, "can_sleep": False},
+    "MICRO": {"freq_mhz": 3500, "p_max": 72.0, "p_0": 56.0, "p_sleep": 39.0, "can_sleep": True},
+}
+MACRO_CELLS = {f"gNB-{i:02d}" for i in range(1, 7)}
 
-    def __init__(self, sleep_load_thresh: float = 0.20):
+
+def cell_tier(cell_id: str) -> str:
+    return "MACRO" if cell_id in MACRO_CELLS else "MICRO"
+
+
+def earth_cell_power_w(cell_id: str, true_load: float, state: str) -> float:
+    """Compute instantaneous EARTH power (Watts) for a Macro or Micro cell."""
+    spec = CELL_TIER_SPECS[cell_tier(cell_id)]
+    if state == "SLEEP" and spec["can_sleep"]:
+        return spec["p_sleep"]
+    load_c = max(0.0, min(1.0, float(true_load)))
+    return spec["p_0"] + (spec["p_max"] - spec["p_0"]) * load_c
+
+
+class AICOPPolicyCoordinator:
+    """Coordinates xApp decisions (TS, ES, QoS) via Trust-Weighted Utility Arbitration & EARTH Power."""
+
+    def __init__(self, sleep_load_thresh: float = 0.25, default_lambda: float = 0.5):
         self.sleep_load_thresh = sleep_load_thresh
+        self.default_lambda = default_lambda
         self.gnb_states = {}
         self.flapping_history = {}
 
@@ -383,44 +504,64 @@ class AICOPPolicyCoordinator:
         sinr: float,
         trust: float,
         true_load: Optional[float] = None,
+        receiving_steered_traffic: bool = False,
+        lam: Optional[float] = None,
     ) -> Dict[str, any]:
         if true_load is None:
             true_load = load
+        lam_val = self.default_lambda if lam is None else max(0.0, min(1.0, float(lam)))
+        tier = cell_tier(cell_id)
+        can_sleep = CELL_TIER_SPECS[tier]["can_sleep"]
 
-        ts_delta = max(-0.3, min(0.3, (0.50 - load) * 0.6))
-        es_delta = -0.5 if (load < self.sleep_load_thresh and trust > 0.60) else 0.0
+        # ts_delta > 0 represents offloading demand when overloaded, or incoming steered load
+        # when `receiving_steered_traffic=True` (absorbing traffic from an overloaded neighbor).
+        ts_delta = max(-0.3, min(0.3, (load - 0.50) * 0.6))
+        steer_in = 0.25 if receiving_steered_traffic else 0.0
+        es_delta = -0.5 if (can_sleep and load < self.sleep_load_thresh and trust >= 0.65) else 0.0
         pred_latency_risk = (1.0 - sinr) + load
         qos_delta = max(0.0, min(0.4, (pred_latency_risk - 0.9) * 0.7))
 
-        # Eq. (4): Conflict Veto
-        if (ts_delta > 0.05) and (es_delta < 0.0):
+        # Eq. (4) Conflict Veto: only veto ES when this cell is designated to absorb steered traffic.
+        conflict_veto = False
+        if (steer_in > 0.05) and (es_delta < 0.0):
             es_delta = 0.0
             ts_delta *= 0.5
+            conflict_veto = True
 
-        # Eq. (5): Trust-Weighted Scaling (quadratic penalty on ES shutdowns)
+        # Eq. (5) Trust-Weighted Continuous Pareto Utility Scalarization
         effective_ts = ts_delta * trust
         effective_es = es_delta * (trust**2)
+        u_joint = lam_val * effective_ts + (1.0 - lam_val) * effective_es + qos_delta
 
-        if effective_es < -0.3 and trust >= 0.70:
+        # Sleep engages only for eligible Micro cells with trusted low load and non-vetoed ES
+        if can_sleep and effective_es <= -0.20 and trust >= 0.65:
             new_state = "SLEEP"
         else:
             new_state = "ON"
         self.gnb_states[cell_id] = new_state
 
+        power_w = earth_cell_power_w(cell_id, true_load, new_state)
+        always_on_w = earth_cell_power_w(cell_id, true_load, "ON")
+
         managed_stress = true_load + (0.30 if new_state == "SLEEP" else 0.0)
         sla_violation_risk = max(0.0, (managed_stress - 0.85) / 0.85)
 
-        unmanaged_state = "SLEEP" if load < self.sleep_load_thresh else "ON"
+        unmanaged_state = "SLEEP" if (can_sleep and load < self.sleep_load_thresh) else "ON"
         unmanaged_stress = true_load + (0.30 if unmanaged_state == "SLEEP" else 0.0)
         unmanaged_sla_risk = max(0.0, (unmanaged_stress - 0.85) / 0.85)
 
         return {
             "cell_id": cell_id,
+            "tier": tier,
             "state": new_state,
+            "conflict_veto": conflict_veto,
             "effective_ts": round(effective_ts, 3),
             "effective_es": round(effective_es, 3),
             "qos_boost": round(qos_delta, 3),
+            "u_joint": round(u_joint, 4),
             "trust": trust,
+            "power_w": round(power_w, 2),
+            "always_on_power_w": round(always_on_w, 2),
             "sla_risk": round(sla_violation_risk, 3),
             "unmanaged_sla_risk": round(unmanaged_sla_risk, 3),
             "is_corrupted": (trust < 0.40),
@@ -436,6 +577,7 @@ class UnifiedAICOPBridge:
         self.trust_engine = GraphSAGETrustEngine()
         self.bayesian_filter = CausalBayesianTrustFilter()
         self.coordinator = AICOPPolicyCoordinator()
+        self.last_fleet_stats: Dict[str, float] = {}
 
         rows, cols = 3, 4
         self.adjacency = {}
@@ -460,7 +602,7 @@ class UnifiedAICOPBridge:
         self._pending_ewma: Optional[Tuple[Dict[str, Tuple[float, float]], float]] = None
 
     def _commit_pending_ewma(self, skip_suspected: bool = True) -> None:
-        """Flush buffered EWMA updates after Bayesian trust scoring completes."""
+        """Flush buffered EWMA updates after trust scoring completes."""
         if self._pending_ewma is None:
             return
         batch, alpha = self._pending_ewma
@@ -491,12 +633,20 @@ class UnifiedAICOPBridge:
         feats: Dict[str, List[float]] = {}
         for cid, (rep_l, rep_s) in reported_batch.items():
             nbrs = [n for n in self.adjacency.get(cid, []) if n in reported_batch]
-            if nbrs:
-                nbr_l = sorted(reported_batch[n][0] for n in nbrs)
-                nbr_s = sorted(reported_batch[n][1] for n in nbrs)
-                mid = len(nbrs) // 2
-                med_l = nbr_l[mid] if len(nbrs) % 2 == 1 else 0.5 * (nbr_l[mid - 1] + nbr_l[mid])
-                med_s = nbr_s[mid] if len(nbrs) % 2 == 1 else 0.5 * (nbr_s[mid - 1] + nbr_s[mid])
+            # v3-style trust-weighted neighbor imputation: exclude suspected neighbors
+            # from spatial reference computation so liars cannot poison honest neighbors.
+            healthy_nbrs = (
+                [n for n in nbrs if not self.bayesian_filter.is_suspected(n)]
+                if (self.use_bayesian and self.bayesian_filter is not None)
+                else nbrs
+            )
+            pool = healthy_nbrs if healthy_nbrs else nbrs
+            if pool:
+                nbr_l = sorted(reported_batch[n][0] for n in pool)
+                nbr_s = sorted(reported_batch[n][1] for n in pool)
+                mid = len(pool) // 2
+                med_l = nbr_l[mid] if len(pool) % 2 == 1 else 0.5 * (nbr_l[mid - 1] + nbr_l[mid])
+                med_s = nbr_s[mid] if len(pool) % 2 == 1 else 0.5 * (nbr_s[mid - 1] + nbr_s[mid])
             else:
                 med_l, med_s = rep_l, rep_s
 
@@ -517,17 +667,23 @@ class UnifiedAICOPBridge:
         self,
         telemetry_batch: Dict[str, List[float]],
         true_loads: Optional[Dict[str, float]] = None,
+        steered_cells: Optional[set] = None,
+        lam: Optional[float] = None,
     ) -> Tuple[Dict[str, any], float]:
         """
-        Evaluates all terrestrial gNBs using 8D GraphSAGE + Causal Bayesian Trust Network
-        and Pareto conflict arbitration.
-        `telemetry_batch`: {cell_id: [reported_load, reported_sinr, ref_load, ref_sinr]}
-        `true_loads`: Optional evaluation-only map for computing true physical SLA overload risk
-                      (NEVER passed to trust inference).
+        Evaluates all terrestrial gNBs using 8D GNN + sequential innovation/CUSUM filter
+        and EARTH-modeled conflict arbitration.
         """
         if self.use_bayesian:
-            raw_sage = self.trust_engine.infer_raw_cell_trust(telemetry_batch, self.adjacency)
-            trust_scores = self.bayesian_filter.update_and_score(telemetry_batch, raw_sage)
+            prev_suspected = {
+                cid for cid in telemetry_batch if self.bayesian_filter.is_suspected(cid)
+            }
+            raw_sage = self.trust_engine.infer_raw_cell_trust(
+                telemetry_batch, self.adjacency, suspected=prev_suspected
+            )
+            trust_scores = self.bayesian_filter.update_and_score(
+                telemetry_batch, raw_sage, adjacency=self.adjacency
+            )
         else:
             trust_scores = self.trust_engine.infer_cell_trust(telemetry_batch, self.adjacency)
         self._commit_pending_ewma(skip_suspected=True)
@@ -535,26 +691,69 @@ class UnifiedAICOPBridge:
         decisions = {}
         corrupted_count = 0
         total_sla_risk = 0.0
+        total_power_w = 0.0
+        always_on_power_w = 0.0
+        micro_power_w = 0.0
+        micro_always_on_w = 0.0
+        sleep_count = 0
+
+        # If steered_cells is not explicitly passed, designate the first trusted
+        # off-peak micro cell as anchor capacity cell when neighbors want to sleep,
+        # preventing all capacity cells from sleeping simultaneously.
+        anchor_micro = None
+        if steered_cells is None:
+            low_micros = [
+                cid for cid, feats in telemetry_batch.items()
+                if cell_tier(cid) == "MICRO"
+                and feats[0] < self.coordinator.sleep_load_thresh
+                and trust_scores.get(cid, 0.95) >= 0.65
+            ]
+            if len(low_micros) == 6:
+                anchor_micro = low_micros[0]
 
         for cid, feats in telemetry_batch.items():
             t_score = trust_scores.get(cid, 0.95)
-            # Use evaluation true_load if supplied explicitly; otherwise fall back to ref/reported
             eval_load = (
                 true_loads[cid]
                 if (true_loads and cid in true_loads)
                 else (feats[2] if len(feats) > 2 else feats[0])
             )
+            is_steered = (cid in steered_cells) if steered_cells is not None else (cid == anchor_micro)
             dec = self.coordinator.arbitrate_cell(
                 cid,
                 load=feats[0],
                 sinr=feats[1],
                 trust=t_score,
                 true_load=eval_load,
+                receiving_steered_traffic=is_steered,
+                lam=lam,
             )
             decisions[cid] = dec
             if dec["is_corrupted"]:
                 corrupted_count += 1
+            if dec["state"] == "SLEEP":
+                sleep_count += 1
             total_sla_risk += dec["sla_risk"]
+            total_power_w += dec["power_w"]
+            always_on_power_w += dec["always_on_power_w"]
+            if dec["tier"] == "MICRO":
+                micro_power_w += dec["power_w"]
+                micro_always_on_w += dec["always_on_power_w"]
+
+        self.last_fleet_stats = {
+            "total_power_w": round(total_power_w, 2),
+            "always_on_power_w": round(always_on_power_w, 2),
+            "micro_power_w": round(micro_power_w, 2),
+            "micro_always_on_w": round(micro_always_on_w, 2),
+            "sleep_count": sleep_count,
+            "power_saved_w": round(always_on_power_w - total_power_w, 2),
+            "micro_saved_pct": round(
+                100.0 * (micro_always_on_w - micro_power_w) / max(1e-6, micro_always_on_w), 2
+            ),
+            "total_saved_pct": round(
+                100.0 * (always_on_power_w - total_power_w) / max(1e-6, always_on_power_w), 2
+            ),
+        }
 
         ran_degradation = min(
             1.0,

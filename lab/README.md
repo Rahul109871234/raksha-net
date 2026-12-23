@@ -9,7 +9,7 @@ JSON evidence.
 bash scripts/setup_lab_env.sh            # toolchain: OpenSSL 3.5, liboqs, Python 3.15, strongSwan 6.2, MongoDB, UERANSIM
 bash scripts/build_open5gs_patched.sh    # Open5GS v2.8.0 + open5gs/patches (needed for pq-native / pq-suci)
 bash scripts/build_ueransim_pq.sh        # UERANSIM e22e057 + RAKSHA-H1 patch (needed for pq-suci)
-unshare -rnm --propagation private python3.15 -m lab.core --profiles classical,pq-native,pq-suci --repeats 3
+unshare -rnm --propagation private ~/py315/python/bin/python3 -m lab.core --profiles classical,pq-native,pq-suci --repeats 3
 python3 scripts/summarize_results.py
 ```
 
@@ -29,7 +29,7 @@ python3 scripts/summarize_results.py
 | `classical` | packaged + shim + libcurl swap | TLS 1.3 X25519, ML-DSA-65 mTLS | IKEv2 x25519 | null | – |
 | `pq` | packaged + shim + libcurl swap | TLS 1.3 **X25519MLKEM768**, ML-DSA-65 mTLS | IKEv2 x25519 **+ ML-KEM-768** | null | – |
 | `pq-native` | **patched** (configurable groups) | same as `pq`, policy set in Open5GS YAML | same as `pq` | null | – |
-| `pq-suci` | patched | same | same | **RAKSHA-H1** (X25519 + ML-KEM-768) | **ML-DSA-65 JWS** gate in front of the UDM |
+| `pq-suci` | patched | same | same | **RAKSHA-H1** (X25519 + ML-KEM-768) | **ML-DSA-65 JWS** native in UDM (patch 0006) |
 
 All IPsec profiles also install **fail-closed** XFRM block policies (host-to-host plus protocol, including ICMP).
 

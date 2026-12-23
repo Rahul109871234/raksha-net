@@ -33,6 +33,8 @@ from discover.risk import finding, summarize
 PROBE_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "X25519", "secp256r1", "secp384r1",
                 "X448", "ffdhe2048"]
 NO_SHARE = ("NO_SUITABLE_KEY_SHARE", "HANDSHAKE_FAILURE", "NO_SHARED_GROUP", "NO_SUITABLE_GROUP")
+# Other server TLS rejection alerts (e.g. wrong-curve / cipher mismatch on TLS 1.2) vs transport failures
+REJECT_ALERTS = NO_SHARE + ("ILLEGAL_PARAMETER", "NO_SHARED_CIPHER", "INSUFFICIENT_SECURITY")
 
 
 def _ctx(pki: Path, groups: str, max_v=ssl.TLSVersion.TLSv1_3, min_v=ssl.TLSVersion.TLSv1_2,
@@ -67,10 +69,11 @@ def _try(ip, port, ctx, sni, timeout=2.0, attempts=2):
         except ssl.SSLCertVerificationError as e:
             return "cert_error", e.verify_message
         except ssl.SSLError as e:
-            r = (e.reason or str(e)).upper()
-            if any(k in r for k in NO_SHARE) or "VERSION" in r or "PROTOCOL" in r:
-                return "rejected", e.reason
-            last = e.reason or str(e)
+            reason = getattr(e, "reason", None) or str(e)
+            r = reason.upper()
+            if any(k in r for k in REJECT_ALERTS) or "VERSION" in r or "PROTOCOL" in r:
+                return "rejected", reason
+            last = reason
         except OSError as e:                    # timeout / reset: retry, then indeterminate (never "rejected")
             last = str(e)
     return "indeterminate", last
@@ -109,8 +112,10 @@ def probe_sbi(ip: str, sni: str, pki: Path, port: int = 7777, client=("controlle
                     out["cleartext_http2"] = True
         except OSError:
             pass
-    st, _ = _try(ip, port, _ctx(pki, "X25519:secp256r1", max_v=ssl.TLSVersion.TLSv1_2, client=client, verify=False), sni)
+    st, info = _try(ip, port, _ctx(pki, "X25519:secp256r1", max_v=ssl.TLSVersion.TLSv1_2, client=client, verify=False), sni)
     out["tls12_accepted"] = {"ok": True, "rejected": False}.get(st)      # None = could not determine
+    if st not in ("ok", "rejected"):
+        out["tls12_error"] = info
     out["complete"] = not out["indeterminate_groups"] and out["tls12_accepted"] is not None
     return out
 
@@ -224,6 +229,18 @@ def run(topology: Path, profile: str, run_dir: Path, pki: Path, out: Path, ue_su
         F.append(finding("token", "proto:nnrf-accesstoken", "pq_hybrid", "ML-DSA-65 JWS, certificate-bound"))
     else:
         unknowns.append("SBI OAuth 2.0 access tokens: not deployed (Open5GS has no Nnrf_AccessToken)")
+
+    # ---- N32 / SEPP inter-PLMN roaming (optional when N32 verification ran)
+    n32_f = run_dir / "cfg" / "n32_sepp.json"
+    if n32_f.exists():
+        n32 = json.loads(n32_f.read_text())
+        if n32.get("all_passed"):
+            unknowns = [u for u in unknowns if not u.startswith("N32 / SEPP")]
+            cb.protocol("proto:n32-sepp", "N32-c/N32-f SEPP PRINS (inter-PLMN)", "other", "TS 29.573 / TS 33.501",
+                        ["X25519MLKEM768", "ML-DSA-65", "AES-256-GCM"], ["X25519MLKEM768", "ML-DSA-65", "AES-256-GCM"],
+                        {"interface": "n32"})
+            F.append(finding("n32", "proto:n32-sepp", "pq_hybrid",
+                             "N32-c X25519MLKEM768 mTLS + N32-f PRINS (AES-256-GCM + ML-DSA-65)"))
 
     # ---- libraries
     libs_f = run_dir / "cfg" / "libs.json"

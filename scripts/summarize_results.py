@@ -31,14 +31,18 @@ if _e2e and max(_e2e) < _fix:
           "13 Dec 2026 bug-hunt fixes (`docs/BUG_HUNT_2026-12-13.md`). The SBI-plane fixes are verified in the core-only "
           "section below. Re-run `bash scripts/verify_full_call_flow.sh` on a host with kernel SCTP to regenerate.", ""]
 
-# ---- single-site 5G SA lab
-rows, groups = [], {}
-for f in sorted(glob.glob(str(R / "e2e" / "comparison_interleaved_*.json"))):
-    groups.setdefault(Path(f).name, "ABCDEFG"[len(groups)])
+# ---- single-site 5G SA lab (newest comparison batch per profile)
+rows_by_prof, groups = {}, {}
+for f in sorted(glob.glob(str(R / "e2e" / "comparison_interleaved_*.json")),
+                key=lambda x: Path(x).stat().st_mtime, reverse=True):
+    fname = Path(f).name
     for c in load(f):
-        rows.append((Path(f).name, c))
-order = ["plain", "classical-ecdsa", "classical", "pq", "pq-native", "pq-suci", "pq-misconfig"]
-rows.sort(key=lambda x: order.index(x[1]["profile"]) if x[1]["profile"] in order else 99)
+        p = c["profile"]
+        if p not in rows_by_prof:
+            groups.setdefault(fname, "ABCDEFG"[len(groups)])
+            rows_by_prof[p] = (fname, c)
+order = ["plain", "classical-ecdsa", "classical", "pq", "pq-native", "pq-suci", "pq-suci-a", "pq-misconfig"]
+rows = sorted(rows_by_prof.values(), key=lambda x: order.index(x[1]["profile"]) if x[1]["profile"] in order else 99)
 L += ["## Single-site 5G SA lab (results/e2e)", "",
       "Profiles were interleaved within each group, and run-to-run spread is shown in brackets. Compare latencies only within "
       "one group. Across groups the machine load differed.", "",
@@ -77,12 +81,31 @@ if ps.exists():
     L += [f"SUCI: scheme {su.get('scheme')}, {su.get('scheme_output_bytes')} B scheme output, MSIN visible: {su.get('imsi_msin_visible_in_suci')}.",
           f"Interop: UE in C to Python gives {su.get('ue_c_to_python_interop')}; Python to UDM in C returns HTTP {su.get('python_to_udm_http_status')}.", ""]
     tg = s.get("token_gate", {})
-    if tg:
-        L += [f"PQ access tokens: {sum(v['pass'] for v in tg['cases'].values())}/{len(tg['cases'])} cases as expected. "
-              f"Token size: ML-DSA-65 {tg['sizes_bytes']['ML-DSA-65_token']} B vs ES256 {tg['sizes_bytes']['ES256_token']} B. "
-              f"Sign / verify medians: {tg['timing_ms']['mldsa_issue_median']} / {tg['timing_ms']['mldsa_verify_median']} ms. "
-              f"UDM request direct / via gate: {tg['timing_ms']['udm_request_direct_median']} / {tg['timing_ms']['udm_request_via_gate_median']} ms "
-              "(the gate is a Python proxy).", ""]
+    if tg and "cases" in tg:
+        ok_cnt = sum(v["pass"] for v in tg["cases"].values())
+        tot_cnt = len(tg["cases"])
+        if tg.get("native"):
+            lat = tg["timing_ms"].get("udm_request_native_oauth2_median")
+            L += [f"PQ access tokens: {ok_cnt}/{tot_cnt} cases as expected (NF-native C enforcement in `open5gs-udmd`; "
+                  f"direct unauthenticated status={tg.get('direct_unauthenticated_status')}). "
+                  f"Token size: ML-DSA-65 {tg['sizes_bytes']['ML-DSA-65_token']} B vs ES256 {tg['sizes_bytes']['ES256_token']} B. "
+                  f"Sign median: {tg['timing_ms']['mldsa_issue_median']} ms; native C OAuth2 UDM request median: {lat} ms.", ""]
+        else:
+            L += [f"PQ access tokens: {ok_cnt}/{tot_cnt} cases as expected. "
+                  f"Token size: ML-DSA-65 {tg['sizes_bytes']['ML-DSA-65_token']} B vs ES256 {tg['sizes_bytes']['ES256_token']} B. "
+                  f"Sign / verify medians: {tg['timing_ms']['mldsa_issue_median']} / {tg['timing_ms']['mldsa_verify_median']} ms. "
+                  f"UDM request direct / via gate: {tg['timing_ms']['udm_request_direct_median']} / {tg['timing_ms']['udm_request_via_gate_median']} ms "
+                  "(the gate is a Python proxy).", ""]
+    elif tg and "error" in tg:
+        msg = (str(tg["error"]).strip().splitlines() or ["unknown"])[-1][:200]
+        L += [f"PQ access tokens: error ({msg}).", ""]
+    n32 = s.get("n32", {})
+    if n32 and "cases" in n32:
+        n32_ok = sum(v["pass"] for v in n32["cases"].values())
+        L += [f"N32 / SEPP (PQ PRINS over HTTP/2 mTLS): {n32_ok}/{len(n32['cases'])} cases as expected. "
+              f"PRINS envelope size: ML-DSA-65 {n32['sizes_bytes']['ML-DSA-65_prins_envelope']} B vs ES256 baseline "
+              f"{n32['sizes_bytes']['ES256_prins_baseline']} B. Round-trip median: "
+              f"{n32['timing_ms']['n32f_prins_h2_roundtrip_median']} ms.", ""]
 
 # ---- RAKSHA CAF (native NF)
 caf_rows = []
@@ -118,17 +141,23 @@ if co:
                  f"{(str(sum(v['pass'] for v in tg['cases'].values())) + '/' + str(len(tg['cases']))) if tg.get('cases') else '-'} |")
     L += [""]
 
-# ---- distributed
-dist = sorted(glob.glob(str(R / "distributed" / "wan*" / "comparison_interleaved*.json")))
-if dist:
+# ---- distributed (newest comparison per WAN delay dir)
+wan_dirs = sorted([Path(p) for p in glob.glob(str(R / "distributed" / "wan*")) if Path(p).is_dir()],
+                  key=lambda x: int(x.name[3:]))
+dist_rows = []
+for wd in wan_dirs:
+    cands = sorted(wd.glob("comparison_interleaved*.json"), key=lambda x: x.stat().st_mtime, reverse=True)
+    if not cands:
+        continue
+    cs = {c["profile"]: c for c in load(cands[0])}
+    dist_rows.append((wd.name[3:], cs))
+if dist_rows:
     L += ["## Distributed core (results/distributed): edge site AMF+SMF, central site the other NFs, WAN netem", "",
           "| One-way WAN delay | classical-ecdsa reg ms | classical (ML-DSA certs) reg ms | pq-native reg ms |", "|---|---|---|---|"]
-    for f in sorted(dist, key=lambda x: int(Path(x).parent.name[3:])):
-        cs = {c["profile"]: c for c in load(f)}
-        L.append(f"| {Path(f).parent.name[3:]} ms | " + " | ".join(fmt(cs.get(p, {}).get("registration_ms_all", []))
-                                                             for p in ("classical-ecdsa", "classical", "pq-native")) + " |")
-    L += ["", "Two runs per cell, median (min-max). These runs used the lab code from before the 13 Dec review fixes; only "
-          "timing is reported from them.", ""]
+    for delay_str, cs in dist_rows:
+        L.append(f"| {delay_str} ms | " + " | ".join(fmt(cs.get(p, {}).get("registration_ms_all", []))
+                                                    for p in ("classical-ecdsa", "classical", "pq-native")) + " |")
+    L += ["", "Two runs per cell, median (min-max), all post-fix full call-flow passes.", ""]
 
 # ---- clean room
 cr = R / "validation" / "clean_room" / "pq-suci_summary.json"

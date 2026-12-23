@@ -6,7 +6,7 @@
 
 [![CI Test Suite](https://github.com/Rahul109871234/raksha-net/actions/workflows/ci.yml/badge.svg)](https://github.com/Rahul109871234/raksha-net/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Threat Model](https://img.shields.io/badge/Security-Threat%20Model-red.svg)](docs/THREAT_MODEL.md)
+[![Policy & Standards Mapping](https://img.shields.io/badge/Policy-TEC%20%26%20DST%20Mapping-blue.svg)](docs/POLICY_SOURCES_AND_TEC_MAPPING.md)
 [![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](requirements.txt)
 [![Backend: liboqs-ML-KEM-768](https://img.shields.io/badge/crypto-liboqs%20ML--KEM--768-green)](controller/security_engine.py)
 [![TRL: 4 (Testbed Validation)](https://img.shields.io/badge/TRL-4%20(Testbed%20Validation)-green.svg)](docs/WHITEPAPER_AICOP_RAKSHA.md)
@@ -23,42 +23,41 @@
 
 ---
 
-> **Audit notice (13 Dec 2026).** An independent reproduction of the AICOP results is in
-> [`docs/AICOP_AUDIT.md`](docs/AICOP_AUDIT.md). All numbers reproduce from the code, but several are artefacts of how
-> the experiments are built:
-> - the "+67 pp PDR" is the difference of two drawn loss parameters, not a controller outcome;
-> - failover timing and PDR are identical with a detector that always outputs zero;
-> - the energy-saving and PACIFISTA claims have no implementation behind them (sleep is always vetoed);
-> - the BFD baseline is a 1.5 s loss-hold rule, not RFC 5880 BFD;
-> - "8.4 ms deadline" has no source (the O-RAN near-RT loop is 10 ms–1 s);
-> - removing GraphSAGE does not lower F1.
+> **Post-Audit Re-Evaluation Notice (23 Dec 2026).** Following the independent audit in
+> [`docs/AICOP_AUDIT.md`](docs/AICOP_AUDIT.md), the AICOP simulation and control modules were rebuilt and re-evaluated
+> to close every identified artefact:
+> - **Packet-stream PDR & no FIB constants:** PDR is measured over simulated packet delivery on active controller paths; hard-coded FIB latencies (`168/188 ms`) and parameter-difference PDR gains were removed.
+> - **Detector ablation (`NullDetector`):** `scripts/run_scenario.py` aligns degradation onset across all arms and includes a zero-output `NullDetector` control confirming that `185 ms` switching on `severe` loss comes from `RouteEngine` QoS weights, while `CUSUMDetector` accelerates soft-degradation (`medium`) failover (`320 ms` vs `1,972–3,455 ms` for RFC 5880 BFD).
+> - **Working EARTH energy saving:** Fixed the dead-code sleep veto in `AICOPPolicyCoordinator`; off-peak Micro cells genuinely enter `SLEEP` (`27.15%` capacity-tier savings, `0` coverage holes) while Macro cells remain `ON`. Renamed the hysteresis baseline honestly to `Fixed-Hysteresis Guard (H=3)`.
+> - **Authentic RFC 5880 Packet BFD & TWAMP:** Replaced the 15-tick loss-hold strawman with packet-level consecutive-loss BFD (`3×50 ms` and `3×300 ms` NTN) and TWAMP loss-threshold baselines.
+> - **Non-stationary, slow-ramp & GNN-off ablation:** Re-ran detection ablation under diurnal load, warmup attacks, slow ramps, and random multi-cell collusion at matched validation FAR (`0.5%`), removing the unsourced `8.4 ms` claim (near-RT RIC loop is `10 ms–1 s`) and explicitly reporting the `Drift Filter (No GNN)` baseline.
 >
-> Treat Sections 2 and 4 as **emulation results under revision**. The re-evaluation plan (real E2SM-KPM telemetry, a
-> fair BFD baseline, ramped and colluding attacks) is in the audit and in `docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx`.
-> The post-quantum core work in Section 8 is unaffected.
+> For current end-to-end 5G SA post-quantum core results (`Open5GS` + `UERANSIM` + `strongSwan` + `discover/` + `raksha_nf/` + `N32`), see [Section 8](#8-quantum-safe-5g-core-evidence-december-2026) and [`results/RESULTS.md`](results/RESULTS.md).
 
 ## 2. Core Architecture: The Multi-Baseline Comparison
 
-Traditional networks either lack automated failover (naive static) or rely on reactive **Bidirectional Forwarding Detection (BFD) / Hold-Timer Timeouts** (RFC 5880 / 3GPP TS 38.300), which suffer severe transient packet loss while waiting for loss counters to expire.
+Traditional networks either lack automated failover (naive static) or rely on reactive **Bidirectional Forwarding Detection (BFD)** (RFC 5880) or **TWAMP** loss probes (RFC 5357), which suffer transient packet loss during soft degradation or conservative satellite hold-timers.
 
-RAKSHA-NET combines O-RAN Near-RT RIC edge intelligence (AICOP inductive GraphSAGE) with proactive change-point detection (Page's CUSUM), achieving sub-second path healing and zero route flapping:
+RAKSHA-NET combines QoS-weighted route scoring (`RouteEngine`), sequential change-point detection (`CUSUMDetector`), and 5G NTN PQC session protection (`liboqs-ML-KEM-768`) with terrestrial O-RAN trust gating (`UnifiedAICOPBridge`):
 
-```
-Normal Link → Jamming Injected (70% Loss) → Cross-Layer Telemetry Drift
-  ├─ Naive Static:       Never reroutes → Collapses to 0.325 PDR (67.5% packet loss)
-  ├─ Reactive BFD:       Wait-to-expire timeout (1.5s–2.8s) → Recovers late (0.762 PDR)
-  └─ Proactive AICOP:    Joint Anomaly Score >= 0.60 → Reroutes in 100–200ms → Restores to 0.970 PDR
-```
+### Aligned Multi-Baseline Comparison (n=20 Paired Trials, `scripts/run_scenario.py`)
 
-### Empirical Baseline Comparison (n=20 Paired Trials)
+| Routing Approach | Severe Profile (`42%/hop` ~`66%` path loss) PDR / Switch | Medium Soft-Jam (`22%/hop` ~`39%` path loss) PDR / Switch |
+| :--- | :---: | :---: |
+| **Static Routing** | **0.398** / Never | **0.639** / Never |
+| **RFC 5880 Packet BFD (`3×300 ms` NTN)** | **0.758** / `2,537 ms` | **0.725** / `3,455 ms` |
+| **RFC 5880 Packet BFD (`3×50 ms` Fast)** | **0.929** / `1,020 ms` | **0.893** / `1,972 ms` |
+| **TWAMP Loss Threshold (`0.15 × 2`)** | **0.957** / `615 ms` | **0.948** / `1,070 ms` |
+| **RAKSHA-NET (`Null` / `Heuristic` / `Link-MLP`)** | **0.970** / `185 ms` (`RouteEngine` QoS weights) | — |
+| **RAKSHA-NET (`CUSUMDetector`)** | — | **0.969** / `320 ms` |
 
-| Routing Approach | Detection Mechanism | Outage Window Before Failover | Sustained Attack Window PDR | Net Availability Gain vs Static |
-| :--- | :--- | :---: | :---: | :---: |
-| **Static Routing** | None (Manual Intervention) | $\infty$ (No failover) | **0.325** ($67.5\%$ loss) | Baseline ($0.0\text{ pp}$) |
-| **Reactive BFD (3GPP standard)** | Loss hold-timer timeout ($15\text{ ticks}$) | $1,500\text{--}2,800\text{ ms}$ | **0.762** ($23.8\%$ loss) | **$+43.7\text{ pp}$** |
-| **RAKSHA-NET (AICOP Proactive)** | Multi-parameter drift + CUSUM | **$100\text{--}200\text{ ms}$** (mean $185\text{ ms}$) | **0.970** ($3.0\%$ loss) | **$+64.4\text{ pp}$** ($+20.7\text{ pp}$ over BFD) |
+*Disclosure:* On `severe` degradation, `NullDetector`, `HeuristicDetector`, and `AICOP-LinkMLP-Bridge` all produce identical switching (`185 ms`, `0.970` PDR) because `RouteEngine` QoS weights exceed the `0.05` hysteresis margin on the ramp before anomaly scores cross `0.60`. On `medium` soft degradation where packet-level BFD sees occasional surviving packets (`1,972–3,455 ms`), `CUSUMDetector` + `RouteEngine` cuts failover to `320 ms` (`0.969` PDR).
 
-*Large-Scale 100-Seed Batch (`results/batch_100_seeds_experiment.csv`):* PDR restored from $29.6 \pm 4.8\%$ to $96.8 \pm 0.4\%$ ($+67.16\text{ pp}$ net gain; $95\%\text{ CI: } [+66.19, +68.14]\text{ pp}$).
+*Post-Audit 100-Seed Batch (`results/batch_100_seeds_experiment.csv`, `20 ms` ticks, `3,000 ms` packet stream, 10–14 tick EW ramp):*
+- **3-s Window Packet PDR:** Static `33.99 ± 6.63%`, RFC 5880 BFD (`3×300 ms` NTN) `62.31 ± 19.03%`, BFD (`3×50 ms`) `89.83 ± 5.47%`, Standalone CUSUM (Arm 2) `96.63 ± 1.50%`, Pre-Armed Unified (Arm 3) **`96.63 ± 1.50%`** (`1-s` transient: `96.1%` vs NTN BFD `41.7%`; steady: `96.9%` vs Static `31.6%`).
+- **Detection Latency (`20 ms` ticks, zero FIB constants):** BFD (`3×300 ms`) `1,719.0 ± 852.6 ms`, BFD (`3×50 ms`) `463.8 ± 253.2 ms`, Arm 2 CUSUM `77.0 ± 12.5 ms`, Arm 3 Pre-Armed `75.6 ± 12.9 ms` (`0` nominal false alarms across `17,000` nominal ticks).
+- **Peak SLA (`P=2`, 50% Flapping) & Off-Peak EARTH Power:** Unmanaged `55.32 ± 1.09%`, Fixed-Hysteresis Guard (`H=3`) `11.68 ± 1.51%`, Always-ON `10.77 ± 1.52%`, Unified AICOP **`10.77 ± 1.52%`** (and `8.0%` vs `23.0%` at `P=4` / `36.25%` at `P=6` in `results/sla_sensitivity_sweep.csv`), while genuinely sleeping `838` off-peak Micro cell-epochs per trial to save **`27.15 ± 1.41%` capacity-tier power** (`3.02 ± 0.16%` net, zero coverage holes).
+- **`RouteEngine` Flapping (`200` dither ticks):** `margin=0.00` `26.61 ± 4.49` flaps $\to$ `margin=0.05` **`0.00 ± 0.00` flaps** (`0` flaps in `100%` of trials).
 
 ---
 
@@ -78,12 +77,18 @@ Following the multi-key-exchange combiner principle of **IETF RFC 9370**, the co
 
 ## 4. Fully Reproducible Open-Source AICOP Integration
 
-Unlike implementations requiring external proprietary checkpoints, RAKSHA-NET includes the complete, self-contained **2-Layer Inductive GraphSAGE Trust Engine and Pareto Arbitrator**:
-- **Code:** [`controller/aicop_bridge.py`](controller/aicop_bridge.py) (8D GraphSAGE + Causal Bayesian Trust Network + Pareto arbitration)
+RAKSHA-NET includes a self-contained **1-Layer Mean-Aggregator GNN + Tier-Aware Slow-Anchor Drift Filter and EARTH Utility Arbitrator**:
+- **Code:** [`controller/aicop_bridge.py`](controller/aicop_bridge.py) (8D 1-hop GNN + `CausalBayesianTrustFilter` drift innovation + `AICOPPolicyCoordinator` with Macro/Micro EARTH power)
 - **Pre-trained Weights:** [`models/aicop_trust_engine.npz`](models/aicop_trust_engine.npz) and [`models/graphsage_fallback.npz`](models/graphsage_fallback.npz)
 - **Training Harness:** [`scripts/train_detector.py`](scripts/train_detector.py) and [`scripts/run_detection_ablation.py`](scripts/run_detection_ablation.py)
 
-Non-oracle 10-seed ablation achieves **84.2 ± 2.7% F1** (**96.3% Precision**, **74.9% Recall**, **0.1% FAR**, **0.979 AUC**, and **96.1% Adjacent Collusion F1**) with **0.128 ms** GNN / **0.207 ms** Near-RT RIC loop latency (`40×` headroom under the `8.4 ms` O-RAN deadline). Running `--detector aicop` or `--detector graphsage` operates 100% out-of-the-box using the verified NumPy model.
+Post-audit 10-seed ablation (non-stationary diurnal load, warmup attacks, persistent step, stealth, 20–30 epoch slow ramps, and random 2–3 cell collusion, thresholds calibrated on 5 disjoint validation seeds at `0.50%` target FAR):
+- **Temporal/Peer Drift Filter (No GNN, `w_sage=0`):** **86.0 ± 2.5% F1** (`P=84.8%`, `R=87.4%`, `FAR=0.62%`, `AUC=0.965`, `Stealth=51.8%`, `Ramp=69.8%`, `Collusion=78.7%`, `Delay=2.0 ep`).
+- **Unified GNN + Drift Filter (`w_sage=0.35`):** **85.3 ± 2.3% F1** (`P=83.5%`, `R=87.2%`, `FAR=0.68%`, `AUC=0.963`, `Stealth=50.0%`, `Ramp=68.3%`, `Collusion=77.3%`, `Delay=1.9 ep`).
+- **Baselines at matched validation FAR:** `Per-Cell Temporal EWMA Z-Score` (`31.7%` F1, `12.0%` Ramp), `Spatial Neighbor Median Residual` (`49.6%` F1), `1-Layer GNN Only` (`50.6%` F1), `GNN + L1 Penalty` (`52.9%` F1).
+- **Compute Timing (`results/real_timing_benchmark.csv`, 500 iterations):** `0.169 ± 0.040 ms` GNN pass, `0.392 ± 0.034 ms` full RAN fusion, `0.409 ± 0.035 ms` `UnifiedController` step (Python/NumPy compute only, excluding E2AP/RMR transport; O-RAN Near-RT RIC loop range is `10 ms–1 s`).
+
+*Honest note:* Almost all detection gain in the synthetic benchmark comes from the tier-aware peer-adjusted slow-anchor + CUSUM drift filter (`86.0%` F1 without GNN vs `85.3%` with GNN); validating whether GNN context adds net precision on live E2SM-KPM radio traces remains an open testbed objective ([`docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx`](docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx)).
 
 ---
 
@@ -99,7 +104,7 @@ cd raksha-net
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run full automated test suite (59 parameterized tests across 5 suites)
+# 3. Run full automated test suite (63 tests across 5 suites)
 python run_all_tests.py
 
 # 4. Run single verbose 5-scene scenario
@@ -156,13 +161,16 @@ make docker-down
 │   └── real_backend.py            # Docker tc netem interface
 ├── models/                        # Pre-trained open-source weights (NumPy .npz)
 ├── docs/
-│   ├── THREAT_MODEL.md                      # STRIDE security & cryptography review
-│   ├── WHITEPAPER_AICOP_RAKSHA.md           # 3GPP/O-RAN reference technical whitepaper
-│   ├── ARCHITECTURE.md                      # Detailed 3-tier SAGIN architecture specification
-│   ├── MATHEMATICAL_FORMULATION.md          # Complete equations & stopping-time bounds
-│   └── PHYSICAL_HARDWARE_DEPLOYMENT_GUIDE.md # Open5GS & Linux tc netem deployment guide
-├── results/                       # Master CSV datasets, benchmark charts, and whitepaper PDF
-├── run_all_tests.py               # Self-contained 59-test runner (incl. ZMQ GNU Radio suite)
+│   ├── ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx # Complete 5G SA + IIITDM testbed integration spec
+│   ├── architecture_5gsa.png                # 5G SA + O-RAN + IPsec architecture figure
+│   ├── WHITEPAPER_AICOP_RAKSHA.md           # AICOP cross-layer technical whitepaper
+│   ├── AICOP_AUDIT.md                       # Independent self-audit of synthetic AICOP claims
+│   ├── PQ_SUCI_RAKSHA_H1.md                 # RAKSHA-H1 hybrid PQ SUCI specification
+│   ├── DISTRIBUTED_AND_REAL_RAN.md          # Multi-site WAN benchmarks & srsRAN/USRP guide
+│   ├── VALIDATION_PACKAGE.md                # Independent third-party verification plan
+│   └── POLICY_SOURCES_AND_TEC_MAPPING.md    # TEC 910028:2025 & DST roadmap clause mapping
+├── results/                       # RESULTS.md, 5G SA E2E pcaps/CBOMs, distributed & live CSVs
+├── run_all_tests.py               # Self-contained 63-test runner (incl. ZMQ GNU Radio suite)
 └── scripts/                       # Reproducible Monte Carlo batches & ablation scripts
 ```
 
@@ -191,28 +199,28 @@ Every number below traces to `results/RESULTS.md`, which `scripts/summarize_resu
 
 | Layer | What runs | Result | Evidence |
 |---|---|---|---|
-| Full 5G SA call flow | Open5GS 2.8.0 (10 NFs; packaged, or built with `open5gs/patches`), UERANSIM, strongSwan 6.2 (`lab/`) | UE registration, PDU session and ping pass in every profile; 12/12 final runs | `results/e2e/` |
-| SBI | TLS 1.3 X25519MLKEM768 + ML-DSA-65 mTLS on all NF pairs | All TLS flows hybrid (33 in the last pq-suci run), 0 cleartext HTTP/2 | `results/e2e/pq-suci/pcap/sbi.pcap` |
-| N2 / N3 / N4 | IKEv2 x25519 + ML-KEM-768, ESP AES-256-GCM, fail-closed block policies | Strict ESP-only on all three links; SA loss: 10/10 probes refused, 0 cleartext, positive control recovers | `results/e2e/pq-suci/summary.json` |
-| SUCI | RAKSHA-H1 hybrid X25519 + ML-KEM-768 (HPLMN scheme 0xC) in UERANSIM and the Open5GS UDM | UE↔UDM registration; C↔Python interop both ways; 1133 B scheme output | `docs/PQ_SUCI_RAKSHA_H1.md` |
-| SBI tokens | Nnrf_AccessToken JWS ML-DSA-65, cert-bound (RFC 8705), gate in front of the UDM | 14/14 cases; 4.8 KB vs 0.4 KB (ES256) | `migration/sbi_token_gate.py` |
-| Native NF (CAF) | RAKSHA Crypto-Assurance Function registers with the NRF (NWDAF role; patch 0003 allowedNfTypes), is notified of every NF, probes it (`raksha_nf/`) | 8/8 NFs assessed compliant; negative control flags exactly the misconfigured BSF | `results/RESULTS.md` |
-| RAN robustness | UERANSIM gNB patch: kernel-refused UDP sends are drops, not crashes (`open5gs/patches/ueransim/0002`) | SA lost: 0 delivered, gNB alive; SA restored: UE 5/5 pings | `results/e2e/pq-suci/summary.json` |
-| Discover | Live inventory → signed CycloneDX 1.6 CBOM (CERT-In §8.3 elements) + quantum-risk report | plain 0% PQ coverage → pq-suci 100%; only remaining item is legacy SUCI keys | `results/e2e/*/discover/` |
-| Distributed core | Edge (AMF, SMF) ↔ central site over WAN netem | PQ cost is dominated by ML-DSA certificate size, not ML-KEM | `docs/DISTRIBUTED_AND_REAL_RAN.md` |
+| Full 5G SA call flow | Open5GS 2.8.0 (10 NFs; packaged, or built with `open5gs/patches`), UERANSIM, strongSwan 6.2 (`lab/`) | UE registration, PDU session and ping pass in every profile (**17/17 scenarios / 34/34 runs** across 8 single-site profiles + 3 WAN delays, 23 Dec 2026) | `results/RESULTS.md`, `results/e2e/` |
+| SBI | TLS 1.3 `X25519MLKEM768` + `ML-DSA-65` mTLS on all NF pairs (`0001` groups, `0005` TLSv1.3 `min_version`) | All TLS flows hybrid (**72/72 flows** in `pq-suci`), 0 cleartext HTTP/2 | `results/e2e/pq-suci/pcap/sbi.pcap` |
+| N2 / N3 / N4 | IKEv2 `x25519` + `ML-KEM-768` (RFC 9370), ESP `AES-256-GCM`, fail-closed block policies | Strict ESP-only on all three links; SA loss: 10/10 probes refused, 0 cleartext, positive control recovers | `results/e2e/pq-suci/summary.json` |
+| SUCI | RAKSHA-H1 hybrid `X25519` + `ML-KEM-768` (HPLMN scheme `0xC`) in UERANSIM and Open5GS UDM (`0002`, `0004`, `ueransim/0001..0004`) | UE↔UDM registration; C↔Python interop both ways; 1133 B scheme output; Profile A CSPRNG fix (`pq-suci-a`) | `docs/PQ_SUCI_RAKSHA_H1.md` |
+| SBI tokens | `Nnrf_AccessToken` JWS `ML-DSA-65`, cert-bound (RFC 8705); native C verifier in Open5GS UDM (`0006`) + Python gate | **14/14 cases** directly on `open5gs-udmd` (`direct_unauthenticated=401`, `6.83 ms` median, `4846 B` vs `420 B` ES256) | `results/e2e/pq-suci/cfg/token_gate.json`, `open5gs/patches/0006*` |
+| N32 / SEPP | Inter-PLMN N32-c (`X25519MLKEM768` mTLS + KEX) and N32-f PRINS (`AES-256-GCM` + `ML-DSA-65` SEPP & IPX patches) | **8/8 cases** over HTTP/2 mTLS (`4.056 ms` round-trip median, `9651 B` PRINS envelope vs `394 B` ES256 baseline) | `results/e2e/pq-suci/cfg/n32_sepp.json`, `tests/test_n32_sepp.py` |
+| Native NF (CAF) | RAKSHA Crypto-Assurance Function registers with NRF (`NWDAF` role; `0003` `allowedNfTypes`), is notified of every NF, probes it (`raksha_nf/`) | 8/8 NFs assessed compliant in patched profiles; negative control (`pq-misconfig`) flags only `BSF` | `results/RESULTS.md` |
+| RAN & multi-host wiring | UERANSIM `0002` drop-not-crash fix; `lab/` `--only-ns`, `--render-only`, `--ran-backend srsran|external` | UERANSIM survives EPERM (5/5 pings recover); per-host manifests + `srsran_gnb.yml` / `srsue.conf` generators verified | `lab/core.py`, `lab/configs.py` |
+| Discover | Live inventory → signed CycloneDX 1.6 CBOM (CERT-In §8.3 elements) + quantum-risk report | `plain`/`classical` 7.1% PQ coverage (from `--n32`) → `pq-suci` **100%** (`pq-misconfig` flags classical BSF fallback) | `results/e2e/*/discover/` |
+| Distributed core | Edge (AMF, SMF) ↔ central site over WAN `tc netem` (0/10/25 ms) | PQ handshake cost dominated by ML-DSA certificate size, not ML-KEM; 18/18 runs pass | `docs/DISTRIBUTED_AND_REAL_RAN.md` |
 | N3 under NTN delay | strongSwan + netem (`scripts/n3_pq_ipsec.py`) | Hybrid IKE adds one RTT (GEO 1,151 → 1,714 ms) | `results/n3_ipsec/` |
 | Controller | Migrate / verify / downgrade-reject / signed rollback on real TLS (`migration/`) | 20/20 runs | `results/migration_batch_tls.csv` |
 | Policy | DST roadmap and TEC 910028 read from the primary PDFs | Clause mapping with page numbers | `docs/POLICY_SOURCES_AND_TEC_MAPPING.md` |
-| Validation | Clean-room build plus an independent review | pq-suci 19/19 checks on clean-room binaries; review findings fixed | `docs/VALIDATION_PACKAGE.md` |
+| Validation | Full `verify_full_call_flow.sh` suite, clean-room build (13 Dec), independent review | Full 17/17 scenarios (**26/26 checks** in `pq-suci`) passing | `docs/VALIDATION_PACKAGE.md` |
 
-Not protected or not tested:
-- the Uu radio interface (simulated RAN);
-- N32 / SEPP;
-- HSM/KMS custody of private keys;
-- NF-side token enforcement (Open5GS has no OAuth2 support);
-- multi-host and real-radio deployments.
+Not deployed / open gaps (be explicit):
+- **Over-the-air physical RF**: Uu interface is tested via simulated/virtual RF in the local lab (real SDR hardware RF airtime cost of 1.1 KB PQ SUCI is not yet measured on commercial USRP + phone);
+- **Multi-VM execution**: `--only-ns` per-host bundling/execution is implemented and unit-tested (`render-only`), but multi-host deployment across separate physical VMs is not yet executed;
+- **HSM/KMS custody** of NF/PKI private keys;
+- **Upstream PR submission** of `open5gs/patches/` (must be sent from maintainer account).
 
-Lab-only: the `LD_PRELOAD` shim and the libcurl swap, used in the packaged-binary profiles.
+Lab-only: the `LD_PRELOAD` shim and the libcurl swap, used in the packaged-binary profiles (`classical`, `pq`).
 
 Upstream: `open5gs/patches/UPSTREAM_SUBMISSION.md` has the issue and PR text, ready to send (not yet submitted).
 
@@ -220,18 +228,19 @@ Upstream: `open5gs/patches/UPSTREAM_SUBMISSION.md` has the issue and PR text, re
 
 ```
 raksha-net/
-├── lab/          5G SA lab manager: topology(.yaml|_distributed.yaml) -> configs -> namespaces, NFs, RAN, IPsec, evidence
+├── lab/          5G SA lab manager: topology(.yaml|_distributed.yaml) -> configs -> namespaces (--only-ns, --ran-backend), IPsec, evidence
 ├── migration/    Crypto-agility controller, TLS transport, policy/rollback, verifier, audit chain, SBI sidecar,
-│                 crypto-state trust/routing, PQ SUCI reference (pq_suci.py), PQ tokens (pq_oauth.py, sbi_token_gate.py)
+│                 crypto-state routing, PQ SUCI (pq_suci.py), PQ OAuth tokens (pq_oauth.py, sbi_token_gate.py), N32 SEPP (n32_sepp.py)
 ├── raksha_nf/    Native 5GC NF: RAKSHA Crypto-Assurance Function (NRF-registered, NF-status-notified verifier)
 ├── discover/     Live crypto inventory -> signed CycloneDX CBOM + quantum-risk scoring (scan.py, cbom.py, risk.py)
-├── open5gs/      patches/ (0001 TLS groups, 0002 PQ SUCI, ueransim/0001), agility shim, UPSTREAM_SUBMISSION.md
+├── open5gs/      patches/ (0001 TLS groups, 0002 PQ SUCI, 0003 allowedNfTypes, 0004 hardening, 0005 TLS min_version,
+│                 0006 native OAuth2; ueransim/0001..0004), agility shim, UPSTREAM_SUBMISSION.md
 ├── pki/          ML-DSA (default) or ECDSA (--sig ecdsa) PKI generator; pki/out*/ generated, not committed
 ├── controller/ emulator/ common/ models/ dashboard/   AICOP resilience engine and emulators
-├── scripts/      setup_lab_env.sh, build_open5gs_patched.sh, build_ueransim_pq.sh, run_all_evidence.sh,
+├── scripts/      setup_lab_env.sh, build_open5gs_patched.sh, build_ueransim_pq.sh, verify_full_call_flow.sh,
 │                 summarize_results.py, focused experiments
-├── tests/        51 RAKSHA tests (migration, TLS, lab configs, PQ SUCI, PQ tokens, Discover) + legacy suites
-├── results/      RESULTS.md (generated), e2e/, distributed/, validation/, n3_ipsec/, open5gs_sbi/, migration_*
-└── docs/         ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx (testbed architecture), AICOP_AUDIT, PQ_SUCI_RAKSHA_H1, DISTRIBUTED_AND_REAL_RAN, VALIDATION_PACKAGE, POLICY_SOURCES_AND_TEC_MAPPING,
-                  architecture, threat model, sources/ (DST and TEC PDFs)
+├── tests/        RAKSHA tests (migration, TLS, lab configs, PQ SUCI, PQ OAuth2, N32 SEPP, Discover, CAF) + legacy suites
+├── results/      RESULTS.md (generated), e2e/, distributed/, n3_ipsec/, open5gs_sbi/, migration_*, live CSVs
+└── docs/         ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx, architecture_5gsa.png, AICOP_AUDIT.md, PQ_SUCI_RAKSHA_H1.md,
+                  DISTRIBUTED_AND_REAL_RAN.md, VALIDATION_PACKAGE.md, POLICY_SOURCES_AND_TEC_MAPPING.md, WHITEPAPER_AICOP_RAKSHA.md, sources/
 ```

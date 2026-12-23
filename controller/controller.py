@@ -55,6 +55,7 @@ class Controller:
         agg_window: int = 5,
         enable_leach_rounds: bool = False,
         round_ticks: int = 50,
+        write_live: bool = False,
     ):
         if net is not None:
             self.net = net
@@ -70,7 +71,7 @@ class Controller:
         self.trust = TrustEngine()
         self.enable_energy = enable_energy
         self.router = RouteEngine(ROUTES, enable_energy=enable_energy)
-        self.sec = SecurityEngine()
+        self.sec = SecurityEngine(log_to_file=write_live)
 
         self.enable_aggregation = enable_aggregation
         self.aggregator = AggregationEngine(window=agg_window) if enable_aggregation else None
@@ -86,9 +87,13 @@ class Controller:
         self.decisions: list[RouteDecision] = []
         self.allow_recovery = allow_recovery
         self.verbose = verbose
+        self.write_live = write_live
         self._recovery_count: dict[str, int] = defaultdict(int)
-        self._live_state_path = pathlib.Path('runs/live_state.json')
-        self._live_state_path.parent.mkdir(exist_ok=True)
+        if self.write_live:
+            self._live_state_path = pathlib.Path('runs/live_state.json')
+            self._live_state_path.parent.mkdir(exist_ok=True)
+        else:
+            self._live_state_path = None
 
     @property
     def detector_name(self) -> str:
@@ -167,7 +172,8 @@ class Controller:
         if self.verbose and decision.reason != 'keep':
             log.info('[t=%dms] ROUTE %s->%s | %s', decision.t_ms, decision.previous, decision.chosen, decision.reason)
 
-        self._write_live(decision, tel, ok, n)
+        if self.write_live:
+            self._write_live(decision, tel, ok, n)
         return (decision, ok, n)
 
     def _write_live(self, decision: RouteDecision, tel: dict, ok: int, n: int):

@@ -18,21 +18,23 @@ udm:
     tls:
       server:
         scheme: https
-        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/udm.key
-        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/udm.chain.pem
+        private_key: /home/rahul/raksha-net/pki/out-ecdsa/udm.key
+        cert: /home/rahul/raksha-net/pki/out-ecdsa/udm.chain.pem
         verify_client: true
-        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/ca-bundle.pem
+        verify_client_cacert: /home/rahul/raksha-net/pki/out-ecdsa/ca-bundle.pem
         groups: X25519
+        min_version: TLSv1.3
       client:
         scheme: https
-        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/ca-bundle.pem
-        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/udm.key
-        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out-ecdsa/udm.chain.pem
+        cacert: /home/rahul/raksha-net/pki/out-ecdsa/ca-bundle.pem
+        client_private_key: /home/rahul/raksha-net/pki/out-ecdsa/udm.key
+        client_cert: /home/rahul/raksha-net/pki/out-ecdsa/udm.chain.pem
         groups: X25519
+        min_version: TLSv1.3
   hnet:
   - id: 1
     scheme: 1
-    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/curve25519-1.key
+    key: /home/rahul/o5pq/etc/open5gs/hnet/curve25519-1.key
   - id: 2
     scheme: 2
-    key: /sessions/awesome-confident-allen1f9221/o5gs/etc/open5gs/hnet/secp256r1-2.key
+    key: /home/rahul/o5pq/etc/open5gs/hnet/secp256r1-2.key

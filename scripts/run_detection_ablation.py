@@ -1,32 +1,29 @@
 """
 scripts/run_detection_ablation.py
 ==================================
-Empirical, Reproducible Detection & Algorithmic Ablation Study.
-Directly generates every row and column of the Whitepaper's Table 4.2:
-  1. Tuned Spatial Median Residual
-  2. 2-Layer MLP (No Graph Aggregation, 4 features)
-  3. GraphSAGE-Only (Learned GNN, 8 concatenated features matching Eq. 1-2)
-  4. Deviation Penalty-Only (Heuristic exp(-beta * ||x_rep - x_ref||_1))
-  5. GraphSAGE + L1 Penalty (Prior Baseline)
-  6. Unified GraphSAGE + Bayesian (Ours: Causal Bayesian Trust Network)
+Post-Audit Empirical Detection & Algorithmic Ablation Study.
 
-Key Scientific Rigor Improvements:
-  - Reference vector x_v^ref is NON-ORACLE: derived online from temporal EWMA
-    and spatial neighbor consensus (no access to true latent unperturbed load).
-  - GraphSAGE architecture strictly matches Eq. 1 & 2: W1 in R^(16x8) operates on
-    concatenated self-features and neighbor mean aggregate [x_v || mean(x_u)].
-  - Strict Held-Out Evaluation: GNN and MLP are trained ONLY on gross FDI attacks.
-    Stealth attacks (delta <= 0.15 = 2.5 sigma) and multi-cell collusion are strictly
-    held out from training to test genuine generalization.
-  - Chronological 70/30 split across 2,000 epochs (12 cells x 2,000 epochs = 24,000 cell-epochs):
-    1,400 warmup epochs, 600 evaluation epochs (7,200 cell-epochs).
-  - True cell-epoch prevalence is measured and printed explicitly.
+Fixes all detection-evaluation issues identified in docs/AICOP_AUDIT.md (F6-F9, F13-F15):
+  1. Non-stationary fleet traffic: correlated diurnal wave + tier offsets + local jitter.
+  2. Attacks occur in BOTH the calibration/warmup window (ep 400..1200) and the held-out
+     test window (ep 1400..2000), eliminating the privileged clean-warmup assumption.
+  3. Realistic multi-epoch attack suite in test:
+       - Gross FDI (5-10 epochs, delta in [0.25, 0.55])
+       - Stealth FDI (5-10 epochs, delta in [0.09, 0.16])
+       - Slow-ramp "boiling frog" FDI (20-30 epochs linear ramp up to 0.28-0.36)
+       - Randomized multi-cell collusion (2-3 random adjacent cells, random sign, 0.14-0.28)
+  4. Fair baselines calibrated on disjoint validation seeds (SEEDS_VAL) at a matched
+     target False Alarm Rate (FAR = 0.5%), then evaluated on disjoint test seeds (SEEDS_TEST).
+  5. Explicit ablation row comparing Temporal/Spatial Drift Filter WITHOUT GNN (`w_sage=0`)
+     against Unified GNN + Drift Filter (`w_sage=0.35`) using the actual shipped
+     `controller/aicop_bridge.py` (`CausalBayesianTrustFilter` & `GraphSAGETrustEngine`).
 
-Saves results to results/detection_ablation_results.csv.
+Saves results to results/detection_ablation_results.csv and results/detection_ablation_per_seed.csv.
 """
 
 from __future__ import annotations
 
+import math
 import pathlib
 import sys
 import time
@@ -35,31 +32,25 @@ import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from controller.aicop_bridge import CausalBayesianTrustFilter, _MAP_TRUST_SHIFT, fit_binary_mlp_adam
+from controller.aicop_bridge import (
+    CausalBayesianTrustFilter,
+    GraphSAGETrustEngine,
+    UnifiedAICOPBridge,
+    fit_binary_mlp_adam,
+)
 
 RESULTS_DIR = pathlib.Path(__file__).resolve().parent.parent / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
-# 3x4 Planar Grid Topology (12 cells, 17 edges)
-GRID_ADJACENCY = {
-    "gNB-01": ["gNB-02", "gNB-05"],
-    "gNB-02": ["gNB-01", "gNB-03", "gNB-06"],
-    "gNB-03": ["gNB-02", "gNB-04", "gNB-07"],
-    "gNB-04": ["gNB-03", "gNB-08"],
-    "gNB-05": ["gNB-01", "gNB-06", "gNB-09"],
-    "gNB-06": ["gNB-02", "gNB-05", "gNB-07", "gNB-10"],
-    "gNB-07": ["gNB-03", "gNB-06", "gNB-08", "gNB-11"],
-    "gNB-08": ["gNB-04", "gNB-07", "gNB-12"],
-    "gNB-09": ["gNB-05", "gNB-10"],
-    "gNB-10": ["gNB-06", "gNB-09", "gNB-11"],
-    "gNB-11": ["gNB-07", "gNB-10", "gNB-12"],
-    "gNB-12": ["gNB-08", "gNB-11"],
-}
-NODE_LIST = sorted(list(GRID_ADJACENCY.keys()))
+BRIDGE_REF = UnifiedAICOPBridge(num_cells=12)
+GRID_ADJACENCY = BRIDGE_REF.adjacency
+NODE_LIST = sorted(GRID_ADJACENCY.keys())
 N_NODES = len(NODE_LIST)
 NODE_TO_IDX = {nid: i for i, nid in enumerate(NODE_LIST)}
 
-SEEDS = [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]
+SEEDS_VAL = [11, 23, 37, 53, 71]
+SEEDS_TEST = [42, 107, 211, 389, 523, 647, 761, 883, 941, 1039]
+TARGET_FAR = 0.005  # 0.5% operational false-alarm target for threshold calibration
 
 
 def sigmoid(x):
@@ -71,12 +62,7 @@ def relu(x):
 
 
 def generate_train_dataset(n_samples=3500, seed=42):
-    """
-    Generate vectorized balanced training data (50% honest, 50% gross FDI).
-    Stealth and collusion attacks are strictly held out from training, while
-    neighbor baselines are sampled independently across cells to preserve
-    spatial baseline heterogeneity.
-    """
+    """Balanced synthetic training data (gross FDI only; stealth, ramp, collusion held out)."""
     rng = np.random.default_rng(seed)
     half = n_samples // 2
 
@@ -96,12 +82,8 @@ def generate_train_dataset(n_samples=3500, seed=42):
     rep_l[half:] = np.clip(ref_l[half:] + d_l, 0.0, 1.0)
     rep_s[half:] = np.clip(ref_s[half:] + d_s, 0.0, 1.0)
 
-    nbr_rep_l = np.clip(nbr_ref_l + rng.normal(0.0, 0.045, n_samples), 0.0, 1.0).astype(
-        np.float32
-    )
-    nbr_rep_s = np.clip(nbr_ref_s + rng.normal(0.0, 0.03, n_samples), 0.0, 1.0).astype(
-        np.float32
-    )
+    nbr_rep_l = np.clip(nbr_ref_l + rng.normal(0.0, 0.045, n_samples), 0.0, 1.0).astype(np.float32)
+    nbr_rep_s = np.clip(nbr_ref_s + rng.normal(0.0, 0.03, n_samples), 0.0, 1.0).astype(np.float32)
 
     X_self = np.column_stack([rep_l, rep_s, ref_l, ref_s]).astype(np.float32)
     X_sage = np.column_stack(
@@ -115,8 +97,6 @@ def generate_train_dataset(n_samples=3500, seed=42):
 
 
 class VectorizedNeuralNet:
-    """Vectorized 2-layer Neural Network matching Eq. 1 & 2 trained via Adam."""
-
     def __init__(self, in_features: int, hidden: int = 16, lr: float = 0.05, epochs: int = 200):
         self.in_features = in_features
         self.hidden = hidden
@@ -131,130 +111,183 @@ class VectorizedNeuralNet:
         weights = fit_binary_mlp_adam(
             X, y, hidden=self.hidden, epochs=self.epochs, lr=self.lr, seed=seed
         )
-        self.w1 = weights["w1"]
-        self.b1 = weights["b1"]
-        self.w2 = weights["w2"]
-        self.b2 = weights["b2"]
+        self.w1, self.b1, self.w2, self.b2 = (
+            weights["w1"], weights["b1"], weights["w2"], weights["b2"]
+        )
 
     def predict_trust(self, X: np.ndarray) -> np.ndarray:
-        """Computes sigma(z_v) trust logit projection (Eq. 2)."""
         h1 = relu(self.w1 @ X.T + self.b1[:, None])
         logits = self.w2 @ h1 + self.b2
         return sigmoid(logits)
 
 
-def generate_fleet_eval_trajectory(num_epochs=2000, seed=42):
+def _sample_connected_subset(rng, size: int) -> list[int]:
+    """Sample a random connected cluster of `size` cells in the 3x4 grid."""
+    start = int(rng.integers(0, N_NODES))
+    cluster = [start]
+    while len(cluster) < size:
+        frontier = []
+        for u in cluster:
+            for nbr in GRID_ADJACENCY[NODE_LIST[u]]:
+                ni = NODE_TO_IDX[nbr]
+                if ni not in cluster:
+                    frontier.append(ni)
+        if not frontier:
+            break
+        cluster.append(int(rng.choice(frontier)))
+    return cluster
+
+
+def generate_fleet_eval_trajectory(num_epochs: int = 2000, seed: int = 42):
     """
-    Generates realistic 12-cell O-RAN trajectory over space and time.
-    Calculates reference load and SINR purely from observable signals:
-      - Temporal EWMA of past reports
-      - Spatial neighbor consensus (median of neighbors)
-    NO ORACLE ACCESS TO TRUE LATENT LOAD.
+    Generates a non-stationary 12-cell O-RAN trajectory:
+      - Correlated diurnal sinusoid (+/- 0.14) across the fleet + cell-specific offsets
+      - Attacks present during BOTH warmup (ep 400..1200) and test (ep 1400..2000)
+      - Persistent step, stealth, slow-ramp (20-30 ep), and randomized multi-cell collusion
     """
     rng = np.random.default_rng(seed)
 
-    # Underlying latent physical load profile (unobserved)
-    base_load = rng.uniform(0.40, 0.65, size=N_NODES)
-    base_sinr = rng.uniform(0.70, 0.85, size=N_NODES)
+    base_load = rng.uniform(0.38, 0.58, size=N_NODES)
+    base_sinr = rng.uniform(0.68, 0.84, size=N_NODES)
+    phase_offsets = rng.uniform(-0.25, 0.25, size=N_NODES)
 
     rep_loads = np.zeros((num_epochs, N_NODES), dtype=np.float32)
     rep_sinrs = np.zeros((num_epochs, N_NODES), dtype=np.float32)
     ref_loads = np.zeros((num_epochs, N_NODES), dtype=np.float32)
     ref_sinrs = np.zeros((num_epochs, N_NODES), dtype=np.float32)
 
-    labels = np.zeros((num_epochs, N_NODES), dtype=np.float32)  # 1 = attack, 0 = nominal
-    attack_types = np.zeros((num_epochs, N_NODES), dtype=np.int32)  # 0=norm, 1=gross, 2=stealth, 3=collusion
+    labels = np.zeros((num_epochs, N_NODES), dtype=np.float32)
+    # 0=norm, 1=gross_persistent, 2=stealth_persistent, 3=collusion, 4=slow_ramp
+    attack_types = np.zeros((num_epochs, N_NODES), dtype=np.int32)
+    attack_episode_ids = np.full((num_epochs, N_NODES), -1, dtype=np.int32)
 
-    # Online observable EWMA trackers
+    # Pre-schedule persistent, slow-ramp, and collusion attack episodes (in warmup & test)
+    # Schedule episodes cleanly without overlapping on the same cell
+    def schedule_window(start_ep: int, end_ep: int, n_episodes: int, ep_id_start: int):
+        ep_id = ep_id_start
+        ep = start_ep
+        modes = ["gross", "stealth", "collusion", "ramp"]
+        probs = [0.25, 0.25, 0.25, 0.25]
+        while ep < end_ep - 35 and ep_id < ep_id_start + n_episodes:
+            mode = str(rng.choice(modes, p=probs))
+            if mode == "ramp":
+                dur = int(rng.integers(20, 31))
+                cells = [int(rng.integers(0, N_NODES))]
+                sign_l = float(rng.choice([-1.0, 1.0]))
+                sign_s = -sign_l if sign_l > 0 else float(rng.choice([-1.0, 1.0]))
+                max_dl = float(rng.uniform(0.26, 0.36))
+                max_ds = float(rng.uniform(0.18, 0.28))
+                for k in range(dur):
+                    frac = (k + 1) / dur
+                    for c in cells:
+                        labels[ep + k, c] = 1.0
+                        attack_types[ep + k, c] = 4
+                        attack_episode_ids[ep + k, c] = ep_id
+                        rep_loads[ep + k, c] += sign_l * max_dl * frac
+                        rep_sinrs[ep + k, c] += sign_s * max_ds * frac
+                ep += dur + int(rng.integers(12, 22))
+            elif mode == "collusion":
+                dur = int(rng.integers(6, 13))
+                csize = int(rng.choice([2, 3]))
+                cells = _sample_connected_subset(rng, csize)
+                sign_l = float(rng.choice([-1.0, 1.0]))
+                sign_s = float(rng.choice([-1.0, 1.0]))
+                dl = float(rng.uniform(0.14, 0.26))
+                ds = float(rng.uniform(0.11, 0.20))
+                for k in range(dur):
+                    for c in cells:
+                        labels[ep + k, c] = 1.0
+                        attack_types[ep + k, c] = 3
+                        attack_episode_ids[ep + k, c] = ep_id
+                        rep_loads[ep + k, c] += sign_l * (dl + float(rng.normal(0, 0.01)))
+                        rep_sinrs[ep + k, c] += sign_s * (ds + float(rng.normal(0, 0.01)))
+                ep += dur + int(rng.integers(10, 18))
+            elif mode == "stealth":
+                dur = int(rng.integers(5, 11))
+                c = int(rng.integers(0, N_NODES))
+                sign_l = float(rng.choice([-1.0, 1.0]))
+                sign_s = float(rng.choice([-1.0, 1.0]))
+                dl = float(rng.uniform(0.10, 0.16))
+                ds = float(rng.uniform(0.08, 0.13))
+                for k in range(dur):
+                    labels[ep + k, c] = 1.0
+                    attack_types[ep + k, c] = 2
+                    attack_episode_ids[ep + k, c] = ep_id
+                    rep_loads[ep + k, c] += sign_l * dl
+                    rep_sinrs[ep + k, c] += sign_s * ds
+                ep += dur + int(rng.integers(10, 18))
+            else:
+                dur = int(rng.integers(5, 11))
+                c = int(rng.integers(0, N_NODES))
+                sign_l = float(rng.choice([-1.0, 1.0]))
+                sign_s = float(rng.choice([-1.0, 1.0]))
+                dl = float(rng.uniform(0.25, 0.50))
+                ds = float(rng.uniform(0.20, 0.42))
+                for k in range(dur):
+                    labels[ep + k, c] = 1.0
+                    attack_types[ep + k, c] = 1
+                    attack_episode_ids[ep + k, c] = ep_id
+                    rep_loads[ep + k, c] += sign_l * dl
+                    rep_sinrs[ep + k, c] += sign_s * ds
+                ep += dur + int(rng.integers(10, 18))
+            ep_id += 1
+        return ep_id
+
+    # Store FDI perturbations temporarily in rep_loads/rep_sinrs, then add physical state
+    next_ep_id = schedule_window(350, 1250, 18, 0)
+    schedule_window(1410, 1990, 16, next_ep_id)
+
     ewma_l = np.copy(base_load)
     ewma_s = np.copy(base_sinr)
-
     nbr_indices_by_node = [
         [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]] for nid in NODE_LIST
     ]
 
-    def _fast_med(arr, idxs):
-        vals = sorted(float(arr[idx]) for idx in idxs)
-        k = len(vals)
-        mid = k // 2
-        return vals[mid] if k % 2 == 1 else 0.5 * (vals[mid - 1] + vals[mid])
-
     for ep in range(num_epochs):
-        # Latent true state with physical jitter (sigma = 0.05)
-        true_l = np.clip(base_load + rng.normal(0, 0.05, size=N_NODES), 0.10, 0.90)
-        true_s = np.clip(base_sinr + rng.normal(0, 0.03, size=N_NODES), 0.20, 0.95)
+        # Smooth diurnal variation shared across fleet (period 600 epochs)
+        diurnal_l = 0.14 * np.sin(2.0 * np.pi * ep / 600.0 + phase_offsets)
+        diurnal_s = -0.05 * np.sin(2.0 * np.pi * ep / 600.0 + phase_offsets)
 
-        # Baseline reported telemetry (honest cells)
-        r_l = np.clip(true_l + rng.normal(0, 0.02, size=N_NODES), 0.0, 1.0)
-        r_s = np.clip(true_s + rng.normal(0, 0.02, size=N_NODES), 0.0, 1.0)
+        true_l = np.clip(base_load + diurnal_l + rng.normal(0, 0.035, size=N_NODES), 0.10, 0.90)
+        true_s = np.clip(base_sinr + diurnal_s + rng.normal(0, 0.022, size=N_NODES), 0.20, 0.95)
 
-        # Attacks occur in evaluation portion (epochs 1400..2000)
-        if ep >= 1400:
-            if rng.uniform() < 0.25:
-                # Choose attack family
-                att_mode = rng.choice(["gross", "stealth", "collusion"], p=[0.35, 0.40, 0.25])
-                if att_mode == "collusion":
-                    # Coordinated multi-cell collusion on adjacent edge: gNB-09 & gNB-10
-                    for c_idx in (NODE_TO_IDX["gNB-09"], NODE_TO_IDX["gNB-10"]):
-                        labels[ep, c_idx] = 1.0
-                        attack_types[ep, c_idx] = 3
-                        r_l[c_idx] = float(np.clip(r_l[c_idx] - rng.uniform(0.18, 0.32), 0.05, 0.95))
-                        r_s[c_idx] = float(np.clip(r_s[c_idx] - rng.uniform(0.15, 0.25), 0.10, 0.95))
-                elif att_mode == "stealth":
-                    # Stealth attack: bounded perturbation (delta <= 0.15 = 2.5 sigma)
-                    target = rng.choice(N_NODES)
-                    labels[ep, target] = 1.0
-                    attack_types[ep, target] = 2
-                    d_l = rng.choice([-1, 1]) * rng.uniform(0.08, 0.14)
-                    d_s = rng.choice([-1, 1]) * rng.uniform(0.06, 0.12)
-                    r_l[target] = float(np.clip(r_l[target] + d_l, 0.05, 0.95))
-                    r_s[target] = float(np.clip(r_s[target] + d_s, 0.10, 0.95))
-                else:
-                    # Gross FDI attack
-                    target = rng.choice(N_NODES)
-                    labels[ep, target] = 1.0
-                    attack_types[ep, target] = 1
-                    d_l = rng.choice([-1, 1]) * rng.uniform(0.28, 0.55)
-                    d_s = rng.choice([-1, 1]) * rng.uniform(0.22, 0.48)
-                    r_l[target] = float(np.clip(r_l[target] + d_l, 0.05, 0.95))
-                    r_s[target] = float(np.clip(r_s[target] + d_s, 0.10, 0.95))
+        honest_l = true_l + rng.normal(0, 0.015, size=N_NODES)
+        honest_s = true_s + rng.normal(0, 0.015, size=N_NODES)
 
-        # Online Non-Oracle Reference Computation (observable EWMA + Spatial Neighbors)
-        # L_ref(v) = 0.6 * L_ewma(v) + 0.4 * median(nbrs)
+        # Add any scheduled FDI perturbation
+        r_l = np.clip(honest_l + rep_loads[ep], 0.03, 0.97)
+        r_s = np.clip(honest_s + rep_sinrs[ep], 0.05, 0.97)
+
         for i in range(N_NODES):
             ni = nbr_indices_by_node[i]
-            ref_loads[ep, i] = 0.6 * ewma_l[i] + 0.4 * _fast_med(r_l, ni)
-            ref_sinrs[ep, i] = 0.6 * ewma_s[i] + 0.4 * _fast_med(r_s, ni)
+            med_l = float(np.median(r_l[ni]))
+            med_s = float(np.median(r_s[ni]))
+            ref_loads[ep, i] = 0.6 * ewma_l[i] + 0.4 * med_l
+            ref_sinrs[ep, i] = 0.6 * ewma_s[i] + 0.4 * med_s
 
-        # Update EWMA for next epoch (alpha = 0.20)
         ewma_l = 0.80 * ewma_l + 0.20 * r_l
         ewma_s = 0.80 * ewma_s + 0.20 * r_s
-
         rep_loads[ep] = r_l
         rep_sinrs[ep] = r_s
 
-    return rep_loads, rep_sinrs, ref_loads, ref_sinrs, labels, attack_types
+    return rep_loads, rep_sinrs, ref_loads, ref_sinrs, labels, attack_types, attack_episode_ids
 
 
-def compute_metrics(y_true, y_pred):
+def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray):
     y_t = y_true.astype(int)
     y_p = y_pred.astype(int)
-
     tp = int(np.sum((y_p == 1) & (y_t == 1)))
     fp = int(np.sum((y_p == 1) & (y_t == 0)))
     fn = int(np.sum((y_p == 0) & (y_t == 1)))
     tn = int(np.sum((y_p == 0) & (y_t == 0)))
-
     prec = tp / (tp + fp + 1e-9)
     rec = tp / (tp + fn + 1e-9)
     f1 = 2 * prec * rec / (prec + rec + 1e-9)
     far = fp / (fp + tn + 1e-9)
-
     return prec, rec, f1, far
 
 
-def compute_auc(y_true, scores):
-    """Computes AUC-ROC via Mann-Whitney U test."""
+def compute_auc(y_true: np.ndarray, scores: np.ndarray) -> float:
     pos = scores[y_true == 1]
     neg = scores[y_true == 0]
     if len(pos) == 0 or len(neg) == 0:
@@ -262,207 +295,266 @@ def compute_auc(y_true, scores):
     n_pos, n_neg = len(pos), len(neg)
     all_scores = np.concatenate([pos, neg])
     ranks = np.argsort(np.argsort(all_scores)) + 1
-    rank_sum_pos = np.sum(ranks[:n_pos])
-    u = rank_sum_pos - (n_pos * (n_pos + 1)) / 2.0
-    return float(u / (n_pos * n_neg))
+    u = float(np.sum(ranks[:n_pos]) - (n_pos * (n_pos + 1)) / 2.0)
+    return u / (n_pos * n_neg)
 
 
-def main():
-    print("=" * 96)
-    print("  AICOP-RAKSHA: REBUILT DETECTION & ALGORITHMIC ABLATION STUDY")
-    print("  Non-Oracle Reference | 8-dim GraphSAGE Concatenation (Eq. 1-2) | Held-Out Stealth & Collusion")
-    print("=" * 96)
+def compute_mean_detection_delay(
+    ep_ids: np.ndarray, preds: np.ndarray
+) -> float:
+    """Average epochs from episode start to first detection (missed episodes = duration)."""
+    delays = []
+    unique_eps = [eid for eid in np.unique(ep_ids) if eid >= 0]
+    for eid in unique_eps:
+        mask = ep_ids == eid
+        ep_indices = np.where(np.any(mask, axis=1))[0]
+        if len(ep_indices) == 0:
+            continue
+        start = ep_indices[0]
+        det_epochs = np.where(np.any(mask & (preds == 1), axis=1))[0]
+        if len(det_epochs) > 0:
+            delays.append(float(det_epochs[0] - start))
+        else:
+            delays.append(float(len(ep_indices)))
+    return float(np.mean(delays)) if delays else float("nan")
 
-    models = [
-        "Tuned Spatial Median Residual",
-        "2-Layer MLP (No Graph Aggregation)",
-        "GraphSAGE-Only (Learned GNN)",
-        "Deviation Penalty-Only (Heuristic)",
-        "GraphSAGE + L1 Penalty",
-        "Unified GraphSAGE + Bayesian (Ours)",
-    ]
 
-    results = {m: [] for m in models}
-    all_prevalences = []
+def run_trajectory_scores(
+    seed: int,
+    shipped_sage: GraphSAGETrustEngine,
+    use_shipped_gnn: bool = True,
+) -> dict:
+    """Compute continuous anomaly scores in [0, 1] for every baseline on one trajectory."""
+    X_self_train, X_sage_train, y_train = generate_train_dataset(n_samples=3500, seed=seed)
 
-    # Precompute normalized adjacency matrix A_nbr for instant vectorized 1-hop neighbor means
+    mlp = VectorizedNeuralNet(in_features=4, hidden=16, lr=0.05, epochs=200)
+    mlp.fit(X_self_train, y_train, seed=seed)
+
+    if use_shipped_gnn:
+        sage_engine = shipped_sage
+    else:
+        sage_fit = VectorizedNeuralNet(in_features=8, hidden=16, lr=0.05, epochs=200)
+        sage_fit.fit(X_sage_train, y_train, seed=seed)
+        sage_engine = None
+
+    rep_l, rep_s, ref_l, ref_s, labels, attack_types, ep_ids = generate_fleet_eval_trajectory(
+        num_epochs=2000, seed=seed
+    )
+    test_start = 1400
+    n_test = len(rep_l) - test_start
+
+    # Compute neighbor median load & SINR for Spatial Residual baseline
+    nbr_indices_all = [[NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]] for nid in NODE_LIST]
+    sm_scores = np.zeros((n_test, N_NODES), dtype=np.float32)
+    for i, nis in enumerate(nbr_indices_all):
+        med_l = np.median(rep_l[test_start:, nis], axis=1)
+        med_s = np.median(rep_s[test_start:, nis], axis=1)
+        sm_scores[:, i] = np.abs(rep_l[test_start:, i] - med_l) + np.abs(rep_s[test_start:, i] - med_s)
+
+    # Per-cell temporal EWMA Z-score baseline (causal, attack-frozen at z > 3.0)
+    z_scores = np.zeros((n_test, N_NODES), dtype=np.float32)
+    ew_l = rep_l[0].copy()
+    ew_s = rep_s[0].copy()
+    var_l = np.full(N_NODES, 0.003, dtype=np.float32)
+    var_s = np.full(N_NODES, 0.0012, dtype=np.float32)
+    for t in range(len(rep_l)):
+        dl = rep_l[t] - ew_l
+        ds = rep_s[t] - ew_s
+        sl = np.maximum(np.sqrt(var_l), 0.040)
+        ss = np.maximum(np.sqrt(var_s), 0.028)
+        z = np.sqrt((dl / sl) ** 2 + (ds / ss) ** 2)
+        if t >= test_start:
+            z_scores[t - test_start] = z
+        upd = z < 3.0
+        ew_l[upd] = 0.85 * ew_l[upd] + 0.15 * rep_l[t][upd]
+        ew_s[upd] = 0.85 * ew_s[upd] + 0.15 * rep_s[t][upd]
+        var_l[upd] = 0.98 * var_l[upd] + 0.02 * (dl[upd] ** 2)
+        var_s[upd] = 0.98 * var_s[upd] + 0.02 * (ds[upd] ** 2)
+
+    # Neural trust scores across full trajectory
     a_nbr = np.zeros((N_NODES, N_NODES), dtype=np.float32)
-    nbr_indices_all = []
-    for i, nid in enumerate(NODE_LIST):
-        nis = [NODE_TO_IDX[nbr] for nbr in GRID_ADJACENCY[nid]]
-        nbr_indices_all.append(nis)
+    for i, nis in enumerate(nbr_indices_all):
         for j in nis:
             a_nbr[i, j] = 1.0 / len(nis)
 
-    t_start = time.perf_counter()
-    for seed_idx, seed in enumerate(SEEDS):
-        # 1. Train models cleanly via vectorized Adam on Gross FDI only
-        X_self_train, X_sage_train, y_train = generate_train_dataset(n_samples=3500, seed=seed)
+    full_self = np.stack([rep_l, rep_s, ref_l, ref_s], axis=-1).astype(np.float32)
+    full_nbr = np.einsum("ij,ejk->eik", a_nbr, full_self)
+    full_sage = np.concatenate([full_self, full_nbr], axis=-1)
 
-        mlp = VectorizedNeuralNet(in_features=4, hidden=16, lr=0.05, epochs=200)
-        mlp.fit(X_self_train, y_train, seed=seed)
+    if sage_engine is not None:
+        h1 = np.maximum(0.0, sage_engine._W1_np @ full_sage.reshape(-1, 8).T + sage_engine._b1_np[:, None])
+        all_sage_trust = sigmoid(sage_engine._W2_np @ h1 + sage_engine._b2_np).reshape(len(rep_l), N_NODES)
+    else:
+        all_sage_trust = sage_fit.predict_trust(full_sage.reshape(-1, 8)).reshape(len(rep_l), N_NODES)
 
-        sage = VectorizedNeuralNet(in_features=8, hidden=16, lr=0.05, epochs=200)
-        sage.fit(X_sage_train, y_train, seed=seed)
+    mlp_trust = mlp.predict_trust(full_self[test_start:].reshape(-1, 4)).reshape(n_test, N_NODES)
+    sage_trust = all_sage_trust[test_start:]
 
-        # 2. Generate Fleet Trajectory (2,000 epochs)
-        rep_l, rep_s, ref_l, ref_s, labels, attack_types = generate_fleet_eval_trajectory(num_epochs=2000, seed=seed)
+    dev_norm = np.abs(rep_l[test_start:] - ref_l[test_start:]) + np.abs(rep_s[test_start:] - ref_s[test_start:])
+    l1_trust = np.clip(sage_trust * np.exp(-2.5 * dev_norm), 0.05, 1.00)
 
-        # 70/30 Chronological Split: Evaluate on the last 600 epochs (7,200 cell-epochs)
-        test_start = 1400
-        test_rep_l = rep_l[test_start:]
-        test_rep_s = rep_s[test_start:]
-        test_ref_l = ref_l[test_start:]
-        test_ref_s = ref_s[test_start:]
-        test_labels = labels[test_start:]
-        test_att_types = attack_types[test_start:]
+    # Actual controller/aicop_bridge.py CausalBayesianTrustFilter:
+    # (a) Temporal/Peer Innovation + Drift Filter WITHOUT GNN (w_sage=0.0)
+    # (b) Unified GNN + Drift Filter (w_sage=0.35)
+    flt_nognn = CausalBayesianTrustFilter(w_sage=0.0)
+    flt_unified = CausalBayesianTrustFilter(w_sage=0.35)
+    scores_nognn = np.zeros((n_test, N_NODES), dtype=np.float32)
+    scores_unified = np.zeros((n_test, N_NODES), dtype=np.float32)
 
-        n_test_epochs = len(test_rep_l)
-        total_eval_cells = n_test_epochs * N_NODES
-
-        flat_y = test_labels.reshape(-1)
-        flat_types = test_att_types.reshape(-1)
-        prevalence = float(np.sum(flat_y)) / total_eval_cells * 100.0
-        all_prevalences.append(prevalence)
-
-        # Vectorized full-trajectory feature tensors for causal Bayesian pass + 70/30 test slice
-        full_self = np.stack([rep_l, rep_s, ref_l, ref_s], axis=-1).astype(np.float32)
-        full_nbr = np.einsum("ij,ejk->eik", a_nbr, full_self)
-        full_sage = np.concatenate([full_self, full_nbr], axis=-1)
-        all_sage_trust = sage.predict_trust(full_sage.reshape(-1, 8)).reshape(len(rep_l), N_NODES)
-
-        feat_self = full_self[test_start:]
-        sage_trust = all_sage_trust[test_start:]
-
-        # Model 1: Tuned Spatial Median Residual (vectorized neighbor median)
-        sm_residuals = np.zeros((n_test_epochs, N_NODES), dtype=np.float32)
-        for i, nis in enumerate(nbr_indices_all):
-            nbr_med = np.median(test_rep_l[:, nis], axis=1)
-            sm_residuals[:, i] = np.abs(test_rep_l[:, i] - nbr_med)
-        sm_attacks = (sm_residuals > 0.12).astype(int)
-
-        # Model 2: 2-Layer MLP (evaluated at architectural trust threshold T < 0.40)
-        flat_self = feat_self.reshape(-1, 4)
-        mlp_trust = mlp.predict_trust(flat_self).reshape(n_test_epochs, N_NODES)
-        mlp_attacks = (mlp_trust < 0.40).astype(int)
-
-        # Model 3: GraphSAGE-Only (Eq. 1 & 2, evaluated at trust threshold T < 0.40)
-        sage_attacks = (sage_trust < 0.40).astype(int)
-
-        # Model 4: Deviation Penalty-Only: T = exp(-2.5 * ||x_rep - x_ref||_1) at T < 0.40
-        dev_l = np.abs(test_rep_l - test_ref_l)
-        dev_s = np.abs(test_rep_s - test_ref_s)
-        dev_norm = dev_l + dev_s
-        dev_trust = np.exp(-2.5 * dev_norm)
-        dev_attacks = (dev_trust < 0.40).astype(int)
-
-        # Model 5: GraphSAGE + L1 Penalty (Prior baseline, calibrated threshold theta=0.25)
-        l1_unified_trust = np.clip(sage_trust * np.exp(-2.5 * dev_norm), 0.05, 1.00)
-        l1_unified_attacks = (l1_unified_trust < 0.25).astype(int)
-
-        # Model 6: Unified GraphSAGE + Causal Bayesian Trust Network (Ours)
-        bayes_cfg = CausalBayesianTrustFilter()
-        ew_l = rep_l[0].copy()
-        ew_s = rep_s[0].copy()
-        var_l = np.full(N_NODES, bayes_cfg.init_var_load, dtype=np.float32)
-        var_s = np.full(N_NODES, bayes_cfg.init_var_sinr, dtype=np.float32)
-        bayes_trust = np.zeros((n_test_epochs, N_NODES), dtype=np.float32)
-        bayes_attacks = np.zeros((n_test_epochs, N_NODES), dtype=int)
-        for t in range(len(rep_l)):
-            dl = rep_l[t] - ew_l
-            ds = rep_s[t] - ew_s
-            sl = np.maximum(np.sqrt(var_l), bayes_cfg.min_std_load)
-            ss = np.maximum(np.sqrt(var_s), bayes_cfg.min_std_sinr)
-            z_chi2 = 0.5 * ((dl / sl) ** 2 + (ds / ss) ** 2)
-            st = np.clip(all_sage_trust[t], 1e-4, 1.0 - 1e-4)
-            llr_sage = np.log((1.0 - st) / st)
-            post_logit = (
-                bayes_cfg.prior_logit
-                + bayes_cfg.w_chi2 * z_chi2
-                + bayes_cfg.w_sage * llr_sage
-            )
-            p_atk = 1.0 / (1.0 + np.exp(-np.clip(post_logit, -20.0, 20.0)))
-            upd = p_atk < 0.50
-            ew_l[upd] = (1.0 - bayes_cfg.alpha_mu) * ew_l[upd] + bayes_cfg.alpha_mu * rep_l[t][upd]
-            ew_s[upd] = (1.0 - bayes_cfg.alpha_mu) * ew_s[upd] + bayes_cfg.alpha_mu * rep_s[t][upd]
-            var_l[upd] = (1.0 - bayes_cfg.alpha_var) * var_l[upd] + bayes_cfg.alpha_var * (dl[upd] ** 2)
-            var_s[upd] = (1.0 - bayes_cfg.alpha_var) * var_s[upd] + bayes_cfg.alpha_var * (ds[upd] ** 2)
-            if t >= test_start:
-                t_val = 1.0 / (1.0 + np.exp(np.clip(post_logit + _MAP_TRUST_SHIFT, -20.0, 20.0)))
-                bayes_trust[t - test_start] = np.clip(t_val, 0.05, 1.00)
-                bayes_attacks[t - test_start] = (p_atk >= 0.50).astype(int)
-
-        preds_map = {
-            "Tuned Spatial Median Residual": (sm_attacks.reshape(-1), sm_residuals.reshape(-1)),
-            "2-Layer MLP (No Graph Aggregation)": (mlp_attacks.reshape(-1), 1.0 - mlp_trust.reshape(-1)),
-            "GraphSAGE-Only (Learned GNN)": (sage_attacks.reshape(-1), 1.0 - sage_trust.reshape(-1)),
-            "Deviation Penalty-Only (Heuristic)": (dev_attacks.reshape(-1), 1.0 - dev_trust.reshape(-1)),
-            "GraphSAGE + L1 Penalty": (l1_unified_attacks.reshape(-1), 1.0 - l1_unified_trust.reshape(-1)),
-            "Unified GraphSAGE + Bayesian (Ours)": (bayes_attacks.reshape(-1), 1.0 - bayes_trust.reshape(-1)),
+    for t in range(len(rep_l)):
+        batch = {
+            NODE_LIST[i]: [float(rep_l[t, i]), float(rep_s[t, i]), float(ref_l[t, i]), float(ref_s[t, i])]
+            for i in range(N_NODES)
         }
+        raw_sage_map = {NODE_LIST[i]: float(all_sage_trust[t, i]) for i in range(N_NODES)}
+        flt_nognn.update_and_score(batch, raw_sage_map, adjacency=GRID_ADJACENCY)
+        flt_unified.update_and_score(batch, raw_sage_map, adjacency=GRID_ADJACENCY)
+        if t >= test_start:
+            scores_nognn[t - test_start] = [flt_nognn.last_attack_probs[cid] for cid in NODE_LIST]
+            scores_unified[t - test_start] = [flt_unified.last_attack_probs[cid] for cid in NODE_LIST]
 
-        for m in models:
-            preds, scores = preds_map[m]
-            p, r, f1, far = compute_metrics(flat_y, preds)
-            auc = compute_auc(flat_y, scores)
+    return {
+        "labels": labels[test_start:],
+        "types": attack_types[test_start:],
+        "ep_ids": ep_ids[test_start:],
+        "scores": {
+            "Spatial Neighbor Median Residual": sm_scores,
+            "Per-Cell Temporal EWMA Z-Score": z_scores,
+            "2-Layer MLP (No Graph)": 1.0 - mlp_trust,
+            "1-Layer Mean-Agg GNN (GraphSAGE-style)": 1.0 - sage_trust,
+            "GNN + L1 Penalty": 1.0 - l1_trust,
+            "Temporal/Peer Drift Filter (No GNN)": scores_nognn,
+            "Unified GNN + Drift Filter (AICOP)": scores_unified,
+        },
+    }
 
-            # Stealth attack evaluation subset (type == 2 vs honest)
-            st_mask = (flat_types == 2) | (flat_y == 0)
-            st_p, st_r, st_f1, _ = compute_metrics(flat_y[st_mask], preds[st_mask])
 
-            # Adjacent Collusion evaluation subset (type == 3 vs honest)
-            col_mask = (flat_types == 3) | (flat_y == 0)
-            col_p, col_r, col_f1, _ = compute_metrics(flat_y[col_mask], preds[col_mask])
+def main():
+    print("=" * 108)
+    print("  AICOP-RAKSHA: POST-AUDIT DETECTION & ABLATION STUDY (MATCHED FAR CALIBRATION)")
+    print("  Non-Stationary Diurnal Load | Attacks in Warmup & Test | Persistent, Stealth, Ramp & Random Collusion")
+    print("=" * 108)
 
-            results[m].append({
+    t0 = time.perf_counter()
+    shipped_sage = GraphSAGETrustEngine()
+    model_names = [
+        "Spatial Neighbor Median Residual",
+        "Per-Cell Temporal EWMA Z-Score",
+        "2-Layer MLP (No Graph)",
+        "1-Layer Mean-Agg GNN (GraphSAGE-style)",
+        "GNN + L1 Penalty",
+        "Temporal/Peer Drift Filter (No GNN)",
+        "Unified GNN + Drift Filter (AICOP)",
+    ]
+
+    # 1. Calibrate thresholds on disjoint validation seeds at matched TARGET_FAR (0.5%)
+    val_honest_scores = {m: [] for m in model_names}
+    for s in SEEDS_VAL:
+        out = run_trajectory_scores(s, shipped_sage, use_shipped_gnn=True)
+        honest_mask = out["labels"] == 0
+        for m in model_names:
+            val_honest_scores[m].append(out["scores"][m][honest_mask])
+
+    calibrated_thresh = {}
+    for m in model_names:
+        neg_all = np.concatenate(val_honest_scores[m])
+        calibrated_thresh[m] = float(np.quantile(neg_all, 1.0 - TARGET_FAR))
+
+    print(f"[Calibration on 5 Val Seeds @ Target FAR={TARGET_FAR*100:.2f}%]")
+    for m in model_names:
+        print(f"  {m:<40}: threshold = {calibrated_thresh[m]:.4f}")
+
+    # 2. Evaluate on 10 disjoint test seeds
+    results = {m: [] for m in model_names}
+    per_seed_rows = []
+    prevalences = []
+
+    for idx, s in enumerate(SEEDS_TEST):
+        out = run_trajectory_scores(s, shipped_sage, use_shipped_gnn=True)
+        y_2d = out["labels"]
+        t_2d = out["types"]
+        e_2d = out["ep_ids"]
+        flat_y = y_2d.reshape(-1)
+        flat_t = t_2d.reshape(-1)
+        prevalences.append(float(np.mean(flat_y)) * 100.0)
+
+        for m in model_names:
+            sc_2d = out["scores"][m]
+            pred_2d = (sc_2d >= calibrated_thresh[m]).astype(int)
+            flat_p = pred_2d.reshape(-1)
+            flat_s = sc_2d.reshape(-1)
+
+            p, r, f1, far = compute_metrics(flat_y, flat_p)
+            auc = compute_auc(flat_y, flat_s)
+            delay = compute_mean_detection_delay(e_2d, pred_2d)
+
+            def sub_f1(att_code: int) -> float:
+                mask = (flat_t == att_code) | (flat_y == 0)
+                if not np.any(flat_t == att_code):
+                    return float("nan")
+                _, _, sf1, _ = compute_metrics(flat_y[mask], flat_p[mask])
+                return sf1 * 100.0
+
+            row = {
+                "seed": s,
+                "model": m,
                 "precision": p * 100.0,
                 "recall": r * 100.0,
                 "f1": f1 * 100.0,
                 "far": far * 100.0,
                 "auc": auc,
-                "stealth_f1": st_f1 * 100.0,
-                "collusion_f1": col_f1 * 100.0,
-            })
+                "stealth_f1": sub_f1(2),
+                "collusion_f1": sub_f1(3),
+                "ramp_f1": sub_f1(4),
+                "mean_delay_ep": delay,
+            }
+            results[m].append(row)
+            per_seed_rows.append(row)
 
-        print(f"  [Seed {seed_idx+1:2d}/10: {seed}] Test Prevalence = {prevalence:.2f}% | Unified Bayesian F1 = {results['Unified GraphSAGE + Bayesian (Ours)'][-1]['f1']:.1f}%")
-
-    mean_prev = np.mean(all_prevalences)
-    print(f"\n[Test Set Setup] Mean Cell-Epoch Attack Prevalence across 10 Seeds: {mean_prev:.2f}% ({round(mean_prev * 72.0)} attacked of 7,200 cell-epochs)")
-
-    print("\n" + "=" * 110)
-    print("  COMPREHENSIVE ABLATION TABLE (EMPIRICALLY COMPUTED FROM 10 SEEDS)")
-    print("=" * 110)
-    print(f"{'Model Architecture':<42} | {'Precision':<12} | {'Recall':<12} | {'F1-Score':<12} | {'FAR':<10} | {'AUC-ROC':<8} | {'Stealth F1':<12} | {'Collusion F1'}")
-    print("-" * 135)
+    print(f"\n[Test Setup] 10 Disjoint Seeds | Mean Attack Prevalence = {np.mean(prevalences):.2f}%")
+    print("\n" + "=" * 124)
+    print(f"{'Model Architecture':<40} | {'Prec':<10} | {'Recall':<10} | {'F1':<11} | {'FAR':<9} | {'AUC':<6} | {'Stealth':<9} | {'Ramp':<9} | {'Collusion':<9} | {'Delay'}")
+    print("-" * 124)
 
     summary_rows = []
-    for m in models:
+    for m in model_names:
         df_m = pd.DataFrame(results[m])
-        p_m, p_sd = df_m["precision"].mean(), df_m["precision"].std()
-        r_m, r_sd = df_m["recall"].mean(), df_m["recall"].std()
-        f1_m, f1_sd = df_m["f1"].mean(), df_m["f1"].std()
-        far_m, far_sd = df_m["far"].mean(), df_m["far"].std()
-        auc_m, auc_sd = df_m["auc"].mean(), df_m["auc"].std()
-        st_m, st_sd = df_m["stealth_f1"].mean(), df_m["stealth_f1"].std()
-        col_m, col_sd = df_m["collusion_f1"].mean(), df_m["collusion_f1"].std()
+        def ms(col):
+            return float(df_m[col].mean()), float(df_m[col].std(ddof=1))
 
-        print(f"{m:<42} | {p_m:5.1f} +/- {p_sd:4.1f}% | {r_m:5.1f} +/- {r_sd:4.1f}% | {f1_m:5.1f} +/- {f1_sd:4.1f}% | {far_m:4.1f} +/- {far_sd:3.1f}% | {auc_m:6.3f}   | {st_m:5.1f} +/- {st_sd:4.1f}% | {col_m:5.1f} +/- {col_sd:4.1f}%")
+        pm, ps = ms("precision")
+        rm, rs = ms("recall")
+        fm, fs = ms("f1")
+        farm, fars = ms("far")
+        aucm, aucs = ms("auc")
+        stm, sts = ms("stealth_f1")
+        ram, ras = ms("ramp_f1")
+        colm, cols = ms("collusion_f1")
+        dm, ds = ms("mean_delay_ep")
 
+        print(
+            f"{m:<40} | {pm:4.1f}+/-{ps:3.1f} | {rm:4.1f}+/-{rs:3.1f} | "
+            f"{fm:4.1f}+/-{fs:3.1f}% | {farm:3.2f}+/-{fars:3.2f} | {aucm:5.3f} | "
+            f"{stm:4.1f}+/-{sts:3.1f} | {ram:4.1f}+/-{ras:3.1f} | {colm:4.1f}+/-{cols:3.1f} | {dm:4.1f} ep"
+        )
         summary_rows.append({
             "model": m,
-            "precision_mean": p_m, "precision_std": p_sd,
-            "recall_mean": r_m, "recall_std": r_sd,
-            "f1_mean": f1_m, "f1_std": f1_sd,
-            "far_mean": far_m, "far_std": far_sd,
-            "auc_mean": auc_m, "auc_std": auc_sd,
-            "stealth_f1_mean": st_m, "stealth_f1_std": st_sd,
-            "collusion_f1_mean": col_m, "collusion_f1_std": col_sd,
+            "val_threshold": round(calibrated_thresh[m], 4),
+            "precision_mean": pm, "precision_std": ps,
+            "recall_mean": rm, "recall_std": rs,
+            "f1_mean": fm, "f1_std": fs,
+            "far_mean": farm, "far_std": fars,
+            "auc_mean": aucm, "auc_std": aucs,
+            "stealth_f1_mean": stm, "stealth_f1_std": sts,
+            "ramp_f1_mean": ram, "ramp_f1_std": ras,
+            "collusion_f1_mean": colm, "collusion_f1_std": cols,
+            "mean_delay_epochs": dm, "std_delay_epochs": ds,
         })
 
     out_csv = RESULTS_DIR / "detection_ablation_results.csv"
     pd.DataFrame(summary_rows).to_csv(out_csv, index=False)
-    print(f"\n[OK] Completed 10-seed ablation in {time.perf_counter() - t_start:.2f}s -> {out_csv}")
-    print("=" * 110)
+    pd.DataFrame(per_seed_rows).to_csv(RESULTS_DIR / "detection_ablation_per_seed.csv", index=False)
+    print(f"\n[OK] Completed in {time.perf_counter() - t0:.2f}s -> {out_csv}")
 
 
 if __name__ == "__main__":

@@ -19,16 +19,18 @@ pcf:
     tls:
       server:
         scheme: https
-        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/pcf.key
-        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/pcf.chain.pem
+        private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/pcf.key
+        cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/pcf.chain.pem
         verify_client: true
-        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        verify_client_cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
         groups: X25519MLKEM768
+        min_version: TLSv1.3
       client:
         scheme: https
-        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
-        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/pcf.key
-        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/pcf.chain.pem
+        cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/pcf.key
+        client_cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/pcf.chain.pem
         groups: X25519MLKEM768
+        min_version: TLSv1.3
     allowed_nf_types:
     - NWDAF

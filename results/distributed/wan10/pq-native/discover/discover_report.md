@@ -1,6 +1,6 @@
 # Discover report: pq-native
 
-Quantum-readiness score: **0.0 / 100** (100 = nothing above residual risk). Assets: {'algorithm': 10, 'certificate': 11, 'protocol': 13, 'related-crypto-material': 2}, libraries: 6.
+Quantum-readiness score: **0.0 / 100** (100 x (1 - highest finding priority): the worst open item sets the score). PQ coverage: **92.3%** of inventoried protocol assets. Assets: {'algorithm': 11, 'certificate': 11, 'protocol': 13, 'related-crypto-material': 2}, libraries: 7.
 
 | Priority | Interface | Threat | Finding | Migration target | DST milestone |
 |---|---|---|---|---|---|

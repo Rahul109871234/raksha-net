@@ -18,12 +18,12 @@ ausf:
     tls:
       server:
         scheme: https
-        private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ausf.key
-        cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem
+        private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.key
+        cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem
         verify_client: true
-        verify_client_cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        verify_client_cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
       client:
         scheme: https
-        cacert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
-        client_private_key: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ausf.key
-        client_cert: /sessions/awesome-confident-allen1f9221/mnt/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem
+        cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.key
+        client_cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem

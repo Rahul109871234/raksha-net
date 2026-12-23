@@ -1,22 +1,22 @@
-n4: #2, ESTABLISHED, IKEv2, 1e80741f61b32686_i* c35480020ad86a35_r
+n4: #2, ESTABLISHED, IKEv2, 0eebb357d5517873_i* f5c529d170ab7d33_r
   local  'core.n3.5gc.mnc001.mcc001.3gppnetwork.org' @ 10.10.4.4[4500]
   remote 'upf.n3.5gc.mnc001.mcc001.3gppnetwork.org' @ 10.10.4.2[4500]
   AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519
-  established 13s ago, rekeying in 14350s
+  established 11s ago, rekeying in 13802s
   n4: #2, reqid 2, INSTALLED, TRANSPORT, ESP:AES_GCM_16-256
-    installed 13s ago, rekeying in 3390s, expires in 3947s
-    in  c14eba98,    247 bytes,     5 packets,     4s ago
-    out c4939a8b,    811 bytes,     6 packets,     4s ago
+    installed 11s ago, rekeying in 3312s, expires in 3949s
+    in  cdc3eb57,    247 bytes,     5 packets,     4s ago
+    out c7b397ed,    773 bytes,     5 packets,     4s ago
     local  10.10.4.4/32[udp/8805]
     remote 10.10.4.2/32[udp/8805]
-n2: #1, ESTABLISHED, IKEv2, c98d5b7d271e531b_i 49dae8f409b88c4e_r*
+n2: #1, ESTABLISHED, IKEv2, 3c8e5a894b7981f0_i 11b9b542f1364d4b_r*
   local  'core.n3.5gc.mnc001.mcc001.3gppnetwork.org' @ 10.10.1.5[4500]
   remote 'gnb.n3.5gc.mnc001.mcc001.3gppnetwork.org' @ 10.10.1.1[4500]
   AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519
-  established 13s ago, rekeying in 13844s
+  established 11s ago, rekeying in 14199s
   n2: #1, reqid 1, INSTALLED, TRANSPORT, ESP:AES_GCM_16-256
-    installed 13s ago, rekeying in 3360s, expires in 3947s
-    in  c8694f2d,   1300 bytes,    12 packets,     4s ago
-    out c25b0737,   1324 bytes,    14 packets,     4s ago
+    installed 11s ago, rekeying in 3498s, expires in 3949s
+    in  cada694b,   1300 bytes,    12 packets,     4s ago
+    out ce208ce8,   1312 bytes,    13 packets,     4s ago
     local  10.10.1.5/32[sctp/38412]
     remote 10.10.1.1/32[sctp]

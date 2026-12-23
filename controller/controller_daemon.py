@@ -110,6 +110,7 @@ def main():
         detector_name=a.detector,
         allow_recovery=True,
         verbose=a.verbose,
+        write_live=True,
     )
 
     def _sig(sig, frame):

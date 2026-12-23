@@ -70,14 +70,15 @@ profiles:
     ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
     open5gs: patched
 
-  pq-suci:            # pq-native + RAKSHA-H1 hybrid PQ SUCI (scheme 12) in patched UERANSIM UE and Open5GS UDM
+  pq-suci:            # pq-native + RAKSHA-H1 hybrid PQ SUCI (scheme 12) + native UDM OAuth2 + N32 SEPP
     sbi_tls: true
     tls_groups: X25519MLKEM768
     ipsec: true
     ike_proposal: aes256gcm16-prfsha384-x25519-ke1_mlkem768
     open5gs: patched
     suci_scheme: 12
-    token_gate: true   # ML-DSA-signed Nnrf_AccessToken + enforcing gate in front of the live UDM
+    token_gate: true   # ML-DSA-signed Nnrf_AccessToken natively enforced by Open5GS UDM (patch 0006)
+    n32: true          # N32-c / N32-f PQ PRINS inter-PLMN SEPP verification
 
   pq-suci-a:          # pq-native + classical ECIES Profile A SUCI (what COTS SIMs do today), UE with CSPRNG fix
     sbi_tls: true

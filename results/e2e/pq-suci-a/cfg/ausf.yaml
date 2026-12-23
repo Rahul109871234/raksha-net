@@ -1,0 +1,35 @@
+logger:
+  file:
+    path: /tmp/raksha_lab/pq-suci-a/logs/ausf.log
+  level: info
+global:
+  max:
+    ue: 64
+ausf:
+  sbi:
+    server:
+    - address: 127.0.0.11
+      port: 7777
+      advertise: ausf.5gc.mnc001.mcc001.3gppnetwork.org
+    client:
+      nrf:
+      - uri: https://nrf.5gc.mnc001.mcc001.3gppnetwork.org:7777
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.key
+        cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem
+        verify_client: true
+        verify_client_cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        groups: X25519MLKEM768
+        min_version: TLSv1.3
+      client:
+        scheme: https
+        cacert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ca-bundle.pem
+        client_private_key: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.key
+        client_cert: /mnt/c/Users/Rahul/Downloads/raksha-net-scaffold/raksha-net/pki/out/ausf.chain.pem
+        groups: X25519MLKEM768
+        min_version: TLSv1.3
+    allowed_nf_types:
+    - NWDAF

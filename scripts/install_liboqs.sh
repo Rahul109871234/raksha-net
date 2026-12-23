@@ -44,7 +44,11 @@ sudo ldconfig
 
 echo ""
 echo "[3/4] Installing liboqs-python..."
-pip install liboqs-python
+if python3 -m pip install --help 2>/dev/null | grep -q -- '--break-system-packages'; then
+    python3 -m pip install --break-system-packages liboqs-python
+else
+    python3 -m pip install liboqs-python
+fi
 
 # Verify
 echo ""

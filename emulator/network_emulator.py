@@ -36,6 +36,8 @@ class NetworkEmulator:
         self.ramp_steps = ramp_steps
         self._burst_rng = random.Random(seed + 99999)
         self._burst_active: dict[str, int] = {}
+        self._prev_lat: dict[str, float] = {}
+        self._est_jitter: dict[str, float] = {}
 
     def set_profile(self, link_id: str, profile: str, ramp_steps: Optional[int] = None):
         assert profile in PROFILES, f"Unknown profile: {profile}"
@@ -88,11 +90,21 @@ class NetworkEmulator:
         sampled_loss = min(1.0, max(0.0, r.gauss(loss, 0.01 + loss * 0.1)))
         sampled_thr = max(0.0, r.gauss(thr, thr * 0.05 + 0.1))
         sampled_q = min(1.0, max(0.0, r.gauss(q, 0.03)))
+        # Compute observable inter-packet delay variation (RFC 3550 smoothed IPDV)
+        # rather than exposing the hidden profile parameter `jit`.
+        if link_id in self._prev_lat:
+            ipdv = abs(sampled_lat - self._prev_lat[link_id])
+            prev_j = self._est_jitter.get(link_id, ipdv)
+            obs_jitter = 0.75 * prev_j + 0.25 * ipdv
+        else:
+            obs_jitter = abs(sampled_lat - lat)
+        self._prev_lat[link_id] = sampled_lat
+        self._est_jitter[link_id] = obs_jitter
         return LinkTelemetry(
             link_id=link_id,
             t_ms=self.t_ms,
             latency_ms=sampled_lat,
-            jitter_ms=jit,
+            jitter_ms=round(obs_jitter, 3),
             loss=sampled_loss,
             throughput_mbps=sampled_thr,
             queue_depth=sampled_q,

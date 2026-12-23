@@ -95,22 +95,22 @@ def generate_report(df: pd.DataFrame, csv_path: pathlib.Path):
 
 | Operational Phase | RAKSHA-NET (AI Routing) | Static Routing (No AI) | Impact / Note |
 |:---|:---:|:---:|:---|
-| **Normal (Pre-Attack)** | {pdr_before:.3f} (3.2% loss) | {pdr_before:.3f} (3.2% loss) | Baseline nominal traffic |
-| **Initial Reaction Dip (Onset $\\rightarrow$ Switch, ~190ms)** | **{dip_ai:.3f}** ({(1-dip_ai)*100:.1f}% loss) | **{dip_static:.3f}** ({(1-dip_static)*100:.1f}% loss) | Transient impact before failover |
-| **Rerouted Steady-State (LEO-2 Backup)** | **{pdr_during:.3f}** (3.2% loss) | **{static_pd:.3f}** ({(1-static_pd)*100:.1f}% loss) | AI rescues link; Static stays jammed |
+| **Normal (Pre-Attack)** | {pdr_before:.3f} | {pdr_before:.3f} | Baseline nominal traffic |
+| **Initial Reaction Dip (Onset $\\rightarrow$ Switch)** | **{dip_ai:.3f}** ({(1-dip_ai)*100:.1f}% loss) | **{dip_static:.3f}** ({(1-dip_static)*100:.1f}% loss) | Transient impact before failover |
+| **Rerouted Steady-State (LEO-2 Backup)** | **{pdr_during:.3f}** | **{static_pd:.3f}** ({(1-static_pd)*100:.1f}% loss) | AI/QoS rescues link; Static stays jammed |
 | **Post-Attack Recovery (Normal restored)** | **{pdr_after:.3f}** | **{static_pa:.3f}** | Network profile restored to normal |
-| **Route Recovery Latency** | **mean={rr_mean:.0f}ms** (SD={rr_sd:.0f}ms, min={rr_min:.0f}, max={rr_max:.0f}) | No failover | Switched in 1-2 control cycles (100%) |
+| **Route Recovery Latency** | **mean={rr_mean:.0f}ms** (SD={rr_sd:.0f}ms, min={rr_min:.0f}, max={rr_max:.0f}) | No failover | Emulated control cycles |
 | **NIST ML-KEM-768 Rekey Latency** | **{rekey_note}** | No rekey | Native C `liboqs` when compiled (else `MOCK`) |
 
-> **Key takeaway:** The initial EW attack causes a measurable transient dip in packet delivery ({dip_ai*100:.1f}% PDR, {(1-dip_ai)*100:.1f}% loss). In contrast to static routing which collapses completely ({dip_static*100:.1f}% PDR, {(1-dip_static)*100:.1f}% loss), RAKSHA-NET detects the anomaly in <200ms and autonomously migrates traffic to LEO-2, restoring mission delivery to {pdr_during*100:.1f}%.
+> **Key takeaway:** The initial EW attack causes a measurable transient dip in packet delivery ({dip_ai*100:.1f}% PDR, {(1-dip_ai)*100:.1f}% loss). In contrast to static routing which remains degraded ({static_pd*100:.1f}% PDR), RAKSHA-NET switches traffic to LEO-2 in {rr_mean:.0f} ms mean emulated time, restoring attack-window delivery to {pdr_during*100:.1f}%.
 
 ---
 
 ## AI vs Static Routing — Window-Wide PDR Comparison
 
-| Window / Metric | AI Routing (RAKSHA) | Static (No AI) | AI Advantage |
+| Window / Metric | AI/QoS Routing (RAKSHA) | Static (No Failover) | Advantage |
 |:---|:---:|:---:|:---:|
-| **Initial 190ms Reaction Dip** | {dip_ai:.3f} | {dip_static:.3f} | **+{dip_ai - dip_static:.3f}** |
+| **Initial Reaction Dip** | {dip_ai:.3f} | {dip_static:.3f} | **+{dip_ai - dip_static:.3f}** |
 | **Full 6-Second Attack Window** | {pdr_during:.3f} | {static_pd:.3f} | **+{pdr_during - static_pd:.3f}** |
 | **Post-Attack Restoration** | {pdr_after:.3f} | {static_pa:.3f} | **+{pdr_after - static_pa:.3f}** |
 
@@ -136,7 +136,7 @@ def generate_report(df: pd.DataFrame, csv_path: pathlib.Path):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
 
     # Chart 1: Multi-Phase PDR Dynamic Response (All 4 Experimental Phases)
-    labels = ["Normal", "Reaction Dip\n(~190ms)", "Sustained Attack\n(Rerouted)", "Post-Attack\n(Restored)"]
+    labels = ["Normal", "Reaction Dip", "Sustained Attack\n(Rerouted)", "Post-Attack\n(Restored)"]
     ai_means = [pdr_before, dip_ai, pdr_during, pdr_after]
     x = np.arange(len(labels))
     width = 0.35

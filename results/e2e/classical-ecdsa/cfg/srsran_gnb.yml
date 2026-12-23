@@ -1,0 +1,34 @@
+gnb_id: 411
+gnb_id_bit_length: 22
+ran_node_name: raksha-gnb0
+amf:
+  addr: 10.10.1.5
+  port: 38412
+  bind_addr: 10.10.1.1
+  supported_tracking_areas:
+  - tac: 1
+    plmn_list:
+    - plmn: '00101'
+      tai_slice_support_list:
+      - sst: 1
+cu_up:
+  upf:
+    bind_addr: 10.100.0.1
+ru_sdr:
+  device_driver: zmq
+  device_args: tx_port=tcp://127.0.0.1:2000,rx_port=tcp://127.0.0.1:2001,base_srate=23.04e6
+  srate: 23.04
+  tx_gain: 75
+  rx_gain: 75
+cell_cfg:
+  dl_arfcn: 368500
+  band: 3
+  channel_bandwidth_MHz: 10
+  common_scs: 15
+  plmn: '00101'
+  tac: 1
+  slicing:
+  - sst: 1
+log:
+  filename: /tmp/raksha_lab/classical-ecdsa/logs/srsran_gnb.log
+  all_level: info

@@ -234,3 +234,74 @@ class TestCausalBayesianTrustNetwork:
         decs, _ = bridge.evaluate_ran_fleet(batch)
         assert decs["gNB-05"]["is_corrupted"]
         assert not decs["gNB-01"]["is_corrupted"]
+
+    def test_slow_ramp_fdi_detected_under_diurnal_load(self):
+        import math
+        from controller.aicop_bridge import UnifiedAICOPBridge
+
+        bridge = UnifiedAICOPBridge(num_cells=12, use_bayesian=True)
+        for ep in range(40):
+            wave = 0.12 * math.sin(2.0 * math.pi * ep / 100.0)
+            rep = {f"gNB-{i+1:02d}": (0.50 + wave, 0.80) for i in range(12)}
+            feats = bridge.build_non_oracle_features(rep)
+            decs, _ = bridge.evaluate_ran_fleet(feats)
+            assert not any(d["is_corrupted"] for d in decs.values())
+
+        # 25-epoch linear boiling-frog ramp on gNB-07 while diurnal wave continues
+        detected_late = False
+        for k in range(25):
+            ep = 40 + k
+            wave = 0.12 * math.sin(2.0 * math.pi * ep / 100.0)
+            rep = {f"gNB-{i+1:02d}": (0.50 + wave, 0.80) for i in range(12)}
+            rep["gNB-07"] = (max(0.05, 0.50 + wave - 0.30 * ((k + 1) / 25.0)), 0.80)
+            feats = bridge.build_non_oracle_features(rep)
+            decs, _ = bridge.evaluate_ran_fleet(feats)
+            if k >= 15 and decs["gNB-07"]["is_corrupted"]:
+                detected_late = True
+        assert detected_late, "Slow-ramp FDI evaded drift detector"
+
+    def test_offpeak_micro_sleep_and_earth_power_savings(self):
+        from controller.aicop_bridge import UnifiedAICOPBridge
+
+        bridge = UnifiedAICOPBridge(num_cells=12, use_bayesian=True)
+        for _ in range(20):
+            rep = {
+                f"gNB-{i+1:02d}": (0.35 if i < 6 else 0.14, 0.85)
+                for i in range(12)
+            }
+            feats = bridge.build_non_oracle_features(rep)
+            decs, _ = bridge.evaluate_ran_fleet(feats, true_loads={k: v[0] for k, v in rep.items()})
+
+        assert all(decs[f"gNB-{i+1:02d}"]["state"] == "ON" for i in range(6)), "Macro tier must never sleep"
+        assert bridge.last_fleet_stats["sleep_count"] >= 4, "Off-peak Micro cells must enter SLEEP"
+        assert bridge.last_fleet_stats["micro_saved_pct"] > 15.0
+
+    def test_packet_bfd_requires_consecutive_losses(self):
+        from common.interfaces import LinkState, LinkTelemetry, Route
+        from controller.route_engine import PacketBFDRouteEngine
+
+        routes = [
+            Route("R1", ["GW-LEO1"], "LEO1"),
+            Route("R2", ["GW-LEO2"], "LEO2"),
+        ]
+        bfd = PacketBFDRouteEngine(routes, interval_ms=50, detect_mult=3, tick_ms=100, seed=1)
+        st = {"GW-LEO1": LinkState("GW-LEO1"), "GW-LEO2": LinkState("GW-LEO2")}
+        tel_down = {
+            "GW-LEO1": LinkTelemetry("GW-LEO1", 100, 999.0, 0.0, 1.0, 0.0, 1.0),
+            "GW-LEO2": LinkTelemetry("GW-LEO2", 100, 25.0, 2.0, 0.01, 50.0, 0.1),
+        }
+        # 1 tick (100 ms) sends 2 probes (< 3); 2nd tick sends 2 more (>= 3 total) -> triggers
+        d1 = bfd.decide(100, tel_down, st)
+        assert d1.chosen == "R1"
+        d2 = bfd.decide(200, tel_down, st)
+        assert d2.chosen == "R2"
+
+    def test_emulator_jitter_not_hardcoded_profile_constant(self):
+        emu = NetworkEmulator(["GW-LEO1"], seed=42, ramp_steps=0)
+        emu.set_profile_instant("GW-LEO1", "medium")
+        jit_vals = []
+        for _ in range(10):
+            emu.tick(100)
+            jit_vals.append(emu.sample("GW-LEO1").jitter_ms)
+        assert len(set(jit_vals)) > 3, "Jitter must be observed IPDV, not constant profile value"
+

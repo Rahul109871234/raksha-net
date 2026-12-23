@@ -4,20 +4,20 @@ Nothing in RAKSHA-NET has been validated outside the author's lab. This package 
 that in one working day on their own hardware: C-DOT, a TEC lab, an IIT / IISc 5G testbed, or a TSDSI member lab. It
 gives them the means to reproduce or refute every claim.
 
-## What has been done internally (13 Dec 2026)
+## What has been done internally
 
 | Check | How | Result |
 |---|---|---|
-| Clean-room build | Fresh upstream clones (Open5GS v2.8.0, UERANSIM e22e057), repo patches applied with `git am`, built in empty directories with a fresh dependency root | pq-suci profile passes 19/19 checks on those binaries; commits and SHA-256 hashes in `results/validation/clean_room/` |
-| Independent review | Fresh-context reviewer (code and claims, not anchored on the author's conclusions) | 3 High, 3 Medium and several Low findings plus overclaims. All fixed or re-scoped; see the table below |
-| Regression tests | `pytest` | 44 tests pass in the RAKSHA suites, plus 59 legacy tests |
+| Full E2E + native hardening suite (23 Dec 2026) | `scripts/verify_full_call_flow.sh` across all 8 single-site profiles + 3 WAN delays (`lab/core.py`, Open5GS `0001`–`0006`, N32 SEPP) | **17/17 scenarios (34/34 runs)** passing; `pq-suci` **26/26 checks** (`14/14` direct-to-UDM C OAuth2 cases, `8/8` N32 cases) |
+| Clean-room build (13 Dec 2026 baseline) | Fresh upstream clones (Open5GS v2.8.0, UERANSIM `e22e057`), repo patches applied with `git am`, built in empty directories with a fresh dependency root | `pq-suci` profile passed 19/19 checks before `0004`–`0006` and N32 SEPP (now superseded by the 23 Dec suite) |
+| Independent review | Fresh-context reviewer (code and claims, not anchored on the author's conclusions) | 3 High, 3 Medium and several Low findings plus overclaims. All fixed or closed; see the table below |
 
 ### Independent-review findings and their disposition
 
 | Finding | Severity | Disposition |
 |---|---|---|
-| Token gate: `..` in the path reaches a different service | High | Fixed: path normalisation and rejection; raw-target test cases (plain and percent-encoded) |
-| Token service issues any scope; UDM reachable without a token | High | Partly fixed: per-NF scope policy, `sub` bound to certificate identity. **Open:** Open5GS NFs do not use tokens, so the UDM still accepts direct mTLS. Enforcement needs Open5GS client support |
+| Token gate: `..` in the path reaches a different service | High | Fixed: path normalisation and rejection in both Python gate and Open5GS C verifier (`0006`); raw-target test cases (plain and percent-encoded) |
+| Token service issues any scope; UDM reachable without a token | High | **Closed by patch `0006`:** per-NF scope policy + `sub` bound to cert CN + NF-native C verification inside `open5gs-udmd` (`default.oauth2.require`) with least-privilege `nudm` tokens injected by callers (`default.oauth2.tokens`) |
 | UERANSIM patch "not self-contained" | High | Not a defect: the patch uses helpers present in upstream base e22e057. Base commit now pinned in `scripts/build_ueransim_pq.sh`; clean-room build verified |
 | Cleartext ICMP on N4 quoting PFCP (SMF started before UPF) | Medium | Fixed: UPF starts first, ICMP is covered by block policies, and the ESP-only check now fails on any non-ESP/IKE IPv4 packet |
 | Fail-closed test could pass vacuously | Medium | Fixed: XfrmOutPolBlock delta, no SA left, raw GTP-U probes, positive control after SA restore. Found that UERANSIM's gNB aborts on EPERM |
@@ -36,9 +36,10 @@ gives them the means to reproduce or refute every claim.
 | V3 | N2/N3/N4 carry only ESP after IKEv2 with ML-KEM-768 | `results/e2e/pq/pcap/n{2,3,4}.pcap`; `swanctl --list-sas` | 0 non-ESP/IKE IPv4 packets; `KE1_ML_KEM_768` | TEC p64–65 (N3 IPsec) |
 | V4 | Fail-closed on SA loss | the fail-closed block of `summary.json`, or re-run by hand | Probes refused while the SA is down; ESP after restore; no cleartext | DST p110 |
 | V5 | PQ SUCI de-conceals correctly and interoperates | `--profile pq-suci`; `tests/test_pq_suci.py` | UE↔UDM registration; C↔Python both directions; tampering rejected | TEC (PQ SUCI profiles) |
-| V6 | PQ tokens enforce scope, audience, expiry and binding | `migration/sbi_token_gate.py selftest` | 14/14 cases as expected | — (TS 29.510, RFC 8705) |
+| V6 | PQ tokens enforce scope, audience, expiry and binding | `migration/sbi_token_gate.py selftest --native` (or via proxy gate) | All security cases as expected; unauthenticated direct POST to UDM returns 401 | — (TS 29.510, RFC 8705) |
 | V7 | CBOM reflects the live core | `discover/` output; validate against the CycloneDX 1.6 schema | Schema-valid; assets match V1–V5 observations | DST p106 (M1 inventory); CERT-In §8.3 |
 | V8 | Reproducible from source | `setup_lab_env.sh`, `build_open5gs_patched.sh`, `build_ueransim_pq.sh` on a fresh Ubuntu 22.04 VM | Same pass/fail; record binary hashes | DST (independent testing) |
+| V9 | Inter-PLMN N32-c / N32-f PRINS | `migration/n32_sepp.py selftest` + `tests/test_n32_sepp.py` | Downgrade rejected (403), unauthorized IPX patch blocked (403), replay blocked (403), valid PRINS decrypted (200) | TS 29.573 / TS 33.501 (beyond TEC 910028) |
 
 **What an external lab should try to break, in priority order:**
 1. Downgrade on SBI and IKE with an on-path box.

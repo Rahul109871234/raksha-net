@@ -1,0 +1,80 @@
+{
+ "upf": [
+  "/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.4.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "nrf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "udr": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "udm": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "ausf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "pcf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "nssf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "bsf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "smf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ],
+ "amf": [
+  "/home/rahul/_oqs/lib/liboqs.so.0.16.0",
+  "/home/rahul/curl35/lib/libcurl.so.4.8.0",
+  "/home/rahul/ossl35/lib/libcrypto.so.3",
+  "/home/rahul/ossl35/lib/libssl.so.3",
+  "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1",
+  "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8"
+ ]
+}

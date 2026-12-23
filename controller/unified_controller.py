@@ -85,6 +85,8 @@ class UnifiedController:
         use_standardized_cusum: bool = False,
         cusum_h: float = 2.0,
         cusum_k: float = 0.50,
+        primed_s0: Optional[float] = None,
+        log_to_file: bool = False,
     ):
         self.aicop = UnifiedAICOPBridge(num_cells=num_cells)
         self.num_cells = num_cells
@@ -96,7 +98,7 @@ class UnifiedController:
             threshold_h=cusum_h,
             use_standardized_loss=use_standardized_cusum,
         )
-        self.sec = SecurityEngine()
+        self.sec = SecurityEngine(log_to_file=log_to_file)
 
         self.w_ran = w_ran_threat
         self.w_ntn = w_ntn_threat
@@ -104,6 +106,7 @@ class UnifiedController:
         self.hysteresis = hysteresis_barrier
         self.enable_pre_arm = enable_pre_arm
         self.dt_ms = dt_ms
+        self.primed_s0 = (0.5 * cusum_h) if primed_s0 is None else float(primed_s0)
 
         self.active_route_id = "R1"
         self.last_failover_tick = -100
@@ -147,7 +150,7 @@ class UnifiedController:
             and (corrupted_cells >= 2 or ran_degradation >= 0.20)
         ):
             if not self.is_pre_armed:
-                self.detector.pre_arm("GW-LEO1", primed_s0=1.0)
+                self.detector.pre_arm("GW-LEO1", primed_s0=self.primed_s0)
                 self.is_pre_armed = True
                 pre_armed_this_cycle = True
 
@@ -214,8 +217,8 @@ class UnifiedController:
                 else None,
             )
             self.pqc_rekey_count += 1
-            exec_cpu = (time.perf_counter() - t0) * 1000.0
-            failover_ms = round(detect_sim_ms + exec_cpu, 3)
+            # Keep simulated detection/failover time deterministic and separate from host CPU wall-clock time.
+            failover_ms = round(float(detect_sim_ms), 3)
             status_notes.append("AUTONOMOUS_NTN_FAILOVER_TO_LEO2 + PQC_ML_KEM_768_REKEY")
 
         elif (
@@ -230,8 +233,7 @@ class UnifiedController:
             self.last_failover_tick = tick
             self.detector.reset(alt_link)
             self.sec.on_recovery(t_ms=tick * step_dt, link_id="GW-LEO1", via="LEO1")
-            exec_cpu = (time.perf_counter() - t0) * 1000.0
-            failover_ms = round(step_dt + exec_cpu, 3)
+            failover_ms = round(float(step_dt), 3)
             status_notes.append("AUTONOMOUS_NTN_RESTORATION_TO_LEO1")
 
         if pre_armed_this_cycle and not did_failover and self.active_route_id == "R1":

@@ -1,0 +1,113 @@
+[
+  {
+    "profile": "classical-ecdsa",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 896.0,
+    "pdu_session_ms": 606.0,
+    "ping_rtt_ms": 2.055,
+    "core_ready_ms": 12285.5,
+    "sbi_tls_flows": 18,
+    "sbi_groups": [
+      "X25519"
+    ],
+    "n2_ike_setup_ms": 29.6,
+    "n3_ike_setup_ms": 28.3,
+    "n4_ike_setup_ms": 23.5,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "n3_sa_left": 0,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "gnb_alive_after_block": true,
+      "gnb_aborted_on_eperm": false,
+      "gnb_logged_drops": true,
+      "ue_ping_after_sa_restore": 5,
+      "probe_sa_down_eperm": 10,
+      "xfrm_out_policy_blocks_delta": 10,
+      "probe_sa_restored_eperm": 0,
+      "probe_sa_restored_esp_on_wire": 20,
+      "sa_reinitiated": true,
+      "cleartext_gtpu_during_test": 0
+    },
+    "registration_ms_all": [
+      835.0,
+      896.0
+    ]
+  },
+  {
+    "profile": "classical",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 1146.0,
+    "pdu_session_ms": 807.0,
+    "ping_rtt_ms": 1.778,
+    "core_ready_ms": 12266.6,
+    "sbi_tls_flows": 18,
+    "sbi_groups": [
+      "X25519"
+    ],
+    "n2_ike_setup_ms": 124.3,
+    "n3_ike_setup_ms": 66.4,
+    "n4_ike_setup_ms": 113.7,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "n3_sa_left": 0,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "gnb_alive_after_block": true,
+      "gnb_aborted_on_eperm": false,
+      "gnb_logged_drops": true,
+      "ue_ping_after_sa_restore": 5,
+      "probe_sa_down_eperm": 10,
+      "xfrm_out_policy_blocks_delta": 10,
+      "probe_sa_restored_eperm": 0,
+      "probe_sa_restored_esp_on_wire": 20,
+      "sa_reinitiated": true,
+      "cleartext_gtpu_during_test": 0
+    },
+    "registration_ms_all": [
+      1115.0,
+      1146.0
+    ]
+  },
+  {
+    "profile": "pq-native",
+    "runs": 2,
+    "passed": 2,
+    "registration_ms": 1145.0,
+    "pdu_session_ms": 809.0,
+    "ping_rtt_ms": 2.602,
+    "core_ready_ms": 7430.7,
+    "sbi_tls_flows": 25,
+    "sbi_groups": [
+      "X25519MLKEM768"
+    ],
+    "n2_ike_setup_ms": 65.6,
+    "n3_ike_setup_ms": 118.7,
+    "n4_ike_setup_ms": 118.0,
+    "ike_algorithms": "AES_GCM_16-256/PRF_HMAC_SHA2_384/CURVE_25519/KE1_ML_KEM_768",
+    "fail_closed": {
+      "trigger": "swanctl --terminate --ike n3 (gNB side)",
+      "n3_sa_left": 0,
+      "ping_sent": 10,
+      "ping_received": 0,
+      "gnb_alive_after_block": true,
+      "gnb_aborted_on_eperm": false,
+      "gnb_logged_drops": true,
+      "ue_ping_after_sa_restore": 5,
+      "probe_sa_down_eperm": 10,
+      "xfrm_out_policy_blocks_delta": 10,
+      "probe_sa_restored_eperm": 0,
+      "probe_sa_restored_esp_on_wire": 20,
+      "sa_reinitiated": true,
+      "cleartext_gtpu_during_test": 0
+    },
+    "registration_ms_all": [
+      1143.0,
+      1145.0
+    ]
+  }
+]

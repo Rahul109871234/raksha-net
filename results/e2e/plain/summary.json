@@ -5,12 +5,13 @@
     "ipsec": false
   },
   "timeline_ms": {
-    "core_started": 6420.0,
-    "core_ready": 6421.0,
-    "ng_setup": 6541.6,
-    "pdu_session": 6949.5,
-    "ping_done": 10777.0
+    "core_started": 6885.1,
+    "core_ready": 6885.7,
+    "ng_setup": 7029.5,
+    "pdu_session": 7438.2,
+    "ping_done": 11287.1
   },
+  "step_errors": {},
   "subscriber_provisioned": true,
   "nf_registered_with_nrf": {
     "udr": true,
@@ -27,19 +28,22 @@
     "libcurl-gnutls.so.4.7.0",
     "libssl.so.3"
   ],
+  "ran_backend": "ueransim",
+  "rf_driver": "zmq",
+  "gnb_binary": "/home/rahul/ueransim-pq/nr-gnb",
   "ue": {
     "registered": true,
     "pdu_session": true,
     "tun": "uesimtun0",
     "ue_ip": "10.45.0.2",
-    "registration_ms": 44.0,
-    "pdu_session_ms": 229.0
+    "registration_ms": 28.0,
+    "pdu_session_ms": 224.0
   },
   "user_plane_ping": {
     "target": "10.45.0.1",
     "sent": 20,
     "received": 20,
-    "rtt_avg_ms": 2.432
+    "rtt_avg_ms": 2.277
   },
   "suci": {
     "seen_in_amf_log": true,
@@ -47,28 +51,80 @@
     "scheme_output_bytes": 5,
     "imsi_msin_visible_in_suci": true
   },
+  "n32": {
+    "cases": {
+      "n32c_downgrade_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_untrusted_plmn_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32c_pq_prins_handshake": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_valid_prins_and_ipx_patch": {
+        "status": 200,
+        "expected": 200,
+        "pass": true
+      },
+      "n32f_replay_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_tamper_supi_refused": {
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      "n32f_ipx_rogue_sig_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      },
+      "n32f_sepp_jws_tamper_refused": {
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      }
+    },
+    "sizes_bytes": {
+      "ML-DSA-65_prins_envelope": 9651,
+      "ES256_prins_baseline": 392
+    },
+    "timing_ms": {
+      "n32f_prins_h2_roundtrip_median": 4.619
+    },
+    "all_passed": true
+  },
   "discover": {
     "profile": "plain",
     "quantum_readiness_score": 0.0,
-    "pq_coverage_pct": 0.0,
+    "pq_coverage_pct": 7.1,
     "counts": {
       "present-day": 13,
       "HNDL": 0,
       "downgrade": 0,
       "future-forgery": 0,
-      "residual": 0
+      "residual": 1
     },
     "assets": {
-      "algorithm": 5,
+      "algorithm": 8,
       "certificate": 0,
-      "protocol": 13,
+      "protocol": 14,
       "related-crypto-material": 2
     },
     "libraries": 6
   },
   "wire": {
     "sbi": {
-      "tcp_flows": 75,
+      "tcp_flows": 112,
       "tls_flows": 0,
       "selected_groups": {},
       "cleartext_http2_flows": 30,
@@ -134,7 +190,7 @@
     },
     "n4": {
       "esp_packets": 0,
-      "cleartext_protocol_packets": 12,
+      "cleartext_protocol_packets": 10,
       "ike_packets": 0,
       "other_packets": 0
     }
@@ -145,7 +201,9 @@
     "ue_registered": true,
     "pdu_session": true,
     "user_plane_ping": true,
-    "discover_cbom_generated": true
+    "n32_sepp_all_cases": true,
+    "discover_cbom_generated": true,
+    "no_step_errors": true
   },
   "pass": true
 }

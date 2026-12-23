@@ -1,0 +1,52 @@
+{
+  "cases": {
+    "n32c_downgrade_refused": {
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "n32c_untrusted_plmn_refused": {
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "n32c_pq_prins_handshake": {
+      "status": 200,
+      "expected": 200,
+      "pass": true
+    },
+    "n32f_valid_prins_and_ipx_patch": {
+      "status": 200,
+      "expected": 200,
+      "pass": true
+    },
+    "n32f_replay_refused": {
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "n32f_ipx_tamper_supi_refused": {
+      "status": 403,
+      "expected": 403,
+      "pass": true
+    },
+    "n32f_ipx_rogue_sig_refused": {
+      "status": 401,
+      "expected": 401,
+      "pass": true
+    },
+    "n32f_sepp_jws_tamper_refused": {
+      "status": 401,
+      "expected": 401,
+      "pass": true
+    }
+  },
+  "sizes_bytes": {
+    "ML-DSA-65_prins_envelope": 9651,
+    "ES256_prins_baseline": 394
+  },
+  "timing_ms": {
+    "n32f_prins_h2_roundtrip_median": 4.091
+  },
+  "all_passed": true
+}

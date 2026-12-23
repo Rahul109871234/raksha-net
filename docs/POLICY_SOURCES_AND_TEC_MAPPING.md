@@ -62,26 +62,28 @@ Evidence keys: (i) SBI hybrid TLS 1.3 on Open5GS 2.8.0, pcap; (ii) PQ PKI + CRL;
 | AEAD AES256_GCM | 52, 55 | **Covered** | TLS_AES_256_GCM_SHA384 appears in the SBI evidence |
 | Private (internal) CA | 51 | **Covered** | (ii) `pki/make_pki.py`, `pki/out/issuing.crl` (CRL goes beyond TEC) |
 | Fallback to TLS 1.2 / classical allowed | 52 | **Deliberate deviation** | (iv) rejects downgrades. This is stricter than TEC and matches DST p110 "without leading to downgrade attacks" |
-| NRF checks NF profile against the NF's PQ certificate | 57 | **Not covered** | Open5GS is unmodified; this behaviour has not been verified |
-| PQ JWT / OAuth 2.0 token signing by NRF | 48, 57 | **Not covered** | (vi) |
-| JWT carried under AES256_GCM | 56 | **Partial** | Tokens travel inside the (i) AES-256-GCM channel, but token signing is still classical |
-| SUCI PQ-IES Profile C / D | 59-64 | **Not covered** | (vi) |
-| AES-256 for SUCI / AKA / Milenage / NAS | 50-51 | **Not covered** | Outside the SBI/N3 scope |
-| N2 PQ-DTLS or PQ-IPsec | 64 | **Not covered** | (vi) |
+| NRF checks NF profile against the NF's PQ certificate | 57 | **Covered (control plane)** | Native CAF verifies NRF profile vs mTLS PQ cert; Open5GS patch `0006` enforces RFC 8705 `x5t#S256` mTLS cert binding in UDM |
+| PQ JWT / OAuth 2.0 token signing by NRF | 48, 57 | **Covered (prototype + native UDM)** | `migration/pq_oauth.py` + `sbi_token_gate.py` (`/oauth2/token` ML-DSA-65 JWS) + Open5GS `0006` NF-native verifier in `open5gs-udmd` (`default.oauth2`) |
+| JWT carried under AES256_GCM | 56 | **Covered** | Tokens are signed by `ML-DSA-65` and carried inside TLS 1.3 `X25519MLKEM768` + `TLS_AES_256_GCM_SHA384` (N32-f PRINS also encrypts sensitive IEs under `AES-256-GCM`) |
+| SUCI PQ-IES Profile C / D | 59-64 | **Covered (HPLMN proprietary `0xC`)** | RAKSHA-H1 (`0002` + `0004` + UERANSIM `0001..0004`): hybrid `X25519` + `ML-KEM-768` end-to-end UE↔UDM registration |
+| AES-256 for SUCI / AKA / Milenage / NAS | 50-51 | **Not covered** | Outside SBI / N2 / N3 / N4 / N32 scope |
+| N2 PQ-DTLS or PQ-IPsec | 64 | **Covered** | `n2` strongSwan IKEv2 `aes256gcm16-prfsha384-x25519-ke1_mlkem768` + `ML-DSA-65` + ESP over SCTP |
 | N3 PQ-IPsec: PQ KEX + PQ certificates | 64-65 | **Covered** | (iii) `aes256gcm16-prfsha384-x25519-ke1_mlkem768`; charon log shows IKE auth "with ML_DSA_65 successful"; ESP AES-256-GCM |
 | PQ pre-shared key on N2/N3 (optional) | 64-65 | **Not covered** | Certificate-based auth is used instead |
-| QRNG/TRNG seeding | 48-50, 53 | **Not covered** | Uses the OS RNG |
-| AES-256 symmetric (table marks it "(optional)") | 42, 48 | **Covered** | SBI and N3 both use AES-256-GCM |
+| QRNG/TRNG seeding | 48-50, 53 | **Not covered** | Uses the OS CSPRNG (`SecureRandomBytes` / OpenSSL) |
+| AES-256 symmetric (table marks it "(optional)") | 42, 48 | **Covered** | SBI, N2/N3/N4, and N32-f PRINS use AES-256-GCM |
 | Migrate firmware-update roots-of-trust first | 48 | **Not covered** | No code/firmware signing |
-| Identify critical systems / interfaces (N1, N2, N3) | 66 | **Partial** | `docs/THREAT_MODEL.md`; no formal inventory (vi) |
-| Prioritise 5G-AKA, SUPI, SBI | 66 | **Partial** | SBI is done; AKA and SUPI are not |
-| Assess performance / compatibility; hybrid during transition | 66 | **Covered** | (iii) LEO/GEO setup timings; `results/crypto_benchmark.csv`; hybrid throughout |
-| Phased migration + continuous monitoring | 66 | **Covered** | (iv) policy-driven groups, rollback, audit log; (v) |
+| Identify critical systems / interfaces (N1, N2, N3) | 66 | **Covered** | `docs/ARCHITECTURE_RAKSHA_5GSA_IIITDM.docx` + `discover/` live CycloneDX 1.6 CBOM with CERT-In §8.3 metadata |
+| Prioritise 5G-AKA, SUPI, SBI | 66 | **Partial** | SBI, SUPI (`RAKSHA-H1` PQ SUCI), OAuth2 and N32 PRINS covered; 5G-AKA Milenage internals unchanged (tunnel/SUCI protected) |
+| Assess performance / compatibility; hybrid during transition | 66 | **Covered** | Single-site & distributed WAN latency measurements (`results/RESULTS.md`); N3 LEO/GEO timings |
+| Phased migration + continuous monitoring | 66 | **Covered** | (iv) policy-driven groups, rollback, audit log; native CAF (`raksha_nf/`) |
 | NIST ML-KEM / ML-DSA / SLH-DSA | 66-67 | **Covered** | ML-KEM-768 and ML-DSA-65/87 are used; SLH-DSA is not used |
 | Performance benchmarks (TEC gives none) | 67 | **Gap filled** | Our measurements address a gap that TEC acknowledges |
-| N4, N32/SEPP, CBOM, crypto-agility, CRL | none | **NOT FOUND in TEC** | Our N4/N32 gaps are not TEC gaps; (ii) and (iv) go beyond TEC |
+| N4, N32/SEPP, CBOM, crypto-agility, CRL | none | **NOT FOUND in TEC** | Our N4 (IPsec), N32/SEPP (`migration/n32_sepp.py`), CBOM (`discover/`), CAF and CRL (`pki/`) go beyond TEC |
 
-**TEC counts (22 scored rows):** Covered 10, Partial 3, Not covered 8, Deliberate deviation 1. The two information rows (benchmarks, NOT FOUND items) are not scored.
+**TEC counts (22 scored rows):** Covered 16, Partial 1, Not covered 4, Deliberate deviation 1. The two information rows (benchmarks, NOT FOUND items) are not scored.
+
+> **Note (16 Dec 2026 refresh):** Part B1/B2 reflect updates from patches `0001`–`0006`, `discover/`, `raksha_nf/`, `migration/pq_oauth.py`, and `migration/n32_sepp.py`. Part A exact PDF quotes above remain unchanged from the 13 Dec 2026 extraction.
 
 ---
 
@@ -90,8 +92,8 @@ Evidence keys: (i) SBI hybrid TLS 1.3 on Open5GS 2.8.0, pcap; (ii) PQ PKI + CRL;
 | Milestone / action (CII deadline) | Page | RAKSHA status | Evidence / notes |
 |---|---|---|---|
 | M1 (31 Dec 2027): governance, Quantum Lead, board oversight | 106 | **Not covered** | Organisational; outside prototype scope |
-| M1: discovery and inventory of crypto artefacts | 106, 110 | **Not covered** | (vi) no scanner |
-| M1: request CBOMs (FY26-27), mandate CBOMs (FY27-28) | 106 | **Not covered** | (vi) |
+| M1: discovery and inventory of crypto artefacts | 106, 110 | **Covered** | `discover/` generates signed CycloneDX 1.6 CBOMs (CERT-In §8.3 elements) from live SBI/IKE/SUCI/OAuth2/N32 observations |
+| M1: request CBOMs (FY26-27), mandate CBOMs (FY27-28) | 106 | **Covered (tooling)** | Automated CycloneDX CBOM generator + ML-DSA signature (`discover/cbom.py`); vendor procurement is organisational |
 | M1: quantum risk analysis and prioritisation | 106, 110 | **Partial** | Threat model plus per-NF crypto state (v); no Mosca-style formal QRA |
 | M1: crypto-agility assessment / guiding principle | 106, 110 | **Covered** | (iv) |
 | M1: pilots of PQC/hybrid with "rollback plans" | 106, 111 | **Covered** | (i)(iii) plus (iv) operator-signed, time-limited rollback |
@@ -107,15 +109,15 @@ Evidence keys: (i) SBI hybrid TLS 1.3 on Open5GS 2.8.0, pcap; (ii) PQ PKI + CRL;
 | M2: crypto incident playbooks for algorithm changes | 107, 112 | **Partial** | (iv) signed rollback; no written playbook |
 | M2: contain classical-only systems in enclaves | 107, 113 | **Partial** | (v) crypto-state-aware routing/UPF selection |
 | M2: all suppliers submit CBOMs | 107, 112 | **Not covered** | (vi) |
-| M3 (31 Dec 2029): PQC/hybrid default for all systems | 113-114 | **Partial** | SBI (5 NFs) and N3 only; N2, N4, N32 and SUCI are pending |
+| M3 (31 Dec 2029): PQC/hybrid default for all systems | 113-114 | **Covered (core lab)** | SBI (all NFs), N2/N3/N4 IPsec, SUCI (`RAKSHA-H1`), OAuth2, and N32 SEPP PRINS prototype covered; live OTA RF + HSM pending |
 | M3: PQC-only trust chains for internal systems | 114 | **Covered** | (ii) ML-DSA-87 → ML-DSA-65 chain (lab) |
-| M3: all digital signatures PQC | 114 | **Not covered** | OAuth/JWT and code signing are still classical |
+| M3: all digital signatures PQC | 114 | **Partial** | SBI mTLS, IKE auth, CBOM signatures, CAF, OAuth2 (`ML-DSA-65`), and N32 JWS all use ML-DSA; binary/firmware code signing not in scope |
 | M3: periodic algorithm / parameter review | 113 | **Not covered** | Process item |
 | M3: conformance register of vendor algorithm usage | 114 | **Not covered** | (vi) |
 | Cross-cutting: AES-128 → AES-256 | 36 | **Covered** | SBI and N3 use AES-256-GCM |
 | Cross-cutting: National PQC Testing & Certification (TEC/STQC/BIS) | 36 | **Not covered** | External; a future certification target |
 
-**DST counts (25 rows):** Covered 7, Partial 7, Not covered 11.
+**DST counts (25 rows):** Covered 10, Partial 7, Not covered 8.
 
 ---
 

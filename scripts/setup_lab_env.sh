@@ -16,7 +16,17 @@
 set -euo pipefail
 trap 'echo "setup_lab_env.sh: FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 J=$(nproc); SRC=${SRC:-$HOME/src}; mkdir -p "$SRC"
-pip install --user --break-system-packages cmake ninja >/dev/null; export PATH=$HOME/.local/bin:$PATH
+for tool in gcc g++ make cmake git curl bzip2 pkg-config unshare ip; do
+  command -v "$tool" >/dev/null || { echo "setup_lab_env.sh: missing prerequisite '$tool' (install build-essential pkg-config bzip2 curl git iproute2)" >&2; exit 1; }
+done
+_pip_user() {
+  if python3 -m pip install --help 2>/dev/null | grep -q -- '--break-system-packages'; then
+    python3 -m pip install --user --break-system-packages "$@"
+  else
+    python3 -m pip install --user "$@"
+  fi
+}
+_pip_user cmake ninja >/dev/null; export PATH=$HOME/.local/bin:$PATH
 
 # 1. liboqs (no OpenSSL dependency, shared) + Python wrapper
 if [ ! -e "$HOME/_oqs/lib/liboqs.so" ]; then
@@ -26,7 +36,7 @@ if [ ! -e "$HOME/_oqs/lib/liboqs.so" ]; then
         -DOQS_BUILD_ONLY_LIB=ON -DOQS_MINIMAL_BUILD="KEM_ml_kem_768;SIG_ml_dsa_65" -DCMAKE_INSTALL_PREFIX="$HOME/_oqs"
   cmake --build "$SRC/liboqs/build" -j"$J" && cmake --install "$SRC/liboqs/build"
 fi
-pip install --user --break-system-packages liboqs-python cryptography pytest numpy pyyaml >/dev/null
+_pip_user liboqs-python cryptography pytest numpy pyyaml >/dev/null
 echo "export LD_LIBRARY_PATH=\$HOME/_oqs/lib:\${LD_LIBRARY_PATH:-}   # liboqs"
 
 # 2. OpenSSL 3.5 (shared)
@@ -39,12 +49,18 @@ fi
 
 # 3. Python 3.15 on OpenSSL 3.5 (for migration/tls_link.py and the SBI sidecar)
 if [ ! -x "$HOME/py315/python/bin/python3" ]; then
-  T=20261211; V=3.15.3
-  curl -fsSL -o "$SRC/py.tgz" "https://github.com/astral-sh/python-build-standalone/releases/download/$T/cpython-$V%2B$T-x86_64-unknown-linux-gnu-install_only.tar.gz"
+  T=20261211; V=3.15.3; ARCH=$(uname -m)
+  case "$ARCH" in
+    x86_64|aarch64) ;;
+    *) echo "setup_lab_env.sh: unsupported architecture '$ARCH' for python-build-standalone" >&2; exit 1 ;;
+  esac
+  curl -fsSL -o "$SRC/py.tgz" "https://github.com/astral-sh/python-build-standalone/releases/download/$T/cpython-$V%2B$T-$ARCH-unknown-linux-gnu-install_only.tar.gz"
   rm -rf "$HOME/py315.tmp" "$HOME/py315"; mkdir -p "$HOME/py315.tmp" && tar xzf "$SRC/py.tgz" -C "$HOME/py315.tmp" \
     && mv "$HOME/py315.tmp" "$HOME/py315"   # atomic: a partial extract never looks installed
-  "$HOME/py315/python/bin/python3" -m pip install -q cryptography pytest liboqs-python numpy pymongo pyyaml
 fi
+LD_LIBRARY_PATH=$HOME/_oqs/lib:${LD_LIBRARY_PATH:-} "$HOME/py315/python/bin/python3" -c \
+  "import cryptography, pytest, oqs, numpy, pymongo, yaml, h2, httpx" 2>/dev/null \
+  || "$HOME/py315/python/bin/python3" -m pip install -q cryptography pytest liboqs-python numpy pymongo pyyaml h2 "httpx[http2]"
 "$HOME/py315/python/bin/python3" -c "import ssl; assert hasattr(ssl.SSLContext,'set_groups'); print('python ssl:', ssl.OPENSSL_VERSION)"
 
 # 4. strongSwan 6.2.0
@@ -62,7 +78,10 @@ fi
 
 # 6. Drop-in PQ libcurl: same soname + symbol version (CURL_GNUTLS_3) as Ubuntu's libcurl-gnutls, but OpenSSL 3.5
 if [ ! -e "$HOME/pqcurl/libcurl-gnutls.so.4" ]; then
-  D=$HOME/o5gs/usr; ln -sf /usr/lib/x86_64-linux-gnu/libnghttp2.so.14 "$D/lib/x86_64-linux-gnu/libnghttp2.so"
+  D=$HOME/o5gs/usr
+  NGH2_SO=$(ls "$D"/lib/x86_64-linux-gnu/libnghttp2.so.14* /usr/lib/x86_64-linux-gnu/libnghttp2.so.14* 2>/dev/null | head -n1)
+  [ -n "$NGH2_SO" ] || { echo "setup_lab_env.sh: libnghttp2.so.14 not found in $D or /usr/lib" >&2; exit 1; }
+  ln -sf "$NGH2_SO" "$D/lib/x86_64-linux-gnu/libnghttp2.so"
   rm -f "$D/lib/x86_64-linux-gnu/libnghttp2.a"
   curl -fsSL -o "$SRC/curl.tgz" https://github.com/curl/curl/releases/download/curl-8_11_1/curl-8.11.1.tar.gz
   rm -rf "$SRC/curl-8.11.1"; tar xzf "$SRC/curl.tgz" -C "$SRC"
@@ -73,7 +92,7 @@ if [ ! -e "$HOME/pqcurl/libcurl-gnutls.so.4" ]; then
   mkdir -p "$HOME/pqcurl"; printf 'CURL_GNUTLS_3 {\n  global: curl_*;\n  local: *;\n};\n' > "$HOME/pqcurl/curl.map"
   gcc -shared -o "$HOME/pqcurl/libcurl-gnutls.so.4" -Wl,-soname,libcurl-gnutls.so.4 -Wl,--version-script="$HOME/pqcurl/curl.map" \
       "$SRC"/curl-8.11.1/lib/.libs/*.o "$SRC"/curl-8.11.1/lib/*/.libs/*.o -L"$HOME/ossl35/lib" -lssl -lcrypto \
-      /usr/lib/x86_64-linux-gnu/libnghttp2.so.14 -lpthread -Wl,-rpath,"$HOME/ossl35/lib"
+      "$NGH2_SO" -lpthread -Wl,-rpath,"$HOME/ossl35/lib:$D/lib/x86_64-linux-gnu"
 fi
 
 # 7. MongoDB 7.0 server (official apt repo package, extracted)
@@ -86,9 +105,10 @@ if [ ! -x "$HOME/mongo/usr/bin/mongod" ]; then
   curl -fsSL -o "$SRC/mongo.deb" "https://repo.mongodb.org/apt/ubuntu/$F"; mkdir -p "$HOME/mongo"; dpkg -x "$SRC/mongo.deb" "$HOME/mongo"
 fi
 
-# 8. UERANSIM (gNB + UE)
+# 8. UERANSIM (gNB + UE, pinned to verified base commit e22e057)
 if [ ! -x "$HOME/ueransim/nr-ue" ]; then
-  rm -rf "$SRC/UERANSIM"; git clone -q --depth 1 https://github.com/aligungr/UERANSIM.git "$SRC/UERANSIM"
+  rm -rf "$SRC/UERANSIM"; git clone -q https://github.com/aligungr/UERANSIM.git "$SRC/UERANSIM"
+  git -C "$SRC/UERANSIM" checkout -q "${UERANSIM_BASE:-e22e057}"
   I="-I$HOME/o5gs/usr/include"; L="-L$HOME/o5gs/usr/lib/x86_64-linux-gnu -Wl,-rpath,$HOME/o5gs/usr/lib/x86_64-linux-gnu"
   cmake -G Ninja -S "$SRC/UERANSIM" -B "$SRC/UERANSIM/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$I" \
         -DCMAKE_CXX_FLAGS="$I" -DCMAKE_EXE_LINKER_FLAGS="$L" >/dev/null
@@ -105,10 +125,10 @@ LD_LIBRARY_PATH=$HOME/ossl35/lib exec $HOME/ossl35/bin/openssl "\$@"
 EOF
 chmod +x /tmp/raksha_openssl
 OPENSSL=/tmp/raksha_openssl python3 "$(dirname "$0")/../pki/make_pki.py" --out "$(dirname "$0")/../pki/out" >/dev/null
-# 10. Patched Open5GS (TLS groups + PQ SUCI) and UERANSIM (PQ SUCI) for the pq-native / pq-suci profiles
-[ -x "$HOME/o5pq/bin/open5gs-nrfd" ] || bash "$(dirname "$0")/build_open5gs_patched.sh"
+# 10. Patched Open5GS (TLS groups + min_version + PQ SUCI + OAuth2) and UERANSIM (PQ SUCI)
+bash "$(dirname "$0")/build_open5gs_patched.sh"
 [ -x "$HOME/ueransim-pq/nr-ue" ] || bash "$(dirname "$0")/build_ueransim_pq.sh"
 [ -e "$(dirname "$0")/../pki/out/hnet/raksha-h1-mlkem768.ek" ] || \
   (cd "$(dirname "$0")/.." && LD_LIBRARY_PATH=$HOME/_oqs/lib "$HOME/py315/python/bin/python3" -m migration.pq_suci keygen --dir pki/out/hnet)
-[ -e "$(dirname "$0")/../pki/out-ecdsa/nrf.crt" ] || OPENSSL=/tmp/raksha_openssl python3 "$(dirname "$0")/../pki/make_pki.py" --out "$(dirname "$0")/../pki/out-ecdsa" --sig ecdsa >/dev/null
+[ -e "$(dirname "$0")/../pki/out-ecdsa/raksha.chain.pem" ] || OPENSSL=/tmp/raksha_openssl python3 "$(dirname "$0")/../pki/make_pki.py" --out "$(dirname "$0")/../pki/out-ecdsa" --sig ecdsa >/dev/null
 echo "Lab environment ready. Run: bash scripts/run_all_evidence.sh"

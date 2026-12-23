@@ -9,7 +9,7 @@
       "status": 401,
       "expected": 401,
       "pass": true,
-      "www_authenticate": "Bearer error=\"invalid_request\""
+      "www_authenticate": "Bearer error=\"invalid_request\", error_description=\"missing bearer token\""
     },
     "valid_token_forwarded_to_udm": {
       "status": 200,
@@ -31,7 +31,7 @@
       "status": 403,
       "expected": 403,
       "pass": true,
-      "www_authenticate": "Bearer error=\"insufficient_scope\", error_description=\"needs nudm-sdm\""
+      "www_authenticate": "Bearer error=\"insufficient_scope\", error_description=\"nudm-sdm\""
     },
     "path_traversal_to_other_service": {
       "status": 400,
@@ -49,7 +49,7 @@
       "status": 401,
       "expected": 401,
       "pass": true,
-      "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"audience AMF != UDM\""
+      "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"audience mismatch\""
     },
     "expired": {
       "status": 401,
@@ -73,7 +73,7 @@
       "status": 401,
       "expected": 401,
       "pass": true,
-      "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"alg ES256 not allowed for this issuer key\""
+      "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"alg not allowed for this issuer key\""
     },
     "stolen_token_other_client_cert": {
       "status": 401,
@@ -82,21 +82,22 @@
       "www_authenticate": "Bearer error=\"invalid_token\", error_description=\"token not bound to the presented client certificate\""
     }
   },
+  "native": true,
+  "enforcement": "open5gs-udmd-c",
   "token_endpoint_status": 200,
   "token_bytes": 4846,
+  "direct_unauthenticated_status": 401,
   "sizes_bytes": {
     "ML-DSA-65_token": 4846,
     "ES256_token": 420
   },
   "timing_ms": {
-    "mldsa_issue_median": 0.301,
-    "mldsa_verify_median": 0.239,
-    "udm_request_direct_median": 2.317,
-    "udm_request_via_gate_median": 8.666
+    "mldsa_issue_median": 0.363,
+    "mldsa_verify_median": null,
+    "udm_request_direct_median": null,
+    "udm_request_via_gate_median": null,
+    "udm_request_native_oauth2_median": 6.83
   },
-  "gate_stats": {
-    "forwarded": 31,
-    "rejected": 10
-  },
+  "gate_stats": null,
   "all_passed": true
 }
